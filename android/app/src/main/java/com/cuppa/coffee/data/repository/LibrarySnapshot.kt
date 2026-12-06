@@ -1,5 +1,6 @@
 package com.cuppa.coffee.data.repository
 
+import com.cuppa.coffee.core.backup.LibraryRecord
 import com.cuppa.coffee.core.model.CustomRecipe
 
 /**
@@ -16,3 +17,7 @@ data class LibrarySnapshot(
     val favoriteIds: List<String>,
     val unreadableIds: List<String>,
 )
+
+/** The same state in the shape the backup merge works on. */
+fun LibrarySnapshot.toRecord(): LibraryRecord =
+    LibraryRecord(revision = revision, recipes = recipes, favoriteIds = favoriteIds)

@@ -48,4 +48,10 @@ interface LibraryDao {
 
     @Query("UPDATE library_meta SET revision = :revision WHERE id = 1")
     suspend fun setRevision(revision: Long)
+
+    @Query("DELETE FROM custom_recipes")
+    suspend fun deleteAllRecipes()
+
+    @Query("DELETE FROM favorites")
+    suspend fun deleteAllFavorites()
 }
