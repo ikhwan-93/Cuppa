@@ -1,6 +1,6 @@
 # Catalog source links — resolution check
 
-**Date:** 2026-12-06
+**Date:** 2026-12-07
 **Catalog:** `shared/recipes.json` (18 recipes, 20 source links)
 **Method:** `web/scripts/check-source-links.mjs` --browser — one `GET` per link, redirects followed, 20 s timeout, desktop Chrome `User-Agent`. Blocked links were re-checked in headless Chromium.
 
