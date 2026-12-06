@@ -220,17 +220,24 @@ function shotsFor(name: string): Shot[] {
   return shots;
 }
 
-/** Waits for fonts and for any in-flight transition, so a capture is a resting state. */
+/** Waits for fonts and for a resting state, so a capture is not mid-transition. */
 async function settle(page: Page): Promise<void> {
   await page.waitForLoadState('networkidle');
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
-  await page
-    .waitForFunction(
-      () => document.getAnimations().every((animation) => animation.playState !== 'running'),
-      undefined,
-      { timeout: 3000 },
-    )
-    .catch(() => undefined);
+  await page.evaluate(async () => {
+    const idle = (): boolean =>
+      document.getAnimations().every((animation) => animation.playState !== 'running');
+    const frame = (): Promise<void> =>
+      new Promise((resolve) => {
+        requestAnimationFrame(() => resolve());
+      });
+    const deadline = performance.now() + 3000;
+    let stable = 0;
+    while (performance.now() < deadline && stable < 4) {
+      await frame();
+      stable = idle() ? stable + 1 : 0;
+    }
+  });
 }
 
 async function capture(page: Page, scenario: Scenario, width: number, theme: Theme): Promise<void> {

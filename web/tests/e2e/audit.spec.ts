@@ -762,21 +762,34 @@ function auditPage(): AuditResult {
 }
 
 /**
- * Waits for in-flight CSS transitions to finish.
+ * Waits for the page to reach a resting state.
  *
- * A computed style read mid-transition returns an interpolated colour, which
- * is neither the resting value nor a real state: a 140ms border-color
- * transition from the disabled hairline to the control line measures as an
- * invented colour that fails contrast. Doc 06 measures resting states.
+ * A computed style read mid-transition returns an interpolated colour, which is
+ * neither the resting value nor a real state: a 140ms border-color transition
+ * from the disabled hairline to the control line measures as an invented colour
+ * that fails contrast. Doc 06 measures resting states.
+ *
+ * A single "no animation is running" check is not enough, because a control that
+ * is still loading can start its transition a frame later — the favourite button
+ * is disabled until the library finishes reading. So this waits for several
+ * consecutive animation-free frames, and gives up after 3s rather than hanging
+ * on an ambient animation.
  */
 async function settle(page: Page): Promise<void> {
-  await page
-    .waitForFunction(
-      () => document.getAnimations().every((animation) => animation.playState !== 'running'),
-      undefined,
-      { timeout: 3000 },
-    )
-    .catch(() => undefined);
+  await page.evaluate(async () => {
+    const idle = (): boolean =>
+      document.getAnimations().every((animation) => animation.playState !== 'running');
+    const frame = (): Promise<void> =>
+      new Promise((resolve) => {
+        requestAnimationFrame(() => resolve());
+      });
+    const deadline = performance.now() + 3000;
+    let stable = 0;
+    while (performance.now() < deadline && stable < 4) {
+      await frame();
+      stable = idle() ? stable + 1 : 0;
+    }
+  });
 }
 
 async function openAt(page: Page, path: string, theme: Theme): Promise<void> {

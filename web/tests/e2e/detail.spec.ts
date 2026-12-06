@@ -89,6 +89,24 @@ test.describe('recipe detail', () => {
     await expect(mainPour).toContainText('120');
   });
 
+  test('a dose typed before the page hydrates is adopted', async ({ page }) => {
+    // Delay the client bundles so the field is interactive before hydration,
+    // which is what a slow connection does to a real visitor.
+    await page.route('**/_next/static/chunks/**', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      await route.continue();
+    });
+
+    await page.goto('/recipes/hoffmann-ultimate-v60', { waitUntil: 'domcontentloaded' });
+    const dose = page.getByLabel('Coffee dose (g)');
+    await dose.fill('15');
+
+    // The field must not show one dose while the figures describe another.
+    await expect(dose).toHaveValue('15');
+    const schedule = page.getByRole('region', { name: 'Pour schedule' });
+    await expect(schedule.locator('li', { hasText: 'Bloom' })).toContainText('30');
+  });
+
   test('attribution is collapsed and source links open in a new tab', async ({ page }) => {
     await page.goto('/recipes/hoffmann-ultimate-v60');
     const attribution = page.getByRole('region', { name: 'Attribution' });
