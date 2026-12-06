@@ -19,3 +19,9 @@ fun cuppaWidthFor(maxWidthDp: Int): CuppaWidth = when {
  * only keeps a composable previewable outside the shell.
  */
 val LocalCuppaWidth = staticCompositionLocalOf { CuppaWidth.COMPACT }
+
+/**
+ * Which palette is active. Components need it for the values doc 01 states per
+ * theme rather than per token: the paper highlight and the hover/press overlays.
+ */
+val LocalCuppaIsDark = staticCompositionLocalOf { false }

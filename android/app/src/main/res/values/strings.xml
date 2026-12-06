@@ -1,4 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Cuppa</string>
+
+    <!-- Chrome -->
+    <string name="wordmark">Cuppa</string>
+    <string name="nav_explore">Explore</string>
+    <string name="nav_library">My recipes</string>
+    <string name="nav_settings">Settings</string>
+    <string name="loading">Loading…</string>
+
+    <!-- Storage notice -->
+    <string name="storage_unreadable_title">Couldn\'t load your saved data.</string>
+    <string name="storage_unreadable_body">Seeded recipes are still available, and scaling still works.</string>
+
+    <!-- Explorer -->
+    <string name="explorer_recipes_heading">Recipes</string>
+    <string name="explorer_featured_label">Featured</string>
+    <string name="explorer_filter_category">Category</string>
+    <string name="explorer_filter_temperature">Temperature</string>
+    <string name="explorer_filter_all">All</string>
+    <string name="explorer_filter_espresso">Espresso &amp; milk</string>
+    <string name="explorer_filter_pour_over">Pour-over</string>
+    <string name="explorer_filter_hot">Hot</string>
+    <string name="explorer_filter_iced">Iced</string>
+    <string name="explorer_favorites_only">Favorites only</string>
+    <string name="explorer_reset_filters">Reset filters</string>
+    <string name="explorer_no_matches">No recipes match these filters.</string>
+    <string name="explorer_no_favorites">No favorites yet.</string>
+    <string name="explorer_show_all">Show all recipes</string>
+
+    <!-- Library -->
+    <string name="library_empty">No custom recipes yet</string>
+
+    <!-- Recipe detail -->
+    <string name="recipe_not_found">Recipe not found</string>
+    <string name="recipe_back_to_explore">Back to Explore</string>
+
+    <!-- Shared -->
+    <string name="favorite_add">Add to favorites</string>
+    <string name="favorite_remove">Remove from favorites</string>
 </resources>

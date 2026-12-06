@@ -80,6 +80,7 @@ fun CuppaTheme(
     CompositionLocalProvider(
         LocalCuppaColors provides colors,
         LocalCuppaElevations provides elevations,
+        LocalCuppaIsDark provides darkTheme,
         LocalCuppaType provides type,
         LocalCuppaSpacing provides cuppaSpacing(LocalCuppaWidth.current),
     ) {
