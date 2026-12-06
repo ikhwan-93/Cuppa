@@ -45,6 +45,9 @@ private val QUANTITY_PATTERN = Regex("^([0-9]+)(?:[.,]([0-9]))?$")
 fun parseQuantity(text: String): Int? {
     val match = QUANTITY_PATTERN.matchEntire(text.trim()) ?: return null
     val whole = match.groupValues[1].toLongOrNull() ?: return null
+    // Without this bound the `* 10` below wraps, and a wrapped value can land
+    // inside the Int range and look like a small, plausible dose.
+    if (whole > Int.MAX_VALUE / 10L) return null
     val fraction = match.groupValues[2].ifEmpty { "0" }.toLong()
     val tenths = whole * 10 + fraction
     if (tenths < Int.MIN_VALUE.toLong() || tenths > Int.MAX_VALUE.toLong()) return null
@@ -90,8 +93,23 @@ data class ScaledRecipe(
     val tooSmall: Boolean,
 )
 
+/**
+ * Narrows a `Long` result to `Int`, refusing rather than truncating. Every
+ * scaled figure goes through here: a wrapped quantity would show a plausible
+ * gram value on screen that no recipe ever had.
+ */
+private fun checkedInt(value: Long, what: String): Int {
+    require(value >= Int.MIN_VALUE.toLong() && value <= Int.MAX_VALUE.toLong()) {
+        "$what is outside the tenths range: $value"
+    }
+    return value.toInt()
+}
+
 private fun scaleTenths(baseTenths: Int, doseTenths: Int, baseDoseTenths: Int): Int =
-    roundDiv(baseTenths.toLong() * doseTenths.toLong(), baseDoseTenths.toLong()).toInt()
+    checkedInt(
+        roundDiv(baseTenths.toLong() * doseTenths.toLong(), baseDoseTenths.toLong()),
+        "scaled quantity",
+    )
 
 private fun scaleStage(
     stage: Stage,
@@ -164,6 +182,10 @@ private fun scalePourOver(
         if (scaledIce <= 0) tooSmall = true
     }
 
+    // Summed in `Long`: an `Int` sum of two valid figures can wrap, and the
+    // wrapped value must never reach the ratio arithmetic below.
+    val baseTotalTenths = baseHotTenths.toLong() + baseIceTenths.toLong()
+
     var previousTenths = 0
     val stages = recipe.stages.map { stage ->
         val (scaled, cumulativeTenths) = scaleStage(stage, doseTenths, baseDoseTenths, previousTenths)
@@ -183,16 +205,16 @@ private fun scalePourOver(
         waterTempCelsius = recipe.waterTempCelsius,
         hotWaterTenths = hotWaterTenths,
         iceTenths = iceTenths,
-        totalWaterTenths = hotWaterTenths + (iceTenths ?: 0),
+        totalWaterTenths = checkedInt(hotWaterTenths.toLong() + (iceTenths ?: 0).toLong(), "total water"),
         stages = stages,
-        ratioTenths = roundDiv(10L * (baseHotTenths + baseIceTenths), baseDoseTenths.toLong()).toInt(),
+        ratioTenths = checkedInt(roundDiv(10L * baseTotalTenths, baseDoseTenths.toLong()), "ratio"),
         secondaryRatioTenths = if (baseIceTenths > 0) {
-            roundDiv(10L * baseHotTenths, baseDoseTenths.toLong()).toInt()
+            checkedInt(roundDiv(10L * baseHotTenths.toLong(), baseDoseTenths.toLong()), "secondary ratio")
         } else {
             null
         },
         iceSharePercent = if (baseIceTenths > 0) {
-            roundDiv(100L * baseIceTenths, (baseHotTenths + baseIceTenths).toLong()).toInt()
+            checkedInt(roundDiv(100L * baseIceTenths.toLong(), baseTotalTenths), "ice share")
         } else {
             null
         },
@@ -245,7 +267,7 @@ private fun scaleEspresso(
         condensedMilkTenths = condensedMilkTenths,
         tonicMlTenths = tonicMlTenths,
         dilutionWaterMlTenths = dilutionWaterMlTenths,
-        ratioTenths = roundDiv(10L * baseYieldTenths, baseDoseTenths.toLong()).toInt(),
+        ratioTenths = checkedInt(roundDiv(10L * baseYieldTenths, baseDoseTenths.toLong()), "ratio"),
         tooSmall = tooSmall,
     )
 }

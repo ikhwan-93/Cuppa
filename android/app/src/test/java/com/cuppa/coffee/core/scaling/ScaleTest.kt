@@ -1,9 +1,14 @@
 package com.cuppa.coffee.core.scaling
 
+import com.cuppa.coffee.core.model.Brewer
 import com.cuppa.coffee.core.model.Category
+import com.cuppa.coffee.core.model.Grind
+import com.cuppa.coffee.core.model.PourOverRecipe
+import com.cuppa.coffee.core.model.PourStage
 import com.cuppa.coffee.core.model.Recipe
 import com.cuppa.coffee.core.model.RecipeWire
 import com.cuppa.coffee.core.model.StageKind
+import com.cuppa.coffee.core.model.Temperature
 import com.cuppa.coffee.core.model.toDomain
 import com.cuppa.coffee.core.model.toTenths
 import com.cuppa.coffee.testing.Fixtures
@@ -176,4 +181,48 @@ class ScaleTest {
             assertNull("parseQuantity(\"$text\") must be null", parseQuantity(text))
         }
     }
+
+    /**
+     * A whole part large enough to wrap the tenths product must be refused, not
+     * silently reduced to a small in-range number the bounds would then accept.
+     */
+    @Test
+    fun parseQuantityRejectsAWholePartThatWouldWrapTheTenthsValue() {
+        assertNull(parseQuantity("1844674407370955162"))
+    }
+
+    /**
+     * The quotient, not just the product, has to stay inside the `Int` range:
+     * the multiplication is safe in `Long`, but a silent `.toInt()` would turn a
+     * huge water figure into a plausible-looking gram value.
+     */
+    @Test
+    fun scalingRefusesAQuotientThatLeavesTheIntRange() {
+        val recipe = pourOver(hotWaterGrams = 200_000_000.0, iceGrams = null, doseGrams = 5.0)
+        assertThrows(IllegalArgumentException::class.java) { scaleRecipe(recipe, 1_000) }
+    }
+
+    @Test
+    fun scalingRefusesATotalWaterSumThatLeavesTheIntRange() {
+        val recipe = pourOver(hotWaterGrams = 200_000_000.0, iceGrams = 200_000_000.0, doseGrams = 100.0)
+        assertThrows(IllegalArgumentException::class.java) { scaleRecipe(recipe, 1_000) }
+    }
+
+    private fun pourOver(hotWaterGrams: Double, iceGrams: Double?, doseGrams: Double): PourOverRecipe =
+        PourOverRecipe(
+            id = "synthetic-pour-over",
+            title = "Synthetic",
+            summary = "Synthetic.",
+            temperature = if (iceGrams == null) Temperature.HOT else Temperature.ICED,
+            doseGrams = doseGrams,
+            preparation = listOf("Prepare."),
+            assembly = listOf("Assemble."),
+            brewer = Brewer.V60,
+            hotWaterGrams = hotWaterGrams,
+            iceGrams = iceGrams,
+            waterTempCelsius = 95,
+            grind = Grind.MEDIUM,
+            durationSeconds = 120,
+            stages = listOf(PourStage(0, "Bloom", "Bloom.", hotWaterGrams)),
+        )
 }
