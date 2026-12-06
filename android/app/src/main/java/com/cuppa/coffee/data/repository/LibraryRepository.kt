@@ -46,7 +46,7 @@ interface LibraryRepository {
 
 class RoomLibraryRepository(
     private val database: CuppaDatabase,
-    private val curatedIds: List<String>,
+    private val curatedIds: suspend () -> List<String>,
 ) : LibraryRepository {
 
     private val dao: LibraryDao get() = database.libraryDao()
@@ -91,9 +91,16 @@ class RoomLibraryRepository(
             WriteOutcome.Applied
         }
 
-    override suspend fun setFavorite(id: String, favorite: Boolean, expectedRevision: Long): Result<Long> =
-        write(expectedRevision) { state ->
-            val known = curatedIds.contains(id) || state.recipes.any { it.wire.id == id }
+    /**
+     * The catalog is resolved before the transaction opens, so an asset read
+     * never runs inside a database transaction. A catalog that fails to load
+     * yields no curated ids, which refuses a curated favourite rather than
+     * writing an id nothing can resolve.
+     */
+    override suspend fun setFavorite(id: String, favorite: Boolean, expectedRevision: Long): Result<Long> {
+        val curated = curatedIds()
+        return write(expectedRevision) { state ->
+            val known = curated.contains(id) || state.recipes.any { it.wire.id == id }
             if (!known) {
                 return@write WriteOutcome.Refused(listOf(issue("/favorites/$id", IssueCode.INVALID_FIELD)))
             }
@@ -109,9 +116,11 @@ class RoomLibraryRepository(
             }
             WriteOutcome.Applied
         }
+    }
 
-    override suspend fun applyImport(preview: ImportPreview, expectedRevision: Long): Result<Long> =
-        write(expectedRevision) { state ->
+    override suspend fun applyImport(preview: ImportPreview, expectedRevision: Long): Result<Long> {
+        val curated = curatedIds()
+        return write(expectedRevision) { state ->
             val merged = preview.merged
             if (merged.revision != expectedRevision) {
                 return@write WriteOutcome.Refused(
@@ -124,7 +133,7 @@ class RoomLibraryRepository(
             if (merged.favoriteIds.size > MAX_FAVORITE_IDS) {
                 return@write WriteOutcome.Refused(listOf(issue("/favoriteIds", IssueCode.LIMIT_EXCEEDED)))
             }
-            val known = HashSet<String>(curatedIds)
+            val known = HashSet<String>(curated)
             merged.recipes.forEach { known.add(it.wire.id) }
             val unresolvable = merged.favoriteIds.firstOrNull { !known.contains(it) }
             if (unresolvable != null) {
@@ -148,6 +157,7 @@ class RoomLibraryRepository(
 
             WriteOutcome.Applied
         }
+    }
 
     override suspend fun resetLibrary(): Result<Long> = database.withTransaction {
         dao.ensureMeta()

@@ -50,10 +50,9 @@ class BackupTransferTest {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         database = CuppaDatabase.inMemory(context)
         val catalog = CatalogRepository.create(context)
-        val repository = RoomLibraryRepository(
-            database,
-            runBlocking { (catalog.curatedIds() as Result.Ok).value },
-        )
+        val repository = RoomLibraryRepository(database) {
+            (catalog.curatedIds() as Result.Ok).value
+        }
         transfer = BackupTransfer(repository, catalog)
     }
 

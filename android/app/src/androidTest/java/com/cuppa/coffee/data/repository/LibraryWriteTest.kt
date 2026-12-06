@@ -38,7 +38,30 @@ class LibraryWriteTest {
     @Before
     fun open() {
         database = CuppaDatabase.inMemory(ApplicationProvider.getApplicationContext())
-        repository = RoomLibraryRepository(database, curated)
+        repository = RoomLibraryRepository(database) { curated }
+    }
+
+    /**
+     * The composition root must never block on the catalog load to build the
+     * repository, so the curated ids are resolved lazily and only by the two
+     * paths that actually need them.
+     */
+    @Test
+    fun theCuratedIdProviderIsLazyAndCalledOncePerWrite() = runBlocking {
+        var calls = 0
+        val counting = RoomLibraryRepository(database) {
+            calls += 1
+            curated
+        }
+
+        assertEquals("constructing must not read the catalog", 0, calls)
+        assertTrue("a plain read must succeed", counting.readLibrary() is Result.Ok)
+        assertEquals("reading must not read the catalog", 0, calls)
+
+        val result = counting.setFavorite("latte", true, 0)
+        assertEquals("the write must resolve the catalog exactly once", 1, calls)
+        assertTrue("the favourite must be accepted, was $result", result is Result.Ok)
+        assertEquals(1L, (result as Result.Ok).value)
     }
 
     @After

@@ -36,7 +36,7 @@ class LibraryReadTest {
     @Before
     fun open() {
         database = CuppaDatabase.inMemory(ApplicationProvider.getApplicationContext())
-        repository = RoomLibraryRepository(database, listOf("latte", "hoffmann-ultimate-v60"))
+        repository = RoomLibraryRepository(database) { listOf("latte", "hoffmann-ultimate-v60") }
     }
 
     @After

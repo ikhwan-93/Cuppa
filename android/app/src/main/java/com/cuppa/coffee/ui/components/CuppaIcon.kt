@@ -60,6 +60,20 @@ object CuppaIcons {
     val ChevronDown by lazy { lucide("chevron-down", "m6 9 6 6 6-6") }
     val ChevronRight by lazy { lucide("chevron-right", "m9 18 6-6-6-6") }
     val Clock by lazy { lucide("clock", "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z", "M12 7v5l3 2") }
+    val Compass by lazy {
+        lucide(
+            "compass",
+            "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z",
+            "m16.24 7.76-2.12 6.36-6.36 2.12 2.12-6.36 6.36-2.12Z",
+        )
+    }
+    val BookOpen by lazy {
+        lucide(
+            "book-open",
+            "M12 7v14",
+            "M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z",
+        )
+    }
     val Copy by lazy {
         lucide(
             "copy",

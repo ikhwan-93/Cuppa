@@ -1,0 +1,70 @@
+package com.cuppa.coffee
+
+import android.content.Context
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.CreationExtras
+import com.cuppa.coffee.core.model.Result
+import com.cuppa.coffee.data.catalog.CatalogRepository
+import com.cuppa.coffee.data.preferences.SessionStore
+import com.cuppa.coffee.data.preferences.SettingsStore
+import com.cuppa.coffee.data.repository.LibraryRepository
+import com.cuppa.coffee.data.repository.RoomLibraryRepository
+import com.cuppa.coffee.data.room.CuppaDatabase
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+
+/**
+ * The hand-written composition root. Doc 04 forbids a DI framework, so every
+ * dependency is built here once and shared for the process lifetime.
+ *
+ * The database and the two DataStore-backed stores are parameters so an
+ * instrumented test can supply an in-memory database and reuse the process's
+ * existing stores — DataStore refuses two live instances on one file.
+ */
+class AppContainer(
+    context: Context,
+    database: CuppaDatabase = CuppaDatabase.build(context),
+    settings: SettingsStore = SettingsStore.create(context),
+    session: SessionStore = SessionStore.create(context),
+) {
+
+    val catalog: CatalogRepository = CatalogRepository.create(context)
+
+    val settings: SettingsStore = settings
+
+    val session: SessionStore = session
+
+    /**
+     * The curated ids are resolved lazily, so building the container never
+     * blocks on the catalog load. A catalog that fails to load yields no
+     * curated ids, which refuses a curated favourite rather than writing an id
+     * nothing can resolve.
+     */
+    val library: LibraryRepository = RoomLibraryRepository(database) {
+        when (val ids = catalog.curatedIds()) {
+            is Result.Ok -> ids.value
+            is Result.Fail -> emptyList()
+        }
+    }
+
+    /** Doc 04: the timer controller's scope, alive for the whole process. */
+    val applicationScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    private val viewModels = mutableMapOf<Class<*>, () -> ViewModel>()
+
+    /** Each screen registers its own ViewModel; the factory stays closed. */
+    fun <T : ViewModel> register(modelClass: Class<T>, create: () -> T) {
+        viewModels[modelClass] = create
+    }
+
+    val viewModelFactory: ViewModelProvider.Factory = object : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T {
+            val create = viewModels[modelClass]
+                ?: error("no ViewModel registered for ${modelClass.name}")
+            return create() as T
+        }
+    }
+}
