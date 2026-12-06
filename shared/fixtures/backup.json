@@ -1,0 +1,577 @@
+{
+  "note": "Backup and merge vectors from docs/02-DATA-SCHEMA.md (Backup and merge). Shared by web, Android and iOS.",
+  "conventions": [
+    "customRecipes holds complete, valid custom records. merge and export cases reference them by name.",
+    "valid and invalid vectors are whole backup documents and are self-contained.",
+    "Arrays in expect blocks are in processing order, not sorted, unless the case name says otherwise.",
+    "applyTwice runs the same incoming backup against the merged result of the first preview; expect then describes that second preview.",
+    "invalid vectors must be refused with the given code at the given JSON Pointer."
+  ],
+  "curatedIds": ["hoffmann-ultimate-v60", "latte"],
+  "bounds": {
+    "maxCustomRecipes": 500,
+    "maxFavoriteIds": 1500,
+    "maxBackupBytes": 2097152
+  },
+  "customRecipes": {
+    "aLocal": {
+      "id": "custom-3f1c8a52-6b1e-4c3d-9a8b-2d4e6f708192",
+      "title": "Local A",
+      "summary": "A short bench note.",
+      "category": "espresso",
+      "temperature": "hot",
+      "doseGrams": 18,
+      "method": { "yieldGrams": 36, "waterTempCelsius": 93, "shotTargetSeconds": 28 },
+      "preparation": ["Prepare."],
+      "assembly": ["Serve."],
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-02-01T00:00:00.000Z"
+    },
+    "aRemoteNewer": {
+      "id": "custom-3f1c8a52-6b1e-4c3d-9a8b-2d4e6f708192",
+      "title": "Remote A newer",
+      "summary": "A short bench note.",
+      "category": "espresso",
+      "temperature": "hot",
+      "doseGrams": 18,
+      "method": { "yieldGrams": 36, "waterTempCelsius": 93, "shotTargetSeconds": 28 },
+      "preparation": ["Prepare."],
+      "assembly": ["Serve."],
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-03-01T00:00:00.000Z"
+    },
+    "aRemoteOlder": {
+      "id": "custom-3f1c8a52-6b1e-4c3d-9a8b-2d4e6f708192",
+      "title": "Remote A older",
+      "summary": "A short bench note.",
+      "category": "espresso",
+      "temperature": "hot",
+      "doseGrams": 18,
+      "method": { "yieldGrams": 36, "waterTempCelsius": 93, "shotTargetSeconds": 28 },
+      "preparation": ["Prepare."],
+      "assembly": ["Serve."],
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-15T00:00:00.000Z"
+    },
+    "aRemoteEqual": {
+      "id": "custom-3f1c8a52-6b1e-4c3d-9a8b-2d4e6f708192",
+      "title": "Remote A equal",
+      "summary": "A short bench note.",
+      "category": "espresso",
+      "temperature": "hot",
+      "doseGrams": 18,
+      "method": { "yieldGrams": 36, "waterTempCelsius": 93, "shotTargetSeconds": 28 },
+      "preparation": ["Prepare."],
+      "assembly": ["Serve."],
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-02-01T00:00:00.000Z"
+    },
+    "bLocal": {
+      "id": "custom-6d2b1f77-8c4a-4b2e-9f3d-1a2b3c4d5e6f",
+      "title": "Local B",
+      "summary": "A short bench note.",
+      "category": "espresso",
+      "temperature": "hot",
+      "doseGrams": 18,
+      "method": { "yieldGrams": 36, "waterTempCelsius": 93, "shotTargetSeconds": 28 },
+      "preparation": ["Prepare."],
+      "assembly": ["Serve."],
+      "createdAt": "2026-01-02T00:00:00.000Z",
+      "updatedAt": "2026-02-02T00:00:00.000Z"
+    },
+    "aSameTitle": {
+      "id": "custom-3f1c8a52-6b1e-4c3d-9a8b-2d4e6f708192",
+      "title": "Same title",
+      "summary": "A short bench note.",
+      "category": "espresso",
+      "temperature": "hot",
+      "doseGrams": 18,
+      "method": { "yieldGrams": 36, "waterTempCelsius": 93, "shotTargetSeconds": 28 },
+      "preparation": ["Prepare."],
+      "assembly": ["Serve."],
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-02-01T00:00:00.000Z"
+    },
+    "bSameTitle": {
+      "id": "custom-6d2b1f77-8c4a-4b2e-9f3d-1a2b3c4d5e6f",
+      "title": "Same title",
+      "summary": "A short bench note.",
+      "category": "espresso",
+      "temperature": "hot",
+      "doseGrams": 18,
+      "method": { "yieldGrams": 36, "waterTempCelsius": 93, "shotTargetSeconds": 28 },
+      "preparation": ["Prepare."],
+      "assembly": ["Serve."],
+      "createdAt": "2026-01-02T00:00:00.000Z",
+      "updatedAt": "2026-02-01T00:00:00.000Z"
+    },
+    "pourLocal": {
+      "id": "custom-11111111-1111-4111-8111-111111111111",
+      "title": "Local pour-over",
+      "summary": "A short bench note.",
+      "category": "pour-over",
+      "temperature": "hot",
+      "doseGrams": 20,
+      "method": {
+        "brewer": "v60",
+        "hotWaterGrams": 300,
+        "waterTempCelsius": 94,
+        "grind": "medium",
+        "durationSeconds": 180,
+        "stages": [
+          { "atSeconds": 0, "kind": "pour", "label": "Bloom", "instruction": "Pour to 60 g.", "cumulativeWaterGrams": 60 },
+          { "atSeconds": 45, "kind": "pour", "label": "Main", "instruction": "Pour to 300 g.", "cumulativeWaterGrams": 300 }
+        ]
+      },
+      "preparation": ["Rinse the filter."],
+      "assembly": ["Serve."],
+      "createdAt": "2026-01-03T00:00:00.000Z",
+      "updatedAt": "2026-02-03T00:00:00.000Z"
+    }
+  },
+  "valid": [
+    {
+      "name": "empty backup",
+      "input": {
+        "format": "cuppa-backup",
+        "schemaVersion": 1,
+        "exportedAt": "2026-03-04T05:06:07.008Z",
+        "recipes": [],
+        "favoriteIds": []
+      }
+    },
+    {
+      "name": "one custom recipe with a curated and a custom favorite",
+      "input": {
+        "format": "cuppa-backup",
+        "schemaVersion": 1,
+        "exportedAt": "2026-03-04T05:06:07.008Z",
+        "recipes": [
+          {
+            "id": "custom-3f1c8a52-6b1e-4c3d-9a8b-2d4e6f708192",
+            "title": "Local A",
+            "summary": "A short bench note.",
+            "category": "espresso",
+            "temperature": "hot",
+            "doseGrams": 18,
+            "method": { "yieldGrams": 36, "waterTempCelsius": 93, "shotTargetSeconds": 28 },
+            "preparation": ["Prepare."],
+            "assembly": ["Serve."],
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            "updatedAt": "2026-02-01T00:00:00.000Z"
+          }
+        ],
+        "favoriteIds": ["latte", "custom-3f1c8a52-6b1e-4c3d-9a8b-2d4e6f708192"]
+      }
+    },
+    {
+      "name": "favorite id unknown to this install is still valid input",
+      "input": {
+        "format": "cuppa-backup",
+        "schemaVersion": 1,
+        "exportedAt": "2026-03-04T05:06:07.008Z",
+        "recipes": [],
+        "favoriteIds": ["some-other-roaster-v60"]
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "wrong format",
+      "input": {
+        "format": "cuppa",
+        "schemaVersion": 1,
+        "exportedAt": "2026-03-04T05:06:07.008Z",
+        "recipes": [],
+        "favoriteIds": []
+      },
+      "code": "invalid_field",
+      "path": "/format"
+    },
+    {
+      "name": "unsupported schema version",
+      "input": {
+        "format": "cuppa-backup",
+        "schemaVersion": 2,
+        "exportedAt": "2026-03-04T05:06:07.008Z",
+        "recipes": [],
+        "favoriteIds": []
+      },
+      "code": "unsupported_version",
+      "path": "/schemaVersion"
+    },
+    {
+      "name": "missing exportedAt",
+      "input": {
+        "format": "cuppa-backup",
+        "schemaVersion": 1,
+        "recipes": [],
+        "favoriteIds": []
+      },
+      "code": "required",
+      "path": "/exportedAt"
+    },
+    {
+      "name": "unknown root key",
+      "input": {
+        "format": "cuppa-backup",
+        "schemaVersion": 1,
+        "exportedAt": "2026-03-04T05:06:07.008Z",
+        "recipes": [],
+        "favoriteIds": [],
+        "settings": { "theme": "dark" }
+      },
+      "code": "invalid_field",
+      "path": "/settings"
+    },
+    {
+      "name": "exportedAt is not a canonical timestamp",
+      "input": {
+        "format": "cuppa-backup",
+        "schemaVersion": 1,
+        "exportedAt": "2026-03-04 05:06:07",
+        "recipes": [],
+        "favoriteIds": []
+      },
+      "code": "invalid_field",
+      "path": "/exportedAt"
+    },
+    {
+      "name": "recipes is not an array",
+      "input": {
+        "format": "cuppa-backup",
+        "schemaVersion": 1,
+        "exportedAt": "2026-03-04T05:06:07.008Z",
+        "recipes": {},
+        "favoriteIds": []
+      },
+      "code": "invalid_field",
+      "path": "/recipes"
+    },
+    {
+      "name": "curated record with provenance inside a backup",
+      "input": {
+        "format": "cuppa-backup",
+        "schemaVersion": 1,
+        "exportedAt": "2026-03-04T05:06:07.008Z",
+        "recipes": [
+          {
+            "id": "custom-3f1c8a52-6b1e-4c3d-9a8b-2d4e6f708192",
+            "title": "Local A",
+            "summary": "A short bench note.",
+            "category": "espresso",
+            "temperature": "hot",
+            "doseGrams": 18,
+            "method": { "yieldGrams": 36, "waterTempCelsius": 93, "shotTargetSeconds": 28 },
+            "preparation": ["Prepare."],
+            "assembly": ["Serve."],
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            "updatedAt": "2026-02-01T00:00:00.000Z",
+            "provenance": {
+              "kind": "house",
+              "note": "Note.",
+              "sources": [{ "title": "T", "publisher": "P", "url": "https://example.com/a" }]
+            }
+          }
+        ],
+        "favoriteIds": []
+      },
+      "code": "invalid_field",
+      "path": "/recipes/0/provenance"
+    },
+    {
+      "name": "malformed custom id",
+      "input": {
+        "format": "cuppa-backup",
+        "schemaVersion": 1,
+        "exportedAt": "2026-03-04T05:06:07.008Z",
+        "recipes": [
+          {
+            "id": "custom-not-a-uuid",
+            "title": "Local A",
+            "summary": "A short bench note.",
+            "category": "espresso",
+            "temperature": "hot",
+            "doseGrams": 18,
+            "method": { "yieldGrams": 36, "waterTempCelsius": 93, "shotTargetSeconds": 28 },
+            "preparation": ["Prepare."],
+            "assembly": ["Serve."],
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            "updatedAt": "2026-02-01T00:00:00.000Z"
+          }
+        ],
+        "favoriteIds": []
+      },
+      "code": "invalid_field",
+      "path": "/recipes/0/id"
+    },
+    {
+      "name": "duplicate recipe ids",
+      "input": {
+        "format": "cuppa-backup",
+        "schemaVersion": 1,
+        "exportedAt": "2026-03-04T05:06:07.008Z",
+        "recipes": [
+          {
+            "id": "custom-3f1c8a52-6b1e-4c3d-9a8b-2d4e6f708192",
+            "title": "One",
+            "summary": "A short bench note.",
+            "category": "espresso",
+            "temperature": "hot",
+            "doseGrams": 18,
+            "method": { "yieldGrams": 36, "waterTempCelsius": 93, "shotTargetSeconds": 28 },
+            "preparation": ["Prepare."],
+            "assembly": ["Serve."],
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            "updatedAt": "2026-02-01T00:00:00.000Z"
+          },
+          {
+            "id": "custom-3f1c8a52-6b1e-4c3d-9a8b-2d4e6f708192",
+            "title": "Two",
+            "summary": "A short bench note.",
+            "category": "espresso",
+            "temperature": "hot",
+            "doseGrams": 18,
+            "method": { "yieldGrams": 36, "waterTempCelsius": 93, "shotTargetSeconds": 28 },
+            "preparation": ["Prepare."],
+            "assembly": ["Serve."],
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            "updatedAt": "2026-02-02T00:00:00.000Z"
+          }
+        ],
+        "favoriteIds": []
+      },
+      "code": "duplicate_id",
+      "path": "/recipes/1/id"
+    },
+    {
+      "name": "updatedAt precedes createdAt",
+      "input": {
+        "format": "cuppa-backup",
+        "schemaVersion": 1,
+        "exportedAt": "2026-03-04T05:06:07.008Z",
+        "recipes": [
+          {
+            "id": "custom-3f1c8a52-6b1e-4c3d-9a8b-2d4e6f708192",
+            "title": "Local A",
+            "summary": "A short bench note.",
+            "category": "espresso",
+            "temperature": "hot",
+            "doseGrams": 18,
+            "method": { "yieldGrams": 36, "waterTempCelsius": 93, "shotTargetSeconds": 28 },
+            "preparation": ["Prepare."],
+            "assembly": ["Serve."],
+            "createdAt": "2026-02-01T00:00:00.000Z",
+            "updatedAt": "2026-01-01T00:00:00.000Z"
+          }
+        ],
+        "favoriteIds": []
+      },
+      "code": "invalid_field",
+      "path": "/recipes/0/updatedAt"
+    },
+    {
+      "name": "malformed favorite id",
+      "input": {
+        "format": "cuppa-backup",
+        "schemaVersion": 1,
+        "exportedAt": "2026-03-04T05:06:07.008Z",
+        "recipes": [],
+        "favoriteIds": ["Not A Slug"]
+      },
+      "code": "invalid_field",
+      "path": "/favoriteIds/0"
+    },
+    {
+      "name": "duplicate favorite ids",
+      "input": {
+        "format": "cuppa-backup",
+        "schemaVersion": 1,
+        "exportedAt": "2026-03-04T05:06:07.008Z",
+        "recipes": [],
+        "favoriteIds": ["latte", "latte"]
+      },
+      "code": "invalid_field",
+      "path": "/favoriteIds/1"
+    }
+  ],
+  "merge": [
+    {
+      "name": "adds missing custom ids",
+      "current": { "revision": 3, "recipes": [], "favoriteIds": [] },
+      "incoming": { "recipes": ["aLocal"], "favoriteIds": [] },
+      "expect": {
+        "added": ["custom-3f1c8a52-6b1e-4c3d-9a8b-2d4e6f708192"],
+        "replaced": [],
+        "kept": [],
+        "favoritesAdded": [],
+        "favoritesSkipped": [],
+        "mergedRecipeNames": ["aLocal"],
+        "mergedFavoriteIds": [],
+        "mergedRevision": 3
+      }
+    },
+    {
+      "name": "replaces only for a strictly newer updatedAt",
+      "current": { "revision": 1, "recipes": ["aLocal"], "favoriteIds": [] },
+      "incoming": { "recipes": ["aRemoteNewer"], "favoriteIds": [] },
+      "expect": {
+        "added": [],
+        "replaced": ["custom-3f1c8a52-6b1e-4c3d-9a8b-2d4e6f708192"],
+        "kept": [],
+        "favoritesAdded": [],
+        "favoritesSkipped": [],
+        "mergedRecipeNames": ["aRemoteNewer"],
+        "mergedFavoriteIds": [],
+        "mergedRevision": 1
+      }
+    },
+    {
+      "name": "keeps the local record when the incoming one is older",
+      "current": { "revision": 1, "recipes": ["aLocal"], "favoriteIds": [] },
+      "incoming": { "recipes": ["aRemoteOlder"], "favoriteIds": [] },
+      "expect": {
+        "added": [],
+        "replaced": [],
+        "kept": ["custom-3f1c8a52-6b1e-4c3d-9a8b-2d4e6f708192"],
+        "favoritesAdded": [],
+        "favoritesSkipped": [],
+        "mergedRecipeNames": ["aLocal"],
+        "mergedFavoriteIds": [],
+        "mergedRevision": 1
+      }
+    },
+    {
+      "name": "keeps the local record when timestamps are equal",
+      "current": { "revision": 1, "recipes": ["aLocal"], "favoriteIds": [] },
+      "incoming": { "recipes": ["aRemoteEqual"], "favoriteIds": [] },
+      "expect": {
+        "added": [],
+        "replaced": [],
+        "kept": ["custom-3f1c8a52-6b1e-4c3d-9a8b-2d4e6f708192"],
+        "favoritesAdded": [],
+        "favoritesSkipped": [],
+        "mergedRecipeNames": ["aLocal"],
+        "mergedFavoriteIds": [],
+        "mergedRevision": 1
+      }
+    },
+    {
+      "name": "unions favorites and skips ids unresolved after the merge",
+      "current": { "revision": 1, "recipes": [], "favoriteIds": ["latte"] },
+      "incoming": {
+        "recipes": ["bLocal"],
+        "favoriteIds": ["hoffmann-ultimate-v60", "custom-6d2b1f77-8c4a-4b2e-9f3d-1a2b3c4d5e6f", "unknown-slug"]
+      },
+      "expect": {
+        "added": ["custom-6d2b1f77-8c4a-4b2e-9f3d-1a2b3c4d5e6f"],
+        "replaced": [],
+        "kept": [],
+        "favoritesAdded": ["hoffmann-ultimate-v60", "custom-6d2b1f77-8c4a-4b2e-9f3d-1a2b3c4d5e6f"],
+        "favoritesSkipped": ["unknown-slug"],
+        "mergedRecipeNames": ["bLocal"],
+        "mergedFavoriteIds": ["latte", "hoffmann-ultimate-v60", "custom-6d2b1f77-8c4a-4b2e-9f3d-1a2b3c4d5e6f"],
+        "mergedRevision": 1
+      }
+    },
+    {
+      "name": "a newer remote edit does not clear a favorite",
+      "current": {
+        "revision": 1,
+        "recipes": ["aLocal"],
+        "favoriteIds": ["custom-3f1c8a52-6b1e-4c3d-9a8b-2d4e6f708192"]
+      },
+      "incoming": { "recipes": ["aRemoteNewer"], "favoriteIds": [] },
+      "expect": {
+        "added": [],
+        "replaced": ["custom-3f1c8a52-6b1e-4c3d-9a8b-2d4e6f708192"],
+        "kept": [],
+        "favoritesAdded": [],
+        "favoritesSkipped": [],
+        "mergedRecipeNames": ["aRemoteNewer"],
+        "mergedFavoriteIds": ["custom-3f1c8a52-6b1e-4c3d-9a8b-2d4e6f708192"],
+        "mergedRevision": 1
+      }
+    },
+    {
+      "name": "importing twice is idempotent",
+      "applyTwice": true,
+      "current": { "revision": 0, "recipes": [], "favoriteIds": [] },
+      "incoming": {
+        "recipes": ["aLocal", "pourLocal"],
+        "favoriteIds": ["custom-3f1c8a52-6b1e-4c3d-9a8b-2d4e6f708192", "latte"]
+      },
+      "expect": {
+        "added": [],
+        "replaced": [],
+        "kept": ["custom-3f1c8a52-6b1e-4c3d-9a8b-2d4e6f708192", "custom-11111111-1111-4111-8111-111111111111"],
+        "favoritesAdded": [],
+        "favoritesSkipped": [],
+        "mergedRecipeNames": ["aLocal", "pourLocal"],
+        "mergedFavoriteIds": ["custom-3f1c8a52-6b1e-4c3d-9a8b-2d4e6f708192", "latte"],
+        "mergedRevision": 0
+      }
+    },
+    {
+      "name": "never rewrites ids or merges titles",
+      "current": { "revision": 1, "recipes": ["aSameTitle"], "favoriteIds": [] },
+      "incoming": { "recipes": ["bSameTitle"], "favoriteIds": [] },
+      "expect": {
+        "added": ["custom-6d2b1f77-8c4a-4b2e-9f3d-1a2b3c4d5e6f"],
+        "replaced": [],
+        "kept": [],
+        "favoritesAdded": [],
+        "favoritesSkipped": [],
+        "mergedRecipeNames": ["aSameTitle", "bSameTitle"],
+        "mergedFavoriteIds": [],
+        "mergedRevision": 1
+      }
+    }
+  ],
+  "export": [
+    {
+      "name": "sorts recipes by id and favorites lexicographically",
+      "library": {
+        "revision": 9,
+        "recipes": ["bLocal", "aLocal"],
+        "favoriteIds": ["latte", "custom-3f1c8a52-6b1e-4c3d-9a8b-2d4e6f708192", "hoffmann-ultimate-v60"]
+      },
+      "exportedAt": "2026-03-04T05:06:07.008Z",
+      "expect": {
+        "fileName": "cuppa-backup-2026-03-04.json",
+        "recipeIds": ["custom-3f1c8a52-6b1e-4c3d-9a8b-2d4e6f708192", "custom-6d2b1f77-8c4a-4b2e-9f3d-1a2b3c4d5e6f"],
+        "favoriteIds": ["custom-3f1c8a52-6b1e-4c3d-9a8b-2d4e6f708192", "hoffmann-ultimate-v60", "latte"]
+      }
+    },
+    {
+      "name": "drops favorites that no longer resolve",
+      "library": { "revision": 1, "recipes": [], "favoriteIds": ["latte", "gone-slug"] },
+      "exportedAt": "2026-03-04T05:06:07.008Z",
+      "expect": {
+        "fileName": "cuppa-backup-2026-03-04.json",
+        "recipeIds": [],
+        "favoriteIds": ["latte"]
+      }
+    },
+    {
+      "name": "deduplicates favorites",
+      "library": { "revision": 1, "recipes": [], "favoriteIds": ["latte", "latte"] },
+      "exportedAt": "2026-03-04T05:06:07.008Z",
+      "expect": {
+        "fileName": "cuppa-backup-2026-03-04.json",
+        "recipeIds": [],
+        "favoriteIds": ["latte"]
+      }
+    },
+    {
+      "name": "exports an empty library",
+      "library": { "revision": 0, "recipes": [], "favoriteIds": [] },
+      "exportedAt": "2026-01-01T00:00:00.000Z",
+      "expect": {
+        "fileName": "cuppa-backup-2026-01-01.json",
+        "recipeIds": [],
+        "favoriteIds": []
+      }
+    }
+  ]
+}
