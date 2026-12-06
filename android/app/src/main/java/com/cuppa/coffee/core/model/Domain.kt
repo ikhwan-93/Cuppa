@@ -9,6 +9,7 @@ sealed interface Recipe {
     val id: String
     val title: String
     val summary: String
+    val category: Category
     val temperature: Temperature
     val doseGrams: Double
     val preparation: List<String>
@@ -30,7 +31,9 @@ data class PourOverRecipe(
     val grind: Grind,
     val durationSeconds: Int,
     val stages: List<Stage>,
-) : Recipe
+) : Recipe {
+    override val category: Category get() = Category.POUR_OVER
+}
 
 data class EspressoRecipe(
     override val id: String,
@@ -49,7 +52,9 @@ data class EspressoRecipe(
     val condensedMilkGrams: Double?,
     val tonicMl: Double?,
     val dilutionWaterMl: Double?,
-) : Recipe
+) : Recipe {
+    override val category: Category get() = Category.ESPRESSO
+}
 
 sealed interface Stage {
     val atSeconds: Int

@@ -1,0 +1,179 @@
+package com.cuppa.coffee.core.scaling
+
+import com.cuppa.coffee.core.model.Category
+import com.cuppa.coffee.core.model.Recipe
+import com.cuppa.coffee.core.model.RecipeWire
+import com.cuppa.coffee.core.model.StageKind
+import com.cuppa.coffee.core.model.toDomain
+import com.cuppa.coffee.core.model.toTenths
+import com.cuppa.coffee.testing.Fixtures
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Assert.fail
+import org.junit.Test
+
+@Serializable
+private data class RoundDivVector(
+    val name: String,
+    val n: Int,
+    val d: Int,
+    val expected: Int,
+)
+
+@Serializable
+private data class ScalingCase(
+    val name: String,
+    val recipeId: String? = null,
+    val recipe: RecipeWire? = null,
+    val doseTenths: Int,
+    val expected: JsonObject,
+)
+
+@Serializable
+private data class ScalingFixture(
+    val roundDiv: List<RoundDivVector>,
+    val cases: List<ScalingCase>,
+)
+
+class ScaleTest {
+
+    private val fixture: ScalingFixture =
+        Fixtures.FixtureJson.decodeFromString(ScalingFixture.serializer(), Fixtures.text("scaling.json"))
+
+    private fun JsonElement.intValue(): Int? =
+        if (this is JsonNull) null else (this as JsonPrimitive).content.toInt()
+
+    private fun JsonElement.intList(): List<Int> = jsonArray.map { it.intValue()!! }
+
+    private fun JsonElement.boolValue(): Boolean = (this as JsonPrimitive).content.toBoolean()
+
+    @Test
+    fun roundDivMatchesEveryFixtureVector() {
+        assertEquals(6, fixture.roundDiv.size)
+        fixture.roundDiv.forEach { vector ->
+            assertEquals(vector.name, vector.expected, roundDiv(vector.n, vector.d))
+        }
+    }
+
+    @Test
+    fun roundDivRejectsANonPositiveDivisorAndANegativeNumerator() {
+        assertThrows(IllegalArgumentException::class.java) { roundDiv(1, 0) }
+        assertThrows(IllegalArgumentException::class.java) { roundDiv(1, -2) }
+        assertThrows(IllegalArgumentException::class.java) { roundDiv(-1, 2) }
+    }
+
+    /** Review Focus 2: the doubled numerator must not wrap into a negative. */
+    @Test
+    fun roundDivDoesNotOverflowAtTheTopOfThePourOverBounds() {
+        assertEquals(1_000_000_000, roundDiv(2_000_000_000, 2))
+        assertEquals(Int.MAX_VALUE, roundDiv(Int.MAX_VALUE, 1))
+    }
+
+    @Test
+    fun scaleRecipeMatchesEveryFixtureCase() {
+        assertEquals(5, fixture.cases.size)
+        fixture.cases.forEach { case ->
+            val wire = case.recipe ?: Fixtures.recipe(requireNotNull(case.recipeId))
+            val recipe = wire.toDomain()
+            val actual = scaleRecipe(recipe, case.doseTenths)
+
+            assertEquals(case.name, recipe.id, actual.recipeId)
+            assertEquals(case.name, recipe.category, actual.category)
+            assertEquals(case.name, recipe.temperature, actual.temperature)
+            assertEquals(case.name, case.doseTenths, actual.doseTenths)
+            assertEquals(case.name, toTenths(recipe.doseGrams), actual.baseDoseTenths)
+            assertExpected(case.name, case.expected, actual)
+        }
+    }
+
+    private fun assertExpected(caseName: String, expected: JsonObject, actual: ScaledRecipe) {
+        val pourStages = actual.stages.orEmpty().filter { it.kind == StageKind.POUR }
+        expected.forEach { (key, element) ->
+            when (key) {
+                "hotWaterTenths" -> assertEquals(caseName, element.intValue(), actual.hotWaterTenths)
+                "iceTenths" -> assertEquals(caseName, element.intValue(), actual.iceTenths)
+                "totalWaterTenths" -> assertEquals(caseName, element.intValue(), actual.totalWaterTenths)
+                "cumulativeTenths" -> assertEquals(
+                    caseName,
+                    element.intList(),
+                    pourStages.map { it.cumulativeTenths },
+                )
+                "incrementTenths" -> assertEquals(
+                    caseName,
+                    element.intList(),
+                    pourStages.map { it.incrementTenths },
+                )
+                "yieldTenths" -> assertEquals(caseName, element.intValue(), actual.yieldTenths)
+                "milkMlTenths" -> assertEquals(caseName, element.intValue(), actual.milkMlTenths)
+                "condensedMilkTenths" -> assertEquals(
+                    caseName,
+                    element.intValue(),
+                    actual.condensedMilkTenths,
+                )
+                "tonicMlTenths" -> assertEquals(caseName, element.intValue(), actual.tonicMlTenths)
+                "dilutionWaterMlTenths" -> assertEquals(
+                    caseName,
+                    element.intValue(),
+                    actual.dilutionWaterMlTenths,
+                )
+                "shotTargetSeconds" -> assertEquals(
+                    caseName,
+                    element.intValue(),
+                    actual.shotTargetSeconds,
+                )
+                "milkTempCelsius" -> assertEquals(caseName, element.intValue(), actual.milkTempCelsius)
+                "ratioTenths" -> assertEquals(caseName, element.intValue(), actual.ratioTenths)
+                "secondaryRatioTenths" -> assertEquals(
+                    caseName,
+                    element.intValue(),
+                    actual.secondaryRatioTenths,
+                )
+                "iceSharePercent" -> assertEquals(caseName, element.intValue(), actual.iceSharePercent)
+                "tooSmall" -> assertEquals(caseName, element.boolValue(), actual.tooSmall)
+                else -> fail("$caseName: unexpected expected-key $key")
+            }
+        }
+    }
+
+    /** Review Focus 3: an out-of-bounds dose must throw rather than clamp. */
+    @Test
+    fun scaleRecipeRejectsADoseOutsideTheCategoryBounds() {
+        val espresso: Recipe = Fixtures.recipe("iced-spanish-latte").toDomain()
+        assertEquals(Category.ESPRESSO, espresso.category)
+        assertThrows(IllegalArgumentException::class.java) { scaleRecipe(espresso, 49) }
+        assertThrows(IllegalArgumentException::class.java) { scaleRecipe(espresso, 301) }
+
+        val pourOver: Recipe = Fixtures.recipe("hoffmann-ultimate-v60").toDomain()
+        assertEquals(Category.POUR_OVER, pourOver.category)
+        assertThrows(IllegalArgumentException::class.java) { scaleRecipe(pourOver, 49) }
+        assertThrows(IllegalArgumentException::class.java) { scaleRecipe(pourOver, 1001) }
+
+        // The bounds themselves are inclusive.
+        scaleRecipe(espresso, 50)
+        scaleRecipe(espresso, 300)
+        scaleRecipe(pourOver, 50)
+        scaleRecipe(pourOver, 1000)
+    }
+
+    @Test
+    fun parseQuantityAcceptsWholeAndSingleDecimalInput() {
+        assertEquals(180, parseQuantity("18"))
+        assertEquals(185, parseQuantity("18.5"))
+        assertEquals(185, parseQuantity("18,5"))
+        assertEquals(185, parseQuantity(" 18.5 "))
+    }
+
+    @Test
+    fun parseQuantityRejectsAnythingElse() {
+        listOf("", "18.55", ".5", "18.", "1e2", "-18").forEach { text ->
+            assertNull("parseQuantity(\"$text\") must be null", parseQuantity(text))
+        }
+    }
+}
