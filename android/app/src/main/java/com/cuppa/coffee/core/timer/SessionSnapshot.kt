@@ -2,13 +2,30 @@ package com.cuppa.coffee.core.timer
 
 import com.cuppa.coffee.core.model.CuppaJson
 import com.cuppa.coffee.core.model.RecipeWire
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.Serializable
 import kotlin.math.max
 import kotlin.math.min
 
+/** The only snapshot format this app writes or accepts. */
+const val SNAPSHOT_VERSION = 1
+
+/** The only anchor platform whose monotonic reading is ever trusted. */
+const val SNAPSHOT_PLATFORM = "android"
+
+/** Doc 00 fixes the persisted tokens, so the enum names are not used on the wire. */
 @Serializable
-enum class SnapshotState { RUNNING, PAUSED, FINISHED }
+enum class SnapshotState {
+    @SerialName("running")
+    RUNNING,
+
+    @SerialName("paused")
+    PAUSED,
+
+    @SerialName("finished")
+    FINISHED,
+}
 
 /**
  * Identifies the monotonic clock the anchor was taken on. A monotonic reading
@@ -25,7 +42,11 @@ data class AnchorContext(val platform: String, val bootCount: Int)
  */
 @Serializable
 data class SessionSnapshot(
-    val version: Int = 1,
+    /**
+     * No default: `encodeDefaults = false` would drop the marker, and a decoder
+     * default would let an absent version restore as version 1.
+     */
+    val version: Int,
     val sessionId: String,
     val state: SnapshotState,
     val recipe: RecipeWire,
@@ -70,6 +91,7 @@ fun createSessionSnapshot(input: CreateSnapshotInput): SessionSnapshot? {
     val running = state.status == TimerStatus.RUNNING
 
     return SessionSnapshot(
+        version = SNAPSHOT_VERSION,
         sessionId = sessionId,
         state = snapshotState,
         recipe = input.recipe,
@@ -79,7 +101,11 @@ fun createSessionSnapshot(input: CreateSnapshotInput): SessionSnapshot? {
         // The anchor is the monotonic reading at save time, so recovery adds
         // only the time that passed while the app was closed.
         runningAnchorMonotonicMs = if (running) input.nowMonoMs else null,
-        anchorContext = if (running) AnchorContext(platform = "android", bootCount = input.bootCount) else null,
+        anchorContext = if (running) {
+            AnchorContext(platform = SNAPSHOT_PLATFORM, bootCount = input.bootCount)
+        } else {
+            null
+        },
         lastLogicalCueIndex = state.lastCueIndex,
     )
 }
@@ -88,9 +114,15 @@ fun createSessionSnapshot(input: CreateSnapshotInput): SessionSnapshot? {
  * Restores a snapshot. Crossed boundaries are marked handled: recovery never
  * plays catch-up cues, so this returns no cue list at all.
  *
- * The monotonic anchor is trusted only when the snapshot's platform is `android`
- * and its boot count matches the current boot; otherwise the wall clock is the
- * fallback, because a monotonic reading from another boot is meaningless.
+ * The value constraints the web `isSessionSnapshot` guard checks are repeated
+ * here, because kotlinx.serialization enforces types, not ranges: an absent
+ * version, an empty session id, a negative saved elapsed or a negative cue
+ * index must all be refused rather than restored as a plausible brew.
+ *
+ * The monotonic anchor is trusted only when the snapshot's platform is
+ * [SNAPSHOT_PLATFORM] and its boot count matches the current boot; otherwise
+ * the wall clock is the fallback, because a monotonic reading from another boot
+ * is meaningless.
  */
 fun restoreSessionSnapshot(
     text: String,
@@ -102,11 +134,14 @@ fun restoreSessionSnapshot(
     } catch (invalid: SerializationException) {
         return RestoreResult.Invalid
     }
-    if (snapshot.version != 1) return RestoreResult.Invalid
+    if (snapshot.version != SNAPSHOT_VERSION) return RestoreResult.Invalid
+    if (snapshot.sessionId.isEmpty()) return RestoreResult.Invalid
+    if (snapshot.elapsedMsAtSave < 0) return RestoreResult.Invalid
+    if (snapshot.lastLogicalCueIndex < 0) return RestoreResult.Invalid
 
     val anchorTrusted = snapshot.state == SnapshotState.RUNNING &&
         snapshot.runningAnchorMonotonicMs != null &&
-        snapshot.anchorContext?.platform == "android" &&
+        snapshot.anchorContext?.platform == SNAPSHOT_PLATFORM &&
         snapshot.anchorContext.bootCount == clock.bootCount
 
     var elapsedMs = snapshot.elapsedMsAtSave

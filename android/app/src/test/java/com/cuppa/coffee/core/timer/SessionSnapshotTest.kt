@@ -48,8 +48,13 @@ class SessionSnapshotTest {
             ),
         )
 
+    private val clock = RestoreClock(monoMs = 25_000L, wallEpochMs = 9_000_000L, bootCount = 7)
+
     private fun encode(snapshot: SessionSnapshot) =
         CuppaJson.encodeToString(SessionSnapshot.serializer(), snapshot)
+
+    private fun restore(text: String, at: RestoreClock = clock) =
+        restoreSessionSnapshot(text, context, at)
 
     private fun restoredState(text: String, clock: RestoreClock): TimerState {
         val result = restoreSessionSnapshot(text, context, clock)
@@ -178,5 +183,52 @@ class SessionSnapshotTest {
             RestoreClock(monoMs = 25_000L, wallEpochMs = 9_000_000L, bootCount = 7),
         )
         assertEquals(RestoreResult.Invalid, result)
+    }
+
+    /**
+     * Doc 00 fixes the persisted shape: `version: 1` and a lowercase `state`
+     * token. `encodeDefaults = false` would otherwise drop the version marker,
+     * and the enum's default names would persist `RUNNING`.
+     */
+    @Test
+    fun theEncodedSnapshotCarriesTheVersionAndTheLowercaseStateToken() {
+        val text = encode(snapshotOf(running))
+        assertTrue("expected a version marker in $text", text.contains("\"version\":1"))
+        assertTrue("expected a lowercase state token in $text", text.contains("\"state\":\"running\""))
+    }
+
+    @Test
+    fun anAbsentVersionRestoresAsInvalid() {
+        val text = encode(snapshotOf(running)).replaceFirst("\"version\":1,", "")
+        assertEquals(RestoreResult.Invalid, restore(text))
+    }
+
+    @Test
+    fun anUppercaseStateTokenRestoresAsInvalid() {
+        val text = encode(snapshotOf(running)).replace("\"state\":\"running\"", "\"state\":\"RUNNING\"")
+        assertEquals(RestoreResult.Invalid, restore(text))
+    }
+
+    /** The web guard rejects an empty session id; kotlinx only checks the type. */
+    @Test
+    fun anEmptySessionIdRestoresAsInvalid() {
+        val text = encode(snapshotOf(running).copy(sessionId = ""))
+        assertEquals(RestoreResult.Invalid, restore(text))
+    }
+
+    /**
+     * A negative base is not clamped on its own: the anchor delta is added first,
+     * so today this restores as a plausible elapsed time instead of being refused.
+     */
+    @Test
+    fun aNegativeElapsedAtSaveRestoresAsInvalid() {
+        val text = encode(snapshotOf(running).copy(elapsedMsAtSave = -5_000L))
+        assertEquals(RestoreResult.Invalid, restore(text))
+    }
+
+    @Test
+    fun aNegativeCueIndexRestoresAsInvalid() {
+        val text = encode(snapshotOf(running).copy(lastLogicalCueIndex = -3))
+        assertEquals(RestoreResult.Invalid, restore(text))
     }
 }
