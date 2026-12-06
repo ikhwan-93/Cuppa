@@ -1,15 +1,22 @@
 package com.cuppa.coffee.core.validation
 
 import com.cuppa.coffee.core.model.Brewer
+import com.cuppa.coffee.core.model.Backup
 import com.cuppa.coffee.core.model.Category
 import com.cuppa.coffee.core.model.CuppaJson
 import com.cuppa.coffee.core.model.CuratedRecipe
 import com.cuppa.coffee.core.model.CustomRecipe
 import com.cuppa.coffee.core.model.Grind
 import com.cuppa.coffee.core.model.IssueCode
+import com.cuppa.coffee.core.model.MAX_CATALOG_ENTRIES
+import com.cuppa.coffee.core.model.MAX_CUSTOM_RECIPES
+import com.cuppa.coffee.core.model.MAX_FAVORITE_IDS
 import com.cuppa.coffee.core.model.MethodWire
 import com.cuppa.coffee.core.model.Provenance
 import com.cuppa.coffee.core.model.ProvenanceKind
+import com.cuppa.coffee.core.model.RELEASE_MAX_ENTRIES
+import com.cuppa.coffee.core.model.RELEASE_MIN_ENTRIES
+import com.cuppa.coffee.core.model.RecipeCatalog
 import com.cuppa.coffee.core.model.RecipeWire
 import com.cuppa.coffee.core.model.Result
 import com.cuppa.coffee.core.model.Source
@@ -709,33 +716,204 @@ fun validateCuratedRecipe(
     )
 }
 
-/** Validates a custom record at the document root. */
-fun validateCustomRecipe(input: JsonElement): Result<CustomRecipe> {
-    val collector = Collector()
-    val obj = input as? JsonObject
-    val parts = validateRecipeShape(input, "", custom = true, collector)
-    val timestamps = obj?.let { validateTimestamps(it, "", collector) }
-    // The method validators report a cross-field violation and still return a
-    // value, so the collector decides — exactly as the web validator does.
-    if (parts == null || timestamps == null || !collector.ok) return fail(collector.issues)
-    return ok(
-        CustomRecipe(
-            RecipeWire(
-                id = parts.id,
-                title = parts.title,
-                summary = parts.summary,
-                category = parts.category,
-                temperature = parts.temperature,
-                doseGrams = parts.doseGrams,
-                method = parts.method,
-                preparation = parts.preparation,
-                assembly = parts.assembly,
-                createdAt = timestamps.first,
-                updatedAt = timestamps.second,
-            ),
+/** Validates a custom record at [base]; the caller decides on `collector.ok`. */
+internal fun validateCustomRecipeShape(
+    input: JsonElement,
+    base: String,
+    collector: Collector,
+): CustomRecipe? {
+    val parts = validateRecipeShape(input, base, custom = true, collector)
+    val timestamps = (input as? JsonObject)?.let { validateTimestamps(it, base, collector) }
+    if (parts == null || timestamps == null) return null
+    return CustomRecipe(
+        RecipeWire(
+            id = parts.id,
+            title = parts.title,
+            summary = parts.summary,
+            category = parts.category,
+            temperature = parts.temperature,
+            doseGrams = parts.doseGrams,
+            method = parts.method,
+            preparation = parts.preparation,
+            assembly = parts.assembly,
+            createdAt = timestamps.first,
+            updatedAt = timestamps.second,
         ),
     )
 }
+
+/** Validates a custom record at the document root. */
+fun validateCustomRecipe(input: JsonElement): Result<CustomRecipe> {
+    val collector = Collector()
+    val recipe = validateCustomRecipeShape(input, "", collector)
+    // The method validators report a cross-field violation and still return a
+    // value, so the collector decides — exactly as the web validator does.
+    if (recipe == null || !collector.ok) return fail(collector.issues)
+    return ok(recipe)
+}
+
+data class CatalogOptions(val release: Boolean = false)
+
+/**
+ * `schemaVersion` must be an integer; a present-but-wrong value is
+ * `INVALID_FIELD` and an absent one is left to `checkKeys` as `REQUIRED`.
+ */
+private fun checkSchemaVersion(obj: JsonObject, collector: Collector) {
+    val number = obj["schemaVersion"].numberOrNull()
+    if (number == null || !number.isFinite() || number % 1.0 != 0.0) {
+        if (obj.containsKey("schemaVersion")) {
+            collector.add("/schemaVersion", IssueCode.INVALID_FIELD)
+        }
+    } else if (number != 1.0) {
+        collector.add("/schemaVersion", IssueCode.UNSUPPORTED_VERSION)
+    }
+}
+
+fun validateCatalog(
+    input: JsonElement,
+    options: CatalogOptions = CatalogOptions(),
+): Result<RecipeCatalog> {
+    val collector = Collector()
+    val obj = input as? JsonObject
+    if (obj == null) {
+        collector.add("", IssueCode.INVALID_FIELD)
+        return fail(collector.issues)
+    }
+    checkKeys(obj, "", listOf("schemaVersion", "recipes"), emptyList(), collector)
+    checkSchemaVersion(obj, collector)
+
+    val recipes = mutableListOf<RecipeWire>()
+    val array = obj["recipes"] as? JsonArray
+    if (array == null) {
+        if (obj.containsKey("recipes")) {
+            collector.add("/recipes", IssueCode.INVALID_FIELD)
+        }
+    } else {
+        if (array.size < 1 || array.size > MAX_CATALOG_ENTRIES) {
+            collector.add("/recipes", IssueCode.LIMIT_EXCEEDED)
+        }
+        if (options.release &&
+            (array.size < RELEASE_MIN_ENTRIES || array.size > RELEASE_MAX_ENTRIES)
+        ) {
+            collector.add("/recipes", IssueCode.LIMIT_EXCEEDED)
+        }
+        val seen = HashSet<String>()
+        array.forEachIndexed { index, raw ->
+            val path = join("/recipes", index)
+            val recipe = validateCuratedRecipe(raw, path, collector) ?: return@forEachIndexed
+            if (!seen.add(recipe.wire.id)) {
+                collector.add(join(path, "id"), IssueCode.DUPLICATE_ID)
+                return@forEachIndexed
+            }
+            recipes.add(recipe.wire)
+        }
+    }
+
+    if (!collector.ok) return fail(collector.issues)
+    return ok(RecipeCatalog(schemaVersion = 1, recipes = recipes))
+}
+
+fun validateBackup(input: JsonElement): Result<Backup> {
+    val collector = Collector()
+    val obj = input as? JsonObject
+    if (obj == null) {
+        collector.add("", IssueCode.INVALID_FIELD)
+        return fail(collector.issues)
+    }
+    checkKeys(
+        obj,
+        "",
+        listOf("format", "schemaVersion", "exportedAt", "recipes", "favoriteIds"),
+        emptyList(),
+        collector,
+    )
+
+    val formatPrimitive = obj["format"] as? JsonPrimitive
+    if (formatPrimitive == null || !formatPrimitive.isString || formatPrimitive.content != "cuppa-backup") {
+        if (obj.containsKey("format")) {
+            collector.add("/format", IssueCode.INVALID_FIELD)
+        }
+    }
+
+    checkSchemaVersion(obj, collector)
+
+    // An absent `exportedAt` is already `REQUIRED` from `checkKeys`; adding a
+    // second `INVALID_FIELD` here would break the fixture's expectation.
+    val exportedPrimitive = obj["exportedAt"] as? JsonPrimitive
+    val exportedAt = exportedPrimitive?.takeIf { it.isString }?.content
+    if (exportedAt == null || !isCanonicalTimestamp(exportedAt)) {
+        if (obj.containsKey("exportedAt")) {
+            collector.add("/exportedAt", IssueCode.INVALID_FIELD)
+        }
+    }
+
+    val recipes = mutableListOf<RecipeWire>()
+    val recipesArray = obj["recipes"] as? JsonArray
+    if (recipesArray == null) {
+        if (obj.containsKey("recipes")) {
+            collector.add("/recipes", IssueCode.INVALID_FIELD)
+        }
+    } else {
+        if (recipesArray.size > MAX_CUSTOM_RECIPES) {
+            collector.add("/recipes", IssueCode.LIMIT_EXCEEDED)
+        }
+        val seen = HashSet<String>()
+        recipesArray.forEachIndexed { index, raw ->
+            val path = join("/recipes", index)
+            val recipe = validateCustomRecipeShape(raw, path, collector) ?: return@forEachIndexed
+            if (!seen.add(recipe.wire.id)) {
+                collector.add(join(path, "id"), IssueCode.DUPLICATE_ID)
+                return@forEachIndexed
+            }
+            recipes.add(recipe.wire)
+        }
+    }
+
+    val favoriteIds = mutableListOf<String>()
+    val favoritesArray = obj["favoriteIds"] as? JsonArray
+    if (favoritesArray == null) {
+        if (obj.containsKey("favoriteIds")) {
+            collector.add("/favoriteIds", IssueCode.INVALID_FIELD)
+        }
+    } else {
+        if (favoritesArray.size > MAX_FAVORITE_IDS) {
+            collector.add("/favoriteIds", IssueCode.LIMIT_EXCEEDED)
+        }
+        val seen = HashSet<String>()
+        favoritesArray.forEachIndexed { index, raw ->
+            val path = join("/favoriteIds", index)
+            val primitive = raw as? JsonPrimitive
+            val id = primitive?.takeIf { it.isString }?.content
+            if (id == null || (!isCuratedId(id) && !isCustomId(id))) {
+                collector.add(path, IssueCode.INVALID_FIELD)
+                return@forEachIndexed
+            }
+            if (!seen.add(id)) {
+                collector.add(path, IssueCode.INVALID_FIELD)
+                return@forEachIndexed
+            }
+            favoriteIds.add(id)
+        }
+    }
+
+    if (!collector.ok) return fail(collector.issues)
+    return ok(
+        Backup(
+            format = "cuppa-backup",
+            schemaVersion = 1,
+            exportedAt = checkNotNull(exportedAt),
+            recipes = recipes,
+            favoriteIds = favoriteIds,
+        ),
+    )
+}
+
+/** Framing plus full validation for an imported backup file. */
+fun parseImportBytes(bytes: ByteArray): Result<Backup> =
+    when (val parsed = parseStrictJson(bytes)) {
+        is Result.Fail -> parsed
+        is Result.Ok -> validateBackup(parsed.value)
+    }
 
 /** Kept next to the validators so a later plan cannot import a different JSON instance. */
 internal val validatorJson = CuppaJson
