@@ -1,0 +1,165 @@
+{
+  "schemaVersion": 1,
+  "recipes": [
+    {
+      "id": "hoffmann-ultimate-v60", "title": "Hoffmann Ultimate V60", "summary": "A large cone brew with a swirl and continuous main pour.",
+      "category": "pour-over", "temperature": "hot", "doseGrams": 30,
+      "method": {"brewer": "v60", "hotWaterGrams": 500, "waterTempCelsius": 98, "grind": "medium-fine", "durationSeconds": 210, "stages": [
+        {"atSeconds": 0, "kind": "pour", "label": "Bloom", "instruction": "Wet the bed evenly and gently swirl.", "cumulativeWaterGrams": 60},
+        {"atSeconds": 45, "kind": "pour", "label": "Main pour", "instruction": "Pour steadily; aim to reach the first target by the next cue.", "cumulativeWaterGrams": 300},
+        {"atSeconds": 75, "kind": "pour", "label": "Finish pouring", "instruction": "Slow the stream and aim to finish pouring near the next cue.", "cumulativeWaterGrams": 500},
+        {"atSeconds": 105, "kind": "action", "label": "Settle the bed", "instruction": "Gently dislodge grounds from the wall with a spoon, then swirl once the slurry drops."}
+      ]},
+      "preparation": ["Rinse the filter and discard the rinse water.", "Add the grounds, level the bed, then tare the scale."],
+      "assembly": ["Let the bed finish draining before removing the brewer."],
+      "provenance": {"kind": "published-baseline", "note": "Hario publishes the 30 g dose, 60/300/500 g targets, cue times and 3:30 drawdown goal. Cuppa selects 98 °C as a starting temperature for light roasts and paraphrases the method.", "sources": [{"title": "The Ultimate V60 Technique", "publisher": "James Hoffmann", "url": "https://www.youtube.com/watch?v=AI4ynXzkSQo"}, {"title": "James Hoffmann — Ultimate V60 Technique", "publisher": "Hario USA", "url": "https://www.hario-usa.com/blogs/recipes-and-more-from-friends/james-hoffmann-uitimate-v60-technique"}]}
+    },
+    {
+      "id": "kasuya-4-6", "title": "Kasuya 4:6 V60", "summary": "Five equal pours for the balanced version of the 4:6 method.",
+      "category": "pour-over", "temperature": "hot", "doseGrams": 20,
+      "method": {"brewer": "v60", "hotWaterGrams": 300, "waterTempCelsius": 93, "grind": "coarse", "durationSeconds": 210, "stages": [
+        {"atSeconds": 0, "kind": "pour", "label": "First pour", "instruction": "Saturate the bed with the first balanced pour.", "cumulativeWaterGrams": 60},
+        {"atSeconds": 45, "kind": "pour", "label": "Second pour", "instruction": "Complete the first part of the water schedule.", "cumulativeWaterGrams": 120},
+        {"atSeconds": 90, "kind": "pour", "label": "Third pour", "instruction": "Begin the final portion with an even pour.", "cumulativeWaterGrams": 180},
+        {"atSeconds": 135, "kind": "pour", "label": "Fourth pour", "instruction": "Pour evenly over the bed.", "cumulativeWaterGrams": 240},
+        {"atSeconds": 165, "kind": "pour", "label": "Fifth pour", "instruction": "Complete the total and let the brewer draw down.", "cumulativeWaterGrams": 300}
+      ]},
+      "preparation": ["Rinse the filter, discard the water, add the grounds and tare the scale."],
+      "assembly": ["At the final check, remove the dripper and serve."],
+      "provenance": {"kind": "published-baseline", "note": "Philocoffea publishes the base dose, five equal pours and the cue times, including the last at 2:45. The temperature is its light-roast recommendation.", "sources": [{"title": "How to Make Coffee Using the 4:6 Brewing Method", "publisher": "Philocoffea", "url": "https://en.philocoffea.com/blogs/blog/coffee-brewing-method"}]}
+    },
+    {
+      "id": "hedrick-1-2-1", "title": "Hedrick 1-2-1 Pour-Over", "summary": "A long bloom followed by one continuous pour.",
+      "category": "pour-over", "temperature": "hot", "doseGrams": 20,
+      "method": {"brewer": "v60", "hotWaterGrams": 300, "waterTempCelsius": 94, "grind": "medium", "durationSeconds": 195, "stages": [
+        {"atSeconds": 0, "kind": "pour", "label": "Bloom", "instruction": "Wet the grounds and gently break up any dry pockets.", "cumulativeWaterGrams": 60},
+        {"atSeconds": 90, "kind": "pour", "label": "Continuous pour", "instruction": "Pour into the slurry at roughly 6–8 g per second.", "cumulativeWaterGrams": 300},
+        {"atSeconds": 130, "kind": "action", "label": "Check the bed", "instruction": "If the drawdown looks slow, give the brewer a small swirl."}
+      ]},
+      "preparation": ["Rinse the filter, discard the water, add the grounds and tare the scale."],
+      "assembly": ["Let the brew drain; the last cue is a check, not a prescribed cutoff."],
+      "provenance": {"kind": "adaptation", "note": "Hedrick gives up to 30 g, 1:14–1:17, 85–100 °C, a 3× bloom, one to two minutes of bloom and a 6–8 g/s main pour. Cuppa picks one setup within those ranges and adds a finish check.", "sources": [{"title": "ULTIMATE POUROVER RECIPE (any method)", "publisher": "Lance Hedrick", "url": "https://www.youtube.com/watch?v=BG5Tc8MR2_4"}]}
+    },
+    {
+      "id": "stumptown-kalita", "title": "Stumptown Kalita Wave", "summary": "A flat-bottom brew with small finishing pulses.",
+      "category": "pour-over", "temperature": "hot", "doseGrams": 21,
+      "method": {"brewer": "kalita-wave", "hotWaterGrams": 345, "waterTempCelsius": 94, "grind": "medium-fine", "durationSeconds": 180, "stages": [
+        {"atSeconds": 0, "kind": "pour", "label": "Bloom", "instruction": "Reach this target in roughly ten seconds, then stir gently.", "cumulativeWaterGrams": 60},
+        {"atSeconds": 45, "kind": "pour", "label": "Spiral pour", "instruction": "Reach this target by the next cue.", "cumulativeWaterGrams": 200},
+        {"atSeconds": 60, "kind": "pour", "label": "Pulse to finish", "instruction": "Add several small pulses as the bed drops; reach the total by the next cue.", "cumulativeWaterGrams": 345},
+        {"atSeconds": 120, "kind": "action", "label": "Draw down", "instruction": "Put down the kettle and let the bed drain."}
+      ]},
+      "preparation": ["Rinse the Wave filter, discard the water, add the grounds and tare the scale."],
+      "assembly": ["Remove the dripper once the bed has drained."],
+      "provenance": {"kind": "adaptation", "note": "Stumptown supplies the dose, water, bloom, second target and final time range. Cuppa groups the finishing pulses into one stage and supplies a guide temperature.", "sources": [{"title": "Brew Guide: Kalita Wave", "publisher": "Stumptown Coffee Roasters", "url": "https://www.stumptowncoffee.com/pages/brew-guide-kalita-wave"}]}
+    },
+    {
+      "id": "stumptown-chemex", "title": "Stumptown Chemex", "summary": "A batch brew with three generous pours through thick paper.",
+      "category": "pour-over", "temperature": "hot", "doseGrams": 42,
+      "method": {"brewer": "chemex", "hotWaterGrams": 700, "waterTempCelsius": 94, "grind": "medium-coarse", "durationSeconds": 240, "stages": [
+        {"atSeconds": 0, "kind": "pour", "label": "Bloom", "instruction": "Saturate the grounds and gently stir away dry pockets.", "cumulativeWaterGrams": 150},
+        {"atSeconds": 45, "kind": "pour", "label": "Second pour", "instruction": "Rewet the bed, then spiral up to the target without flooding the rim.", "cumulativeWaterGrams": 450},
+        {"atSeconds": 105, "kind": "pour", "label": "Final pour", "instruction": "Bring the scale to the target without overflowing the brewer.", "cumulativeWaterGrams": 700}
+      ]},
+      "preparation": ["Use an eight-cup Chemex and a bonded paper filter with its thick fold against the spout.", "Rinse the filter, discard the water, add the grounds and tare the scale."],
+      "assembly": ["Check the drawdown at the final cue. Remove the filter, swirl the carafe and serve."],
+      "provenance": {"kind": "published-baseline", "note": "Stumptown publishes the input weights, pour starts and four-minute check. The guide temperature is Cuppa’s starting point.", "sources": [{"title": "Brew Guide: Chemex", "publisher": "Stumptown Coffee Roasters", "url": "https://www.stumptowncoffee.com/pages/brew-guide-chemex"}]}
+    },
+    {
+      "id": "philocoffea-iced-v60", "title": "Japanese Iced V60", "summary": "Five small pours flash-chill onto weighed ice.",
+      "category": "pour-over", "temperature": "iced", "doseGrams": 20,
+      "method": {"brewer": "v60", "hotWaterGrams": 120, "iceGrams": 80, "waterTempCelsius": 94, "grind": "medium-fine", "durationSeconds": 150, "stages": [
+        {"atSeconds": 0, "kind": "pour", "label": "First pour", "instruction": "Begin saturating the bed with a small pour.", "cumulativeWaterGrams": 24},
+        {"atSeconds": 25, "kind": "pour", "label": "Second pour", "instruction": "Pour gently over the grounds.", "cumulativeWaterGrams": 48},
+        {"atSeconds": 50, "kind": "pour", "label": "Third pour", "instruction": "Continue with another small pour.", "cumulativeWaterGrams": 72},
+        {"atSeconds": 75, "kind": "pour", "label": "Fourth pour", "instruction": "Continue without flooding the bed.", "cumulativeWaterGrams": 96},
+        {"atSeconds": 100, "kind": "pour", "label": "Final pour", "instruction": "Finish the hot water and let it drain over the ice.", "cumulativeWaterGrams": 120}
+      ]},
+      "preparation": ["Rinse the filter and discard the water.", "Weigh the ice into the server. Set the brewer above it, add the grounds and tare the full setup."],
+      "assembly": ["Stir to distribute the chill, then serve."],
+      "provenance": {"kind": "adaptation", "note": "Philocoffea publishes the dose, hot water, ice and approximately five equal pours in about 2.5 minutes. Dripper choice, fixed cue times and temperature are Cuppa’s.", "sources": [{"title": "Iced vs. Cold Brew Coffee: What Is the Difference?", "publisher": "Philocoffea", "url": "https://en.philocoffea.com/blogs/blog/iced-vs-cold-brew-coffee"}]}
+    },
+    {
+      "id": "flash-kalita", "title": "Flash-Brew Kalita Wave", "summary": "A concentrated flat-bottom brew over weighed ice.",
+      "category": "pour-over", "temperature": "iced", "doseGrams": 20,
+      "method": {"brewer": "kalita-wave", "hotWaterGrams": 160, "iceGrams": 160, "waterTempCelsius": 94, "grind": "medium-fine", "durationSeconds": 165, "stages": [
+        {"atSeconds": 0, "kind": "pour", "label": "Bloom", "instruction": "Wet the grounds evenly and wait for the next cue.", "cumulativeWaterGrams": 60},
+        {"atSeconds": 30, "kind": "pour", "label": "Continuous spiral", "instruction": "Pour in controlled circles to the full hot-water target, then let the bed drain.", "cumulativeWaterGrams": 160}
+      ]},
+      "preparation": ["Rinse the Wave filter and discard the water.", "Add weighed ice to the server, set up the brewer and grounds, then tare the full setup."],
+      "assembly": ["Let the bed drain, then swirl the server to mix before pouring."],
+      "provenance": {"kind": "published-baseline", "note": "Espresso Parts publishes 20 g of coffee, 160 g each of hot water and ice, a roughly 60 g bloom and a 30-second wait. Temperature and the final drawdown check are Cuppa's defaults.", "sources": [{"title": "Kalita Wave Flash Brewed Iced Coffee Tutorial", "publisher": "Espresso Parts", "url": "https://www.espressoparts.com/blogs/news/kalita-wave-iced-coffee-tutorial"}]}
+    },
+    {
+      "id": "flash-chemex", "title": "Japanese Iced Chemex", "summary": "A half-ice flash brew with a reusable metal cone filter.",
+      "category": "pour-over", "temperature": "iced", "doseGrams": 35,
+      "method": {"brewer": "chemex", "hotWaterGrams": 250, "iceGrams": 250, "waterTempCelsius": 96, "grind": "fine", "durationSeconds": 210, "stages": [
+        {"atSeconds": 0, "kind": "pour", "label": "Bloom", "instruction": "Pour the bloom slowly over roughly twenty seconds.", "cumulativeWaterGrams": 70},
+        {"atSeconds": 50, "kind": "pour", "label": "Continuous pour", "instruction": "Slowly add the remaining hot water to the target.", "cumulativeWaterGrams": 250}
+      ]},
+      "preparation": ["Rinse and drain a reusable metal cone filter.", "Weigh the ice into the Chemex, add filter and grounds, and tare the assembly."],
+      "assembly": ["Gently stir once drained, then serve without adding unmeasured ice."],
+      "provenance": {"kind": "adaptation", "note": "CoffeeGeek gives a 35 g dose, 250 g ice, roughly 250 g hot water, a 70 g bloom over about 20 seconds and a 30-second pause. The end cue is Cuppa’s; 205 °F rounds to 96 °C.", "sources": [{"title": "Japanese Iced Coffee How To", "publisher": "CoffeeGeek", "url": "https://coffeegeek.com/guides/howtos/japanese-iced-coffee-how-to/"}]}
+    },
+    {
+      "id": "double-espresso", "title": "Double Espresso", "summary": "A scale-first 1:2 double shot.", "category": "espresso", "temperature": "hot", "doseGrams": 20,
+      "method": {"yieldGrams": 40, "waterTempCelsius": 93, "shotTargetSeconds": 30},
+      "preparation": ["Preheat the machine and cup. Grind into a dry basket, distribute, tamp level and tare the cup."], "assembly": ["Serve immediately in the preheated cup."],
+      "provenance": {"kind": "published-baseline", "note": "Barista Hustle gives 20 g in, 40 g out and 30 seconds in a dial-in example, not as a standard. Cuppa supplies a starting temperature.", "sources": [{"title": "Espresso Recipes: Time", "publisher": "Barista Hustle", "url": "https://www.baristahustle.com/espresso-recipes-time/"}, {"title": "Understanding Espresso Dose Yield", "publisher": "Barista Hustle", "url": "https://www.baristahustle.com/espresso-recipes-understanding-yield/"}]}
+    },
+    {
+      "id": "double-ristretto", "title": "Double Ristretto", "summary": "A shorter yield with a dense texture.", "category": "espresso", "temperature": "hot", "doseGrams": 18,
+      "method": {"yieldGrams": 24, "waterTempCelsius": 93, "shotTargetSeconds": 25},
+      "preparation": ["Preheat the machine and cup. Grind into a dry basket, distribute, tamp level and tare the cup."], "assembly": ["Serve immediately in a warm demitasse."],
+      "provenance": {"kind": "adaptation", "note": "The dish source uses an 18 g double dose but measures output by volume and gives a different time. Cuppa selects a shorter weighed yield of 24 g and a 25-second check.", "sources": [{"title": "Ristretto", "publisher": "A Couple Cooks", "url": "https://www.acouplecooks.com/ristretto/"}]}
+    },
+    {
+      "id": "cortado", "title": "Cortado", "summary": "A short espresso drink with softly textured milk.", "category": "espresso", "temperature": "hot", "doseGrams": 18,
+      "method": {"yieldGrams": 36, "waterTempCelsius": 93, "shotTargetSeconds": 28, "milkMl": 45, "milkTempCelsius": 60},
+      "preparation": ["Preheat the machine and glass. Prepare and tamp a double basket, then tare the glass."], "assembly": ["Steam the milk with little added air.", "Pour the measured milk over the double shot."],
+      "provenance": {"kind": "adaptation", "note": "The reference uses approximately equal volumes. Cuppa uses a weighed shot and a starting milk measure; espresso milliliters are not inferred from grams.", "sources": [{"title": "Cortado Coffee", "publisher": "A Couple Cooks", "url": "https://www.acouplecooks.com/cortado/"}]}
+    },
+    {
+      "id": "flat-white", "title": "Flat White", "summary": "Silky microfoam over a double shot.", "category": "espresso", "temperature": "hot", "doseGrams": 18,
+      "method": {"yieldGrams": 36, "waterTempCelsius": 93, "shotTargetSeconds": 28, "milkMl": 120, "milkTempCelsius": 60},
+      "preparation": ["Preheat the machine and cup. Prepare and tamp a double basket, then tare the cup."], "assembly": ["Steam until glossy with minimal foam.", "Pour close to the surface into a small warm cup."],
+      "provenance": {"kind": "adaptation", "note": "The reference uses four US fl oz of steamed milk. Cuppa rounds to a 120 mL input measure and sets its own weighed shot.", "sources": [{"title": "Flat White: What It Is & How to Make It", "publisher": "A Couple Cooks", "url": "https://www.acouplecooks.com/flat-white/"}]}
+    },
+    {
+      "id": "cappuccino", "title": "Cappuccino", "summary": "A compact cup with an airy, defined foam cap.", "category": "espresso", "temperature": "hot", "doseGrams": 18,
+      "method": {"yieldGrams": 36, "waterTempCelsius": 93, "shotTargetSeconds": 28, "milkMl": 100, "milkTempCelsius": 60},
+      "preparation": ["Preheat the machine and cup. Prepare and tamp a double basket, then tare the cup."], "assembly": ["Introduce more air than for a flat white, then spin the milk until glossy.", "Pour and finish with an airy foam cap."],
+      "provenance": {"kind": "house", "note": "Cuppa sizes a traditional small, foam-forward cup. The milk measure is liquid before texturing, not separate equal-volume layers.", "sources": [{"title": "Cappuccino vs Latte: What’s the Difference?", "publisher": "A Couple Cooks", "url": "https://www.acouplecooks.com/cappuccino-vs-latte/"}]}
+    },
+    {
+      "id": "latte", "title": "Caffè Latte", "summary": "A milk-forward espresso with a thin foam cap.", "category": "espresso", "temperature": "hot", "doseGrams": 18,
+      "method": {"yieldGrams": 36, "waterTempCelsius": 93, "shotTargetSeconds": 28, "milkMl": 180, "milkTempCelsius": 60},
+      "preparation": ["Preheat the machine and cup. Prepare and tamp a double basket, then tare the cup."], "assembly": ["Steam with a little air, then roll the milk until glossy.", "Pour into the espresso, finishing with a thin foam cap."],
+      "provenance": {"kind": "adaptation", "note": "The guide describes several sizes. This is Cuppa’s larger milk-forward preset with a separately weighed double.", "sources": [{"title": "How to Make a Latte at Home", "publisher": "A Couple Cooks", "url": "https://www.acouplecooks.com/how-to-make-a-latte/"}]}
+    },
+    {
+      "id": "iced-latte", "title": "Iced Latte", "summary": "Cold milk and a double over ice.", "category": "espresso", "temperature": "iced", "doseGrams": 18,
+      "method": {"yieldGrams": 36, "waterTempCelsius": 93, "shotTargetSeconds": 28, "milkMl": 120, "iceGrams": 100},
+      "preparation": ["Heat the machine. Prepare and tamp a double basket, then tare a separate espresso cup."], "assembly": ["Add weighed ice and cold milk to a glass.", "Pour the shot over the milk and stir."],
+      "provenance": {"kind": "adaptation", "note": "The reference supplies the cold milk range and assembly. Cuppa sets a milk measure, weighed shot and weighed ice, and omits added sweetener.", "sources": [{"title": "Easy Iced Latte", "publisher": "A Couple Cooks", "url": "https://www.acouplecooks.com/iced-latte/"}]}
+    },
+    {
+      "id": "iced-spanish-latte", "title": "Iced Spanish Latte", "summary": "Condensed milk softens a double shot over ice.", "category": "espresso", "temperature": "iced", "doseGrams": 18,
+      "method": {"yieldGrams": 36, "waterTempCelsius": 93, "shotTargetSeconds": 28, "milkMl": 120, "iceGrams": 100, "condensedMilkGrams": 20},
+      "preparation": ["Heat the machine. Prepare and tamp a double basket, then tare a separate espresso cup."], "assembly": ["Stir the condensed milk into the fresh shot until dissolved.", "Add weighed ice and cold milk to the glass, then add the sweetened shot and stir."],
+      "provenance": {"kind": "adaptation", "note": "The source describes an iced variation with condensed milk. Cuppa supplies the weighed shot, milk, ice and condensed milk quantities.", "sources": [{"title": "Spanish Latte (condensed milk coffee)", "publisher": "Little Sugar Snaps", "url": "https://www.littlesugarsnaps.com/spanish-latte/"}]}
+    },
+    {
+      "id": "espresso-tonic", "title": "Espresso Tonic", "summary": "Crisp tonic and a double shot over ice.", "category": "espresso", "temperature": "iced", "doseGrams": 18,
+      "method": {"yieldGrams": 36, "waterTempCelsius": 93, "shotTargetSeconds": 28, "tonicMl": 120, "iceGrams": 100},
+      "preparation": ["Heat the machine. Prepare and tamp a double basket, then tare a separate espresso cup."], "assembly": ["Add weighed ice and cold tonic to a tall glass.", "Pour the shot slowly over the tonic to limit foaming."],
+      "provenance": {"kind": "adaptation", "note": "The source uses a double and four US fl oz of tonic. Cuppa rounds tonic to 120 mL and weighs the espresso and ice separately.", "sources": [{"title": "Espresso Tonic", "publisher": "A Couple Cooks", "url": "https://www.acouplecooks.com/espresso-tonic/"}]}
+    },
+    {
+      "id": "iced-americano", "title": "Iced Americano", "summary": "A double shot lengthened with chilled water.", "category": "espresso", "temperature": "iced", "doseGrams": 18,
+      "method": {"yieldGrams": 36, "waterTempCelsius": 93, "shotTargetSeconds": 28, "dilutionWaterMl": 100, "iceGrams": 100},
+      "preparation": ["Heat the machine. Prepare and tamp a double basket, then tare a separate espresso cup."], "assembly": ["Put weighed ice and cold water in the glass.", "Add the shot and stir once."],
+      "provenance": {"kind": "house", "note": "The drink reference documents the cold water and ice build. Cuppa chooses a more diluted serving with a weighed double.", "sources": [{"title": "Iced Americano", "publisher": "A Couple Cooks", "url": "https://www.acouplecooks.com/iced-americano/"}]}
+    }
+  ]
+}

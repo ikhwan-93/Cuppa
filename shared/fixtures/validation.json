@@ -1,0 +1,357 @@
+{
+  "note": "Validation vectors from docs/02-DATA-SCHEMA.md.",
+  "expectCatalogEntries": 18,
+  "releaseEntryRange": [16, 20],
+  "invalid": [
+    {
+      "name": "unknown root key",
+      "input": { "schemaVersion": 1, "recipes": [], "extra": true },
+      "code": "invalid_field",
+      "path": "/extra"
+    },
+    {
+      "name": "unsupported schema version",
+      "input": { "schemaVersion": 2, "recipes": [] },
+      "code": "unsupported_version",
+      "path": "/schemaVersion"
+    },
+    {
+      "name": "empty catalog",
+      "input": { "schemaVersion": 1, "recipes": [] },
+      "code": "limit_exceeded",
+      "path": "/recipes"
+    },
+    {
+      "name": "duplicate ids",
+      "input": {
+        "schemaVersion": 1,
+        "recipes": [
+          {
+            "id": "dup-slug",
+            "title": "One",
+            "summary": "First.",
+            "category": "espresso",
+            "temperature": "hot",
+            "doseGrams": 18,
+            "method": { "yieldGrams": 36, "waterTempCelsius": 93, "shotTargetSeconds": 28 },
+            "preparation": ["Prepare."],
+            "assembly": ["Serve."],
+            "provenance": { "kind": "house", "note": "Note.", "sources": [{ "title": "T", "publisher": "P", "url": "https://example.com/a" }] }
+          },
+          {
+            "id": "dup-slug",
+            "title": "Two",
+            "summary": "Second.",
+            "category": "espresso",
+            "temperature": "hot",
+            "doseGrams": 18,
+            "method": { "yieldGrams": 36, "waterTempCelsius": 93, "shotTargetSeconds": 28 },
+            "preparation": ["Prepare."],
+            "assembly": ["Serve."],
+            "provenance": { "kind": "house", "note": "Note.", "sources": [{ "title": "T", "publisher": "P", "url": "https://example.com/a" }] }
+          }
+        ]
+      },
+      "code": "duplicate_id",
+      "path": "/recipes/1/id"
+    },
+    {
+      "name": "curated id uses the custom namespace",
+      "input": {
+        "schemaVersion": 1,
+        "recipes": [
+          {
+            "id": "custom-3f1c8a52-6b1e-4c3d-9a8b-2d4e6f708192",
+            "title": "One",
+            "summary": "First.",
+            "category": "espresso",
+            "temperature": "hot",
+            "doseGrams": 18,
+            "method": { "yieldGrams": 36, "waterTempCelsius": 93, "shotTargetSeconds": 28 },
+            "preparation": ["Prepare."],
+            "assembly": ["Serve."],
+            "provenance": { "kind": "house", "note": "Note.", "sources": [{ "title": "T", "publisher": "P", "url": "https://example.com/a" }] }
+          }
+        ]
+      },
+      "code": "invalid_field",
+      "path": "/recipes/0/id"
+    },
+    {
+      "name": "espresso carries pour stages",
+      "input": {
+        "schemaVersion": 1,
+        "recipes": [
+          {
+            "id": "bad-espresso",
+            "title": "One",
+            "summary": "First.",
+            "category": "espresso",
+            "temperature": "hot",
+            "doseGrams": 18,
+            "method": {
+              "yieldGrams": 36,
+              "waterTempCelsius": 93,
+              "shotTargetSeconds": 28,
+              "stages": [{ "atSeconds": 0, "kind": "pour", "label": "Bloom", "instruction": "Pour.", "cumulativeWaterGrams": 10 }]
+            },
+            "preparation": ["Prepare."],
+            "assembly": ["Serve."],
+            "provenance": { "kind": "house", "note": "Note.", "sources": [{ "title": "T", "publisher": "P", "url": "https://example.com/a" }] }
+          }
+        ]
+      },
+      "code": "invalid_field",
+      "path": "/recipes/0/method/stages"
+    },
+    {
+      "name": "hot pour-over carries ice",
+      "input": {
+        "schemaVersion": 1,
+        "recipes": [
+          {
+            "id": "bad-pour",
+            "title": "One",
+            "summary": "First.",
+            "category": "pour-over",
+            "temperature": "hot",
+            "doseGrams": 20,
+            "method": {
+              "brewer": "v60",
+              "hotWaterGrams": 300,
+              "iceGrams": 50,
+              "waterTempCelsius": 94,
+              "grind": "medium",
+              "durationSeconds": 180,
+              "stages": [{ "atSeconds": 0, "kind": "pour", "label": "Bloom", "instruction": "Pour.", "cumulativeWaterGrams": 300 }]
+            },
+            "preparation": ["Prepare."],
+            "assembly": ["Serve."],
+            "provenance": { "kind": "house", "note": "Note.", "sources": [{ "title": "T", "publisher": "P", "url": "https://example.com/a" }] }
+          }
+        ]
+      },
+      "code": "invalid_field",
+      "path": "/recipes/0/method/iceGrams"
+    },
+    {
+      "name": "final pour does not reach hot water",
+      "input": {
+        "schemaVersion": 1,
+        "recipes": [
+          {
+            "id": "bad-schedule",
+            "title": "One",
+            "summary": "First.",
+            "category": "pour-over",
+            "temperature": "hot",
+            "doseGrams": 20,
+            "method": {
+              "brewer": "v60",
+              "hotWaterGrams": 300,
+              "waterTempCelsius": 94,
+              "grind": "medium",
+              "durationSeconds": 180,
+              "stages": [{ "atSeconds": 0, "kind": "pour", "label": "Bloom", "instruction": "Pour.", "cumulativeWaterGrams": 250 }]
+            },
+            "preparation": ["Prepare."],
+            "assembly": ["Serve."],
+            "provenance": { "kind": "house", "note": "Note.", "sources": [{ "title": "T", "publisher": "P", "url": "https://example.com/a" }] }
+          }
+        ]
+      },
+      "code": "schedule_invalid",
+      "path": "/recipes/0/method/stages/0/cumulativeWaterGrams"
+    },
+    {
+      "name": "action stage carries a water target",
+      "input": {
+        "schemaVersion": 1,
+        "recipes": [
+          {
+            "id": "bad-action",
+            "title": "One",
+            "summary": "First.",
+            "category": "pour-over",
+            "temperature": "hot",
+            "doseGrams": 20,
+            "method": {
+              "brewer": "v60",
+              "hotWaterGrams": 300,
+              "waterTempCelsius": 94,
+              "grind": "medium",
+              "durationSeconds": 180,
+              "stages": [
+                { "atSeconds": 0, "kind": "pour", "label": "Bloom", "instruction": "Pour.", "cumulativeWaterGrams": 300 },
+                { "atSeconds": 30, "kind": "action", "label": "Swirl", "instruction": "Swirl.", "cumulativeWaterGrams": 300 }
+              ]
+            },
+            "preparation": ["Prepare."],
+            "assembly": ["Serve."],
+            "provenance": { "kind": "house", "note": "Note.", "sources": [{ "title": "T", "publisher": "P", "url": "https://example.com/a" }] }
+          }
+        ]
+      },
+      "code": "invalid_field",
+      "path": "/recipes/0/method/stages/1/cumulativeWaterGrams"
+    },
+    {
+      "name": "dose above the pour-over maximum",
+      "input": {
+        "schemaVersion": 1,
+        "recipes": [
+          {
+            "id": "big-dose",
+            "title": "One",
+            "summary": "First.",
+            "category": "pour-over",
+            "temperature": "hot",
+            "doseGrams": 120,
+            "method": {
+              "brewer": "v60",
+              "hotWaterGrams": 300,
+              "waterTempCelsius": 94,
+              "grind": "medium",
+              "durationSeconds": 180,
+              "stages": [{ "atSeconds": 0, "kind": "pour", "label": "Bloom", "instruction": "Pour.", "cumulativeWaterGrams": 300 }]
+            },
+            "preparation": ["Prepare."],
+            "assembly": ["Serve."],
+            "provenance": { "kind": "house", "note": "Note.", "sources": [{ "title": "T", "publisher": "P", "url": "https://example.com/a" }] }
+          }
+        ]
+      },
+      "code": "out_of_range",
+      "path": "/recipes/0/doseGrams"
+    },
+    {
+      "name": "quantity with two decimals",
+      "input": {
+        "schemaVersion": 1,
+        "recipes": [
+          {
+            "id": "two-decimals",
+            "title": "One",
+            "summary": "First.",
+            "category": "espresso",
+            "temperature": "hot",
+            "doseGrams": 18.25,
+            "method": { "yieldGrams": 36, "waterTempCelsius": 93, "shotTargetSeconds": 28 },
+            "preparation": ["Prepare."],
+            "assembly": ["Serve."],
+            "provenance": { "kind": "house", "note": "Note.", "sources": [{ "title": "T", "publisher": "P", "url": "https://example.com/a" }] }
+          }
+        ]
+      },
+      "code": "invalid_field",
+      "path": "/recipes/0/doseGrams"
+    },
+    {
+      "name": "milk temperature without milk",
+      "input": {
+        "schemaVersion": 1,
+        "recipes": [
+          {
+            "id": "orphan-milk-temp",
+            "title": "One",
+            "summary": "First.",
+            "category": "espresso",
+            "temperature": "hot",
+            "doseGrams": 18,
+            "method": { "yieldGrams": 36, "waterTempCelsius": 93, "shotTargetSeconds": 28, "milkTempCelsius": 60 },
+            "preparation": ["Prepare."],
+            "assembly": ["Serve."],
+            "provenance": { "kind": "house", "note": "Note.", "sources": [{ "title": "T", "publisher": "P", "url": "https://example.com/a" }] }
+          }
+        ]
+      },
+      "code": "invalid_field",
+      "path": "/recipes/0/method/milkTempCelsius"
+    },
+    {
+      "name": "tonic on a hot drink",
+      "input": {
+        "schemaVersion": 1,
+        "recipes": [
+          {
+            "id": "hot-tonic",
+            "title": "One",
+            "summary": "First.",
+            "category": "espresso",
+            "temperature": "hot",
+            "doseGrams": 18,
+            "method": { "yieldGrams": 36, "waterTempCelsius": 93, "shotTargetSeconds": 28, "tonicMl": 120 },
+            "preparation": ["Prepare."],
+            "assembly": ["Serve."],
+            "provenance": { "kind": "house", "note": "Note.", "sources": [{ "title": "T", "publisher": "P", "url": "https://example.com/a" }] }
+          }
+        ]
+      },
+      "code": "invalid_field",
+      "path": "/recipes/0/method/tonicMl"
+    },
+    {
+      "name": "provenance source is not https",
+      "input": {
+        "schemaVersion": 1,
+        "recipes": [
+          {
+            "id": "http-source",
+            "title": "One",
+            "summary": "First.",
+            "category": "espresso",
+            "temperature": "hot",
+            "doseGrams": 18,
+            "method": { "yieldGrams": 36, "waterTempCelsius": 93, "shotTargetSeconds": 28 },
+            "preparation": ["Prepare."],
+            "assembly": ["Serve."],
+            "provenance": { "kind": "house", "note": "Note.", "sources": [{ "title": "T", "publisher": "P", "url": "http://example.com/a" }] }
+          }
+        ]
+      },
+      "code": "invalid_field",
+      "path": "/recipes/0/provenance/sources/0/url"
+    },
+    {
+      "name": "curated record carries custom timestamps",
+      "input": {
+        "schemaVersion": 1,
+        "recipes": [
+          {
+            "id": "curated-with-timestamps",
+            "title": "One",
+            "summary": "First.",
+            "category": "espresso",
+            "temperature": "hot",
+            "doseGrams": 18,
+            "method": { "yieldGrams": 36, "waterTempCelsius": 93, "shotTargetSeconds": 28 },
+            "preparation": ["Prepare."],
+            "assembly": ["Serve."],
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            "updatedAt": "2026-01-01T00:00:00.000Z",
+            "provenance": { "kind": "house", "note": "Note.", "sources": [{ "title": "T", "publisher": "P", "url": "https://example.com/a" }] }
+          }
+        ]
+      },
+      "code": "invalid_field",
+      "path": "/recipes/0/createdAt"
+    }
+  ],
+  "custom": {
+    "valid": {
+      "id": "custom-3f1c8a52-6b1e-4c3d-9a8b-2d4e6f708192",
+      "title": "Bench test",
+      "summary": "A short bench note.",
+      "category": "espresso",
+      "temperature": "hot",
+      "doseGrams": 18,
+      "method": { "yieldGrams": 36, "waterTempCelsius": 93, "shotTargetSeconds": 28 },
+      "preparation": ["Prepare."],
+      "assembly": ["Serve."],
+      "createdAt": "2026-01-02T03:04:05.006Z",
+      "updatedAt": "2026-01-02T03:04:05.006Z"
+    },
+    "invalidId": "custom-not-a-uuid",
+    "invalidTimestamp": "2026-02-30T00:00:00.000Z"
+  }
+}

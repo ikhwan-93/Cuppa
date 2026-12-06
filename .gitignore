@@ -1,0 +1,40 @@
+# dependencies
+node_modules/
+
+# next.js
+.next/
+out/
+build/
+*.tsbuildinfo
+next-env.d.ts
+
+# testing
+playwright-report/
+test-results/
+coverage/
+
+# local env / secrets
+.env
+.env.*
+*.pem
+*.p12
+*.mobileprovision
+
+# native build output and certificates (docs 04, 05)
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/app/schemas/.tmp/
+ios/*.xcodeproj/
+ios/build/
+ios/DerivedData/
+*.ipa
+*.dSYM/
+
+# editors / os
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json

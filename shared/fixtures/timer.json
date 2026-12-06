@@ -1,0 +1,21 @@
+{
+  "note": "Timer vectors from docs/00-ARCHITECTURE.md. Times are integer milliseconds.",
+  "pourOver": {
+    "durationMs": 210000,
+    "boundariesMs": [0, 45000, 75000, 105000],
+    "finishIndex": 4
+  },
+  "espresso": {
+    "durationMs": 28000,
+    "boundariesMs": [0],
+    "finishIndex": 1
+  },
+  "boundary": {
+    "note": "45 s cue: crossing happens at exactly 45000 ms, not at 44999 ms.",
+    "boundariesMs": [0, 45000],
+    "durationMs": 90000,
+    "finishIndex": 2,
+    "before": { "nowMonoMs": 44999, "crossed": false },
+    "at": { "nowMonoMs": 45000, "crossed": true }
+  }
+}

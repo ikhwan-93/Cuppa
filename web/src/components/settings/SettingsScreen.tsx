@@ -1,0 +1,113 @@
+'use client';
+
+import { useState, type ReactNode } from 'react';
+import { useSettings, useStores } from '@/components/providers/AppProviders';
+import { StorageNotice } from '@/components/shell/StorageNotice';
+import { Button } from '@/components/ui/Button';
+import { Segmented } from '@/components/ui/Segmented';
+import type { Settings } from '@/platform/storage';
+import { BackupSection } from './BackupSection';
+
+type ThemeChoice = Settings['theme'];
+
+export function SettingsScreen(): ReactNode {
+  const { settings, audio } = useStores();
+  const state = useSettings();
+  const [message, setMessage] = useState<string | null>(null);
+
+  const setTheme = (theme: ThemeChoice): void => {
+    const result = settings.setTheme(theme);
+    setMessage(result.ok ? null : 'This browser is blocking storage, so the theme change lasts for this visit only.');
+  };
+
+  const setSound = (sound: boolean): void => {
+    const result = settings.setSound(sound);
+    if (!result.ok) {
+      setMessage('This browser is blocking storage, so the sound setting lasts for this visit only.');
+      return;
+    }
+    setMessage(null);
+    if (!sound) audio.cancel();
+  };
+
+  const testSound = (): void => {
+    audio.unlock();
+    // Resume is asynchronous; the cue is scheduled once the context is running.
+    setTimeout(() => audio.cue('finish'), 180);
+    setMessage('Played a test cue. If you heard nothing, check that this tab is visible and sound is on.');
+  };
+
+  return (
+    <div className="reading-column">
+      <StorageNotice />
+      <h1 className="type-display">Settings</h1>
+
+      <section aria-labelledby="appearance-heading" className="mt-10">
+        <h2 id="appearance-heading" className="type-section">
+          Appearance
+        </h2>
+        <div className="mt-4">
+          <Segmented<ThemeChoice>
+            name="theme"
+            legend="Theme"
+            value={state.settings.theme}
+            options={[
+              { value: 'system', label: 'System' },
+              { value: 'light', label: 'Light' },
+              { value: 'dark', label: 'Dark' },
+            ]}
+            onChange={setTheme}
+            hint={`Currently showing the ${state.resolvedTheme} theme.`}
+          />
+        </div>
+      </section>
+
+      <section aria-labelledby="sound-heading" className="mt-10">
+        <h2 id="sound-heading" className="type-section">
+          Sound
+        </h2>
+        <div className="mt-4">
+          <Segmented<'on' | 'off'>
+            name="sound"
+            legend="Cue sound"
+            value={state.settings.sound ? 'on' : 'off'}
+            options={[
+              { value: 'on', label: 'On' },
+              { value: 'off', label: 'Off' },
+            ]}
+            onChange={(value) => setSound(value === 'on')}
+            hint="Cues are best-effort: a hidden, throttled or locked tab may not play them."
+          />
+        </div>
+        <div className="mt-4">
+          <Button variant="neutral" icon="play" onClick={testSound}>
+            Test sound
+          </Button>
+        </div>
+      </section>
+
+      {message !== null ? (
+        <p role="status" className="mt-6 text-secondaryInk">
+          {message}
+        </p>
+      ) : null}
+
+      <BackupSection />
+
+      <section aria-labelledby="limits-heading" className="mt-10">
+        <h2 id="limits-heading" className="type-section">
+          Where your data lives
+        </h2>
+        <ul className="mt-4 flex flex-col gap-3 text-secondaryInk">
+          <li>Custom recipes, favorites and settings are stored in this browser only.</li>
+          <li>Clearing site data, or using a private window, removes them. Export a backup to keep a copy.</li>
+          <li>Backups contain your custom recipe text and favorites. Nothing is uploaded anywhere.</li>
+          <li>
+            Without Web Locks this browser can still read, scale, time and export, but saving and import are
+            disabled and a running brew is not shared with other tabs.
+          </li>
+        </ul>
+      </section>
+    </div>
+  );
+}

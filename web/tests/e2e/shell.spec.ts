@@ -1,0 +1,84 @@
+import { expect, test } from '@playwright/test';
+import { blockStorage, hydrationProblems, uncaughtProblems, watchConsole } from './helpers';
+
+const ROUTES = ['/', '/recipes/hoffmann-ultimate-v60', '/my-recipes', '/brew', '/settings'] as const;
+
+test.describe('shell', () => {
+  test('primary navigation, wordmark and one h1 per route', async ({ page }) => {
+    for (const route of ROUTES) {
+      await page.goto(route);
+      await expect(page.getByRole('navigation', { name: 'Primary' })).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Explore', exact: true })).toBeVisible();
+      await expect(page.getByRole('link', { name: 'My recipes', exact: true })).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Settings', exact: true })).toBeVisible();
+      await expect(page.locator('h1')).toHaveCount(1);
+    }
+  });
+
+  test('skip link moves focus to main', async ({ page }) => {
+    await page.goto('/');
+    await page.keyboard.press('Tab');
+    const skip = page.getByRole('link', { name: 'Skip to main content' });
+    await expect(skip).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#main')).toBeFocused();
+  });
+
+  test('no hydration mismatch or uncaught error on any route', async ({ page }) => {
+    for (const route of ROUTES) {
+      const problems = watchConsole(page);
+      await page.goto(route);
+      await page.waitForLoadState('networkidle');
+      expect(hydrationProblems(problems), `hydration on ${route}`).toEqual([]);
+      expect(uncaughtProblems(problems), `uncaught on ${route}`).toEqual([]);
+    }
+  });
+
+  test('blocked storage still renders seeded recipes with an honest warning', async ({ page }) => {
+    await blockStorage(page);
+    const problems = watchConsole(page);
+    await page.goto('/');
+    await expect(page.getByText(/This browser is blocking storage/)).toBeVisible();
+    await expect(page.getByRole('heading', { level: 3, name: 'Hoffmann Ultimate V60' })).toBeVisible();
+    await expect(page.getByRole('link', { name: /Hoffmann Ultimate V60/ }).first()).toBeVisible();
+    expect(hydrationProblems(problems)).toEqual([]);
+    expect(uncaughtProblems(problems)).toEqual([]);
+  });
+
+  test('no horizontal overflow between 320 and 1440', async ({ page }) => {
+    await page.goto('/recipes/hoffmann-ultimate-v60');
+    for (const width of [320, 375, 600, 960, 1280, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(overflow, `overflow at ${width}px`).toBeLessThanOrEqual(0);
+    }
+  });
+
+  test('theme bootstrap applies the stored theme before paint', async ({ page }) => {
+    await page.addInitScript(() => {
+      window.localStorage.setItem('cuppa.settings.v1', JSON.stringify({ theme: 'dark', sound: true }));
+    });
+    await page.goto('/');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark');
+  });
+
+  test('reduced motion removes dialog animation', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/my-recipes');
+    await page.getByRole('link', { name: 'Add recipe' }).first().click();
+    const dialog = page.locator('dialog[open]');
+    await expect(dialog).toBeVisible();
+    const duration = await dialog.evaluate((element) => getComputedStyle(element).animationDuration);
+    expect(['0s', '0.001s', '1ms']).toContain(duration);
+  });
+
+  test('unknown recipe slug returns the not-found shell', async ({ page }) => {
+    const response = await page.goto('/recipes/not-a-real-slug');
+    expect(response?.status()).toBe(404);
+    await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Back to Explore' })).toBeVisible();
+  });
+});
