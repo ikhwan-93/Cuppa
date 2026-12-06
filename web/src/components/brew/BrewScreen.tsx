@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import { AppLink as Link } from '@/components/ui/AppLink';
 import { useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { useBrew, useHydrated, useStores } from '@/components/providers/AppProviders';

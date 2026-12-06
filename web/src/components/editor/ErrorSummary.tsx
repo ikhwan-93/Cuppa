@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import { AppLink as Link } from '@/components/ui/AppLink';
 import { useEffect, useRef, type MouseEvent, type ReactNode } from 'react';
 import type { Issue } from '@/core/errors';
 import { issueMessage } from './draft';

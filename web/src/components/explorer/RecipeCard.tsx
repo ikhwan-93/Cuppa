@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { AppLink as Link } from '@/components/ui/AppLink';
 import type { ReactNode } from 'react';
 import { recipeHref } from '@/components/labels';
 import type { AnyRecipe } from '@/core/model';

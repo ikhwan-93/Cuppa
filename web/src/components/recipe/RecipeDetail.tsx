@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import { AppLink as Link } from '@/components/ui/AppLink';
 import { useRef, useState, type ReactNode } from 'react';
 import { FavoriteButton } from '@/components/explorer/FavoriteButton';
 import { ButtonLink } from '@/components/ui/Button';

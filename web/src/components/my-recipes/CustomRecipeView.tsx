@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import { AppLink as Link } from '@/components/ui/AppLink';
 import { useSearchParams } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { useHydrated, useLibrary } from '@/components/providers/AppProviders';

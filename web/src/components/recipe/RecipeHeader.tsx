@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { AppLink as Link } from '@/components/ui/AppLink';
 import type { ReactNode } from 'react';
 import { BrewersRule } from '@/components/ui/BrewersRule';
 import { BREWER_LABEL, CATEGORY_LABEL, GRIND_LABEL, TEMPERATURE_LABEL } from '@/components/labels';

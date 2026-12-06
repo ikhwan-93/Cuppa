@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import { AppLink as Link } from '@/components/ui/AppLink';
 import type { ReactNode } from 'react';
 import { useLibrary } from '@/components/providers/AppProviders';
 import { Icon } from '@/components/ui/Icon';
