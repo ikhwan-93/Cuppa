@@ -29,7 +29,7 @@ export function RecipeHeader({ recipe, actions }: RecipeHeaderProps): ReactNode 
       <p className="reading-column mt-4 text-secondaryInk">{recipe.summary}</p>
       {recipe.id.startsWith('custom-') ? (
         <p className="type-meta mt-4 text-mutedInk">
-          Saved in this browser. <Link href="/my-recipes" className="text-accentInk underline">My recipes</Link>
+          Saved in this browser. <Link href="/my-recipes" className="text-link text-accentInk underline">My recipes</Link>
         </p>
       ) : null}
     </header>

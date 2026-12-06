@@ -18,7 +18,7 @@ export function StorageNotice(): ReactNode {
         <Icon name="alert" className="mt-1 shrink-0 text-errorInk" />
         <p className="text-secondaryInk">
           Couldn&apos;t load your saved data.{' '}
-          <Link href="/settings" className="text-accentInk underline">
+          <Link href="/settings" className="text-link text-accentInk underline">
             Open Settings
           </Link>{' '}
           to download or reset it.

@@ -55,7 +55,7 @@ export function ErrorSummary({ issues, heading = 'There is a problem' }: ErrorSu
           <li key={`${issue.path}-${issue.code}`}>
             <Link
               href={`#${fieldId(issue.path)}`}
-              className="text-accentInk underline"
+              className="text-link text-accentInk underline"
               onClick={(event) => focusField(event, issue.path)}
             >
               {issueMessage(issue)}

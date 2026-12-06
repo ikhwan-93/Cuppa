@@ -13,7 +13,7 @@ export function FeaturedSpread({ recipe }: { recipe: CuratedRecipe }): ReactNode
         <div className="lg:col-span-5">
           <p className="type-meta text-mutedInk">Featured recipe</p>
           <h2 id="featured-heading" className="type-recipe-title mt-2">
-            <Link href={recipeHref(recipe.id)} className="text-ink hover:text-accentInk">
+            <Link href={recipeHref(recipe.id)} className="text-link text-ink hover:text-accentInk">
               {recipe.title}
             </Link>
           </h2>

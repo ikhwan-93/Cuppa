@@ -87,7 +87,7 @@ export function BrewScreen(): ReactNode {
           <p className="mt-2">
             <button
               type="button"
-              className="text-accentInk underline"
+              className="text-link text-accentInk underline"
               onClick={() => window.location.reload()}
             >
               Reload to try taking ownership
@@ -147,7 +147,7 @@ export function BrewScreen(): ReactNode {
           )}
           <AssemblyPanel items={recipe.assembly} />
           <p>
-            <Link href={recipeHref(recipe.id)} className="text-accentInk underline">
+            <Link href={recipeHref(recipe.id)} className="text-link text-accentInk underline">
               Open the recipe page
             </Link>
           </p>

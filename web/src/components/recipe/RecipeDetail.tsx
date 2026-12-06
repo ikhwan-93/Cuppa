@@ -135,7 +135,7 @@ export function RecipeDetail({ recipe, allowDuplicate = true }: RecipeDetailProp
       />
 
       <p className="mt-6">
-        <Link href="/" className="text-accentInk underline">
+        <Link href="/" className="text-link text-accentInk underline">
           Back to Explore
         </Link>
       </p>
