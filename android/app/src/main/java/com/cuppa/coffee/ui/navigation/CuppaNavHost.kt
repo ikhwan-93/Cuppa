@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -19,6 +20,8 @@ import com.cuppa.coffee.AppContainer
 import com.cuppa.coffee.data.preferences.Settings
 import com.cuppa.coffee.data.preferences.ThemeSetting
 import com.cuppa.coffee.ui.components.Skeleton
+import com.cuppa.coffee.ui.explorer.ExplorerScreen
+import com.cuppa.coffee.ui.explorer.ExplorerViewModel
 import com.cuppa.coffee.ui.theme.CuppaTheme
 
 /**
@@ -32,15 +35,36 @@ data class CuppaDestinations(
 )
 
 /**
- * The unwired destinations. Tasks 4, 5 and 6 replace these three branches with
- * the real screens; until then each one says what it is still waiting for
+ * The destinations the app currently wires. Tasks 5 and 6 replace the library
+ * and recipe branches; until then each one says what it is still waiting for
  * rather than showing an empty page.
  */
-fun unwiredDestinations(): CuppaDestinations = CuppaDestinations(
-    explore = { _ -> Skeleton(text = "Explore — not wired yet") },
+@Composable
+fun cuppaDestinations(container: AppContainer): CuppaDestinations = CuppaDestinations(
+    explore = { onOpenRecipe -> ExplorerRoute(container, onOpenRecipe) },
     library = { _ -> Skeleton(text = "My recipes — not wired yet") },
     recipe = { id, _ -> Skeleton(text = "Recipe $id — not wired yet") },
 )
+
+@Composable
+private fun ExplorerRoute(container: AppContainer, onOpenRecipe: (String) -> Unit) {
+    val viewModel: ExplorerViewModel = viewModel(factory = container.viewModelFactory)
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val filters by viewModel.filters.collectAsStateWithLifecycle()
+    val notice by viewModel.notice.collectAsStateWithLifecycle()
+
+    ExplorerScreen(
+        state = state,
+        filters = filters,
+        onCategory = viewModel::setCategory,
+        onTemperature = viewModel::setTemperature,
+        onFavoritesOnly = viewModel::setFavoritesOnly,
+        onClearFilters = viewModel::clearFilters,
+        onOpenRecipe = onOpenRecipe,
+        onToggleFavorite = viewModel::toggleFavorite,
+        notice = notice,
+    )
+}
 
 /**
  * The navigation graph. Doc 04 passes only the id across a route and validates
@@ -91,7 +115,7 @@ fun CuppaNavHost(
 fun CuppaApp(
     container: AppContainer,
     navController: NavHostController = rememberNavController(),
-    destinations: CuppaDestinations = unwiredDestinations(),
+    destinations: CuppaDestinations = cuppaDestinations(container),
 ) {
     val settings by container.settings.settings.collectAsStateWithLifecycle(
         initialValue = Settings(ThemeSetting.SYSTEM, sound = true, haptics = true, backgroundCues = false),

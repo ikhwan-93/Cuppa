@@ -11,6 +11,7 @@ import com.cuppa.coffee.data.preferences.SettingsStore
 import com.cuppa.coffee.data.repository.LibraryRepository
 import com.cuppa.coffee.data.repository.RoomLibraryRepository
 import com.cuppa.coffee.data.room.CuppaDatabase
+import com.cuppa.coffee.ui.explorer.ExplorerViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -53,6 +54,10 @@ class AppContainer(
     val applicationScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     private val viewModels = mutableMapOf<Class<*>, () -> ViewModel>()
+
+    init {
+        register(ExplorerViewModel::class.java) { ExplorerViewModel(catalog, library) }
+    }
 
     /** Each screen registers its own ViewModel; the factory stays closed. */
     fun <T : ViewModel> register(modelClass: Class<T>, create: () -> T) {

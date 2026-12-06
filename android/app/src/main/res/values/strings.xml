@@ -15,9 +15,9 @@
 
     <!-- Explorer -->
     <string name="explorer_recipes_heading">Recipes</string>
-    <string name="explorer_featured_label">Featured</string>
-    <string name="explorer_filter_category">Category</string>
-    <string name="explorer_filter_temperature">Temperature</string>
+    <string name="explorer_featured_label">Featured recipe</string>
+    <string name="explorer_filter_method">Method</string>
+    <string name="explorer_filter_serving">Serving</string>
     <string name="explorer_filter_all">All</string>
     <string name="explorer_filter_espresso">Espresso &amp; milk</string>
     <string name="explorer_filter_pour_over">Pour-over</string>
@@ -28,6 +28,13 @@
     <string name="explorer_no_matches">No recipes match these filters.</string>
     <string name="explorer_no_favorites">No favorites yet.</string>
     <string name="explorer_show_all">Show all recipes</string>
+    <string name="explorer_load_failed">Couldn\'t load the recipes.</string>
+    <string name="explorer_save_failed">Could not save. Nothing was changed.</string>
+    <string name="explorer_library_full">The library is full. Delete a recipe before adding another.</string>
+    <plurals name="explorer_result_count">
+        <item quantity="one">%d recipe</item>
+        <item quantity="other">%d recipes</item>
+    </plurals>
 
     <!-- Library -->
     <string name="library_empty">No custom recipes yet</string>
@@ -37,6 +44,6 @@
     <string name="recipe_back_to_explore">Back to Explore</string>
 
     <!-- Shared -->
-    <string name="favorite_add">Add to favorites</string>
-    <string name="favorite_remove">Remove from favorites</string>
+    <string name="favorite_add_named">Add %1$s to favorites</string>
+    <string name="favorite_remove_named">Remove %1$s from favorites</string>
 </resources>
