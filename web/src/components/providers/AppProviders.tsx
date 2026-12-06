@@ -16,6 +16,7 @@ import { createLibraryStore, type LibraryStore, type LibraryStoreState } from '@
 import { getLockManager } from '@/platform/locks';
 import { createSettingsStore, type SettingsState, type SettingsStore } from '@/platform/settings-store';
 import { getBrowserStore } from '@/platform/storage';
+import { createScreenWakeLock } from '@/platform/wake-lock';
 import { emptyLibrary } from '@/core/library';
 
 export interface AppStores {
@@ -95,6 +96,20 @@ export function AppProviders({
   useEffect(() => {
     const { library, brew, settings, audio } = stores;
 
+    // The screen should not dim while a brew is live. Best-effort and silent:
+    // a refusal or an unsupported browser changes nothing.
+    const wakeLock = createScreenWakeLock();
+    const wantsScreen = (): boolean => {
+      const current = brew.getState();
+      return (
+        (current.phase === 'running' || current.phase === 'paused') && current.ownership !== 'observer'
+      );
+    };
+    wakeLock.setActive(wantsScreen());
+    const unsubscribeWakeLock = brew.subscribe(() => {
+      wakeLock.setActive(wantsScreen());
+    });
+
     const unsubscribeSettings = settings.subscribe(() => {
       audio.setEnabled(settings.getState().settings.sound);
     });
@@ -144,11 +159,16 @@ export function AppProviders({
     };
     const unsubscribeBrew = brew.subscribe(scheduleTick);
 
-    void brew.restore().then(scheduleTick);
+    void brew.restore().then(() => {
+      scheduleTick();
+      wakeLock.setActive(wantsScreen());
+    });
 
     return () => {
       unsubscribeSettings();
       unsubscribeBrew();
+      unsubscribeWakeLock();
+      wakeLock.dispose();
       stopTicking();
       window.removeEventListener('storage', onStorage);
       document.removeEventListener('visibilitychange', onVisibility);
