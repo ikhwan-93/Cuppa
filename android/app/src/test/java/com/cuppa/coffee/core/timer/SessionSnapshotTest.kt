@@ -231,4 +231,30 @@ class SessionSnapshotTest {
         val text = encode(snapshotOf(running).copy(lastLogicalCueIndex = -3))
         assertEquals(RestoreResult.Invalid, restore(text))
     }
+
+    /**
+     * `createSessionSnapshot` records the last *materialized* elapsed, while the
+     * anchor is the save-time monotonic reading. A caller that snapshots without
+     * reconciling first therefore drops the time since the last tick, and it can
+     * never come back on restore. This mirrors the web store exactly, so the
+     * ordering rule belongs to the caller: plan F's controller must call
+     * [reconcileTimer] immediately before [createSessionSnapshot].
+     */
+    @Test
+    fun reconcilingBeforeSnapshottingIsRequiredOrTheTimeSinceTheLastTickIsLost() {
+        val started = reduceTimer(initialTimerState(), TimerAction.Start("session-1", 0L), context).state
+        val ticked = reduceTimer(started, TimerAction.Tick(10_000L), context).state
+        assertEquals(10_000L, ticked.elapsedMs)
+
+        val at = RestoreClock(monoMs = 34_000L, wallEpochMs = 9_000_000L, bootCount = 7)
+
+        // Saved at mono 14 000 without reconciling: the 4 000 ms since the last
+        // tick never reaches the snapshot.
+        val stale = restoredState(encode(snapshotOf(ticked, nowMonoMs = 14_000L)), at)
+        assertEquals(30_000L, stale.elapsedMs)
+
+        val fresh = reconcileTimer(ticked, 14_000L, context).state
+        val kept = restoredState(encode(snapshotOf(fresh, nowMonoMs = 14_000L)), at)
+        assertEquals(34_000L, kept.elapsedMs)
+    }
 }

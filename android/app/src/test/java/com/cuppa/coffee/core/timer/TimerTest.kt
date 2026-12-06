@@ -211,4 +211,70 @@ class TimerTest {
         assertEquals(running, result.state)
         assertTrue(result.cues.isEmpty())
     }
+
+    /** Doc 00 requires a late wake: only the latest newly crossed boundary cues. */
+    @Test
+    fun aLateWakeDeliversOnlyTheLatestNewlyCrossedBoundary() {
+        val context = contextOf(fixture.pourOver)
+        val result = reduceTimer(start(context), TimerAction.Tick(105_000L), context)
+        assertEquals(1, result.cues.size)
+        assertEquals(CueKind.STAGE, result.cues[0].kind)
+        assertEquals(3, result.cues[0].boundaryIndex)
+        assertEquals(105_000L, result.state.elapsedMs)
+        assertEquals(3, result.state.lastCueIndex)
+        assertEquals(3, result.state.stageIndex)
+    }
+
+    /** Doc 00 requires duplicate ticks to be silent. */
+    @Test
+    fun aSecondTickAtTheSameMillisecondDeliversNothing() {
+        val context = contextOf(fixture.pourOver)
+        val first = reduceTimer(start(context), TimerAction.Tick(45_000L), context)
+        assertEquals(1, first.cues.size)
+
+        val second = reduceTimer(first.state, TimerAction.Tick(45_000L), context)
+        assertTrue("a duplicate tick must not re-deliver a cue", second.cues.isEmpty())
+        assertEquals(first.state, second.state)
+    }
+
+    /** Doc 00 requires the finish cue to fire once. */
+    @Test
+    fun aFinishedTimerDeliversNoFurtherCues() {
+        val context = contextOf(fixture.pourOver)
+        val finished = reduceTimer(start(context), TimerAction.Tick(fixture.pourOver.durationMs), context)
+        assertEquals(TimerStatus.FINISHED, finished.state.status)
+        assertEquals(1, finished.cues.size)
+
+        val later = reduceTimer(
+            finished.state,
+            TimerAction.Tick(fixture.pourOver.durationMs + 5_000L),
+            context,
+        )
+        assertTrue(later.cues.isEmpty())
+        assertEquals(finished.state, later.state)
+    }
+
+    @Test
+    fun finishEarlyEndsTheSessionFromEveryLiveStatus() {
+        val context = contextOf(fixture.pourOver)
+
+        val fromIdle = reduceTimer(initialTimerState(), TimerAction.FinishEarly(1_000L), context)
+        assertEquals(initialTimerState(), fromIdle.state)
+        assertTrue(fromIdle.cues.isEmpty())
+
+        val fromRunning = reduceTimer(start(context), TimerAction.FinishEarly(20_000L), context)
+        assertEquals(TimerStatus.FINISHED, fromRunning.state.status)
+        assertEquals(20_000L, fromRunning.state.elapsedMs)
+        assertEquals(20_000L, fromRunning.state.accumulatedMs)
+        assertNull(fromRunning.state.startMonoMs)
+        assertTrue(fromRunning.cues.isEmpty())
+
+        // Time spent paused must not be added by the finish.
+        val paused = reduceTimer(start(context), TimerAction.Pause(20_000L), context).state
+        val fromPaused = reduceTimer(paused, TimerAction.FinishEarly(90_000L), context)
+        assertEquals(TimerStatus.FINISHED, fromPaused.state.status)
+        assertEquals(20_000L, fromPaused.state.elapsedMs)
+        assertEquals(20_000L, fromPaused.state.accumulatedMs)
+        assertNull(fromPaused.state.startMonoMs)
+    }
 }

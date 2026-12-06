@@ -2,6 +2,7 @@ package com.cuppa.coffee.core.scaling
 
 import com.cuppa.coffee.core.model.Brewer
 import com.cuppa.coffee.core.model.Category
+import com.cuppa.coffee.core.model.EspressoRecipe
 import com.cuppa.coffee.core.model.Grind
 import com.cuppa.coffee.core.model.PourOverRecipe
 import com.cuppa.coffee.core.model.PourStage
@@ -206,6 +207,40 @@ class ScaleTest {
     fun scalingRefusesATotalWaterSumThatLeavesTheIntRange() {
         val recipe = pourOver(hotWaterGrams = 200_000_000.0, iceGrams = 200_000_000.0, doseGrams = 100.0)
         assertThrows(IllegalArgumentException::class.java) { scaleRecipe(recipe, 1_000) }
+    }
+
+    /**
+     * `scaling.json` has no case with tonic, dilution water or a milk
+     * temperature, so those three branches have no fixture coverage at all —
+     * swapping the tonic and dilution assignments would pass every other test.
+     * The catalog uses all three.
+     */
+    @Test
+    fun tonicAndDilutionWaterAreScaledIntoTheirOwnFields() {
+        val tonic = scaleRecipe(Fixtures.recipe("espresso-tonic").toDomain(), 200)
+        assertEquals(1_333, tonic.tonicMlTenths)
+        assertNull(tonic.dilutionWaterMlTenths)
+        assertEquals(1_111, tonic.iceTenths)
+        assertEquals(400, tonic.yieldTenths)
+        assertEquals(20, tonic.ratioTenths)
+        assertNull(tonic.milkMlTenths)
+        assertNull(tonic.condensedMilkTenths)
+
+        val americano = scaleRecipe(Fixtures.recipe("iced-americano").toDomain(), 90)
+        assertEquals(500, americano.dilutionWaterMlTenths)
+        assertNull(americano.tonicMlTenths)
+        assertEquals(500, americano.iceTenths)
+        assertEquals(180, americano.yieldTenths)
+    }
+
+    @Test
+    fun milkVolumeScalesButMilkTemperatureDoesNot() {
+        val latte = Fixtures.recipe("latte").toDomain() as EspressoRecipe
+        assertEquals(60, latte.milkTempCelsius)
+
+        val scaled = scaleRecipe(latte, 200)
+        assertEquals(2_000, scaled.milkMlTenths)
+        assertEquals(60, scaled.milkTempCelsius)
     }
 
     private fun pourOver(hotWaterGrams: Double, iceGrams: Double?, doseGrams: Double): PourOverRecipe =

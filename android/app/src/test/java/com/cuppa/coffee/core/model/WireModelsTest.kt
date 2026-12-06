@@ -81,4 +81,45 @@ class WireModelsTest {
         val wire = Fixtures.recipe("hoffmann-ultimate-v60")
         assertEquals("hoffmann-ultimate-v60", wire.id)
     }
+
+    /** `isLenient = false`: an unquoted key is not JSON. */
+    @Test
+    fun anUnquotedKeyIsRejected() {
+        val json = """{atSeconds:0,"kind":"pour","label":"Bloom","instruction":"Bloom."}"""
+        try {
+            CuppaJson.decodeFromString<StageWire>(json)
+            fail("an unquoted key should be rejected")
+        } catch (expected: SerializationException) {
+            // isLenient = false
+        }
+    }
+
+    /** `allowSpecialFloatingPointValues = false`: `NaN` is not a JSON number. */
+    @Test
+    fun aNonFiniteNumberIsRejected() {
+        val json =
+            """{"atSeconds":0,"kind":"pour","label":"Bloom","instruction":"Bloom.","cumulativeWaterGrams":NaN}"""
+        try {
+            CuppaJson.decodeFromString<StageWire>(json)
+            fail("NaN should be rejected")
+        } catch (expected: SerializationException) {
+            // allowSpecialFloatingPointValues = false
+        }
+    }
+
+    /**
+     * An unknown enum token must throw. This guards strict enum decoding; note
+     * that `coerceInputValues` has no observable effect on today's DTOs, because
+     * no non-nullable property carries a default for it to coerce to.
+     */
+    @Test
+    fun anUnknownEnumTokenIsRejected() {
+        val json = """{"atSeconds":0,"kind":"pourx","label":"Bloom","instruction":"Bloom."}"""
+        try {
+            CuppaJson.decodeFromString<StageWire>(json)
+            fail("an unknown enum token should be rejected")
+        } catch (expected: SerializationException) {
+            // strict enum decoding
+        }
+    }
 }
