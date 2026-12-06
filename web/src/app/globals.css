@@ -111,6 +111,12 @@
     overflow-x: hidden;
   }
 
+  /* A pull-to-refresh mid-pour would reload the page and lose the cue. Only
+     while a brew is live; the affordance stays everywhere else. */
+  html[data-brew-live] {
+    overscroll-behavior-y: contain;
+  }
+
   /* Linen canvas: static 64px tile, opacity capped per theme. */
   body::before {
     content: '';
@@ -469,7 +475,7 @@
     width: 100%;
     max-width: 1280px;
     margin-inline: auto;
-    padding-inline: 16px;
+    padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right));
   }
 
   .reading-column {
@@ -479,13 +485,13 @@
 
   @media (min-width: 600px) {
     .page-frame {
-      padding-inline: 24px;
+      padding-inline: max(24px, env(safe-area-inset-left)) max(24px, env(safe-area-inset-right));
     }
   }
 
   @media (min-width: 960px) {
     .page-frame {
-      padding-inline: 32px;
+      padding-inline: max(32px, env(safe-area-inset-left)) max(32px, env(safe-area-inset-right));
     }
   }
 

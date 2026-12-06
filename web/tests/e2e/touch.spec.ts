@@ -155,4 +155,74 @@ test.describe('touch', () => {
       expect(size.height, `${name} height`).toBeGreaterThanOrEqual(48);
     }
   });
+
+  test('the viewport opts into safe-area insets and keeps zoom available', async ({ page }) => {
+    await page.goto('/recipes/hoffmann-ultimate-v60');
+    const content = await page.locator('meta[name="viewport"]').getAttribute('content');
+    expect(content ?? '').toContain('width=device-width');
+    expect(content ?? '').toContain('initial-scale=1');
+    // Without viewport-fit=cover every env(safe-area-inset-*) is 0 on iOS.
+    expect(content ?? '').toContain('viewport-fit=cover');
+    expect(content ?? '').not.toContain('user-scalable=no');
+    expect(content ?? '').not.toContain('maximum-scale');
+  });
+
+  test('the live-brew marker is set only while a brew is live', async ({ page }) => {
+    const root = page.locator('html');
+
+    await page.goto('/brew');
+    await expect(page.getByRole('heading', { level: 1, name: 'No active brew' })).toBeVisible();
+    await expect(root).not.toHaveAttribute('data-brew-live');
+
+    await page.goto('/recipes/hoffmann-ultimate-v60');
+    await page.getByRole('button', { name: 'Start guided brew' }).tap();
+    await expect(page).toHaveURL(/\/brew$/);
+    await expect(root).not.toHaveAttribute('data-brew-live');
+
+    await page.getByRole('button', { name: 'Start', exact: true }).tap();
+    await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
+    await expect(root).toHaveAttribute('data-brew-live', '');
+
+    await page.getByRole('button', { name: 'Finish brew' }).tap();
+    await expect(page.getByRole('button', { name: 'Back to recipe' })).toBeVisible();
+    await expect(root).not.toHaveAttribute('data-brew-live');
+  });
+
+  test('pull-to-refresh is contained while a brew is live', async ({ page }) => {
+    const overscroll = (): Promise<string> =>
+      page.evaluate(() =>
+        getComputedStyle(document.documentElement).getPropertyValue('overscroll-behavior-y').trim(),
+      );
+
+    await page.goto('/brew');
+    await expect(page.getByRole('heading', { level: 1, name: 'No active brew' })).toBeVisible();
+    const resting = await overscroll();
+    // Playwright's WebKit build does not implement overscroll-behavior, so
+    // there is no computed value to measure there.
+    test.skip(resting === '', 'this engine does not implement overscroll-behavior');
+    expect(resting).toBe('auto');
+
+    await page.goto('/recipes/hoffmann-ultimate-v60');
+    await page.getByRole('button', { name: 'Start guided brew' }).tap();
+    await expect(page).toHaveURL(/\/brew$/);
+    expect(await overscroll()).toBe('auto');
+
+    await page.getByRole('button', { name: 'Start', exact: true }).tap();
+    await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
+    expect(await overscroll()).toBe('contain');
+
+    await page.getByRole('button', { name: 'Finish brew' }).tap();
+    await expect(page.getByRole('button', { name: 'Back to recipe' })).toBeVisible();
+    expect(await overscroll()).toBe('auto');
+  });
+
+  test('the page keeps its edges clear of the screen edge', async ({ page }) => {
+    await page.goto('/recipes/hoffmann-ultimate-v60');
+    const padding = await page.locator('.page-frame').first().evaluate((element) => {
+      const style = getComputedStyle(element);
+      return { left: Number.parseFloat(style.paddingLeft), right: Number.parseFloat(style.paddingRight) };
+    });
+    expect(padding.left).toBeGreaterThanOrEqual(16);
+    expect(padding.right).toBeGreaterThanOrEqual(16);
+  });
 });

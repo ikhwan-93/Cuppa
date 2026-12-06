@@ -96,19 +96,23 @@ export function AppProviders({
   useEffect(() => {
     const { library, brew, settings, audio } = stores;
 
-    // The screen should not dim while a brew is live. Best-effort and silent:
-    // a refusal or an unsupported browser changes nothing.
+    // While a brew is live the screen should not dim, and a pull-to-refresh
+    // must not reload the page mid-pour. Both are best-effort and silent: a
+    // refused wake lock changes nothing, shows nothing and writes nothing.
     const wakeLock = createScreenWakeLock();
-    const wantsScreen = (): boolean => {
+    const brewIsLive = (): boolean => {
       const current = brew.getState();
       return (
         (current.phase === 'running' || current.phase === 'paused') && current.ownership !== 'observer'
       );
     };
-    wakeLock.setActive(wantsScreen());
-    const unsubscribeWakeLock = brew.subscribe(() => {
-      wakeLock.setActive(wantsScreen());
-    });
+    const applyBrewLive = (): void => {
+      const live = brewIsLive();
+      wakeLock.setActive(live);
+      document.documentElement.toggleAttribute('data-brew-live', live);
+    };
+    applyBrewLive();
+    const unsubscribeWakeLock = brew.subscribe(applyBrewLive);
 
     const unsubscribeSettings = settings.subscribe(() => {
       audio.setEnabled(settings.getState().settings.sound);
@@ -161,7 +165,7 @@ export function AppProviders({
 
     void brew.restore().then(() => {
       scheduleTick();
-      wakeLock.setActive(wantsScreen());
+      applyBrewLive();
     });
 
     return () => {
@@ -169,6 +173,7 @@ export function AppProviders({
       unsubscribeBrew();
       unsubscribeWakeLock();
       wakeLock.dispose();
+      document.documentElement.removeAttribute('data-brew-live');
       stopTicking();
       window.removeEventListener('storage', onStorage);
       document.removeEventListener('visibilitychange', onVisibility);

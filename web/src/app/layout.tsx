@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import Script from 'next/script';
 import type { ReactNode } from 'react';
@@ -37,6 +37,17 @@ export const metadata: Metadata = {
     template: '%s · Cuppa',
   },
   description: 'A recipe book and bench-side guide for home brewers who weigh what they pour.',
+};
+
+/**
+ * `viewport-fit=cover` is what makes `env(safe-area-inset-*)` non-zero on a
+ * notched phone; without it the sticky brew bar's bottom padding is dead code.
+ * Zoom stays fully available: no `maximumScale`, no `userScalable`.
+ */
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
 };
 
 /**
