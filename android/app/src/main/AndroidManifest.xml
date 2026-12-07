@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.VIBRATE" />
     <application
         android:name=".CuppaApplication"
         android:allowBackup="false"
@@ -9,6 +13,9 @@
         android:label="@string/app_name"
         android:supportsRtl="true">
 
+        <service android:name=".service.BrewTimerService" android:exported="false" android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User-started short coffee brewing timer with ongoing controls and time-sensitive stage cues while the screen is not visible" />
+        </service>
         <activity
             android:name=".MainActivity"
             android:exported="true">

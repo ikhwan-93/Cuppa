@@ -38,6 +38,8 @@ class AppContainer(
 
     val session: SessionStore = session
 
+    val brew by lazy { com.cuppa.coffee.service.BrewController(context.applicationContext, session, settings) }
+
     /**
      * The curated ids are resolved lazily, so building the container never
      * blocks on the catalog load. A catalog that fails to load yields no

@@ -84,6 +84,7 @@ fun CuppaNavHost(
             LibraryRoute(container, openRecipe, { navController.navigate(Routes.newRecipe()) }, openSettings)
         }
 
+        composable("brew") { com.cuppa.coffee.ui.brew.BrewScreen(container.brew, openRecipe) }
         composable(Routes.SETTINGS) { SettingsRoute(container) }
         composable(Routes.NEW, arguments = listOf(navArgument("slug") { type = NavType.StringType; nullable = true; defaultValue = null })) { entry ->
             val from = entry.arguments?.getString("slug")
@@ -103,7 +104,7 @@ fun CuppaNavHost(
             val id = entry.arguments?.getString(Routes.RECIPE_ID).orEmpty()
             if (Routes.isValidId(id)) {
                 RecipeRoute(container, id, goBack, { navController.navigate(Routes.edit(id)) },
-                    { navController.navigate(Routes.newRecipe(id)) }, openSettings)
+                    { navController.navigate(Routes.newRecipe(id)) }, openSettings, { navController.navigate("brew") { launchSingleTop = true } })
             } else {
                 NotFoundScreen(onBack = goBack)
             }
@@ -163,7 +164,11 @@ fun CuppaApp(
             if (backStackEntry?.savedStateHandle?.get<Boolean>(Routes.EDITOR_DIRTY) == true) pendingTab = route
             else navigateTab(route)
         }) {
-            CuppaNavHost(navController = navController, container = container)
+            androidx.compose.foundation.layout.Column {
+                val brew by container.brew.state.collectAsStateWithLifecycle()
+                if (brew.active && currentRoute != "brew") com.cuppa.coffee.ui.components.CuppaButton("Return to brew", { navController.navigate("brew") { launchSingleTop = true } })
+                CuppaNavHost(navController = navController, container = container)
+            }
         }
     }
 }

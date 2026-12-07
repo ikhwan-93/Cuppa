@@ -13,12 +13,23 @@ import com.cuppa.coffee.ui.navigation.CuppaApp
  * only place that knows whether the app is dark.
  */
 class MainActivity : ComponentActivity() {
+    private val brew get() = (application as CuppaApplication).container.brew
+    private val requests = kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED)
+    override fun onStart() { super.onStart(); brew.visibility(true) }
+    override fun onStop() { brew.visibility(false); super.onStop() }
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        if (intent.action == com.cuppa.coffee.service.BrewTimerService.OPEN) requests.trySend(Unit)
+    }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val container = (application as CuppaApplication).container
+        if (savedInstanceState == null && intent.action == com.cuppa.coffee.service.BrewTimerService.OPEN) requests.trySend(Unit)
         setContent {
-            CuppaApp(container = container, navController = rememberNavController())
+            val nav = rememberNavController()
+            CuppaApp(container = container, navController = nav)
+            androidx.compose.runtime.LaunchedEffect(nav) { for (request in requests) nav.navigate("brew") { launchSingleTop = true } }
         }
     }
 }

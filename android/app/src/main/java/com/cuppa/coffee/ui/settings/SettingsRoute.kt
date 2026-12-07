@@ -41,6 +41,12 @@ fun SettingsRoute(container: AppContainer) {
     val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) vm.read { resolver.openInputStream(uri) }
     }
+    var permissionDenied by rememberSaveable { mutableStateOf(false) }
+    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        permissionDenied = !granted
+        save { container.settings.setBackgroundCues(granted) }
+    }
+    val context = LocalContext.current
     val create = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(BackupContracts.createDocumentMime)) { uri ->
         if (uri == null) vm.dismiss() else vm.write { resolver.openOutputStream(uri, "wt") }
     }
@@ -67,8 +73,12 @@ fun SettingsRoute(container: AppContainer) {
             Heading("Brew cues")
             PreferenceSwitch("Sound", current.sound) { save { container.settings.setSound(it) } }
             PreferenceSwitch("Haptics", current.haptics) { save { container.settings.setHaptics(it) } }
-            Text("Background cues need an ongoing brew notification. This build does not yet deliver cues while the app is closed.")
-            PreferenceSwitch("Background brew cues", current.backgroundCues) { save { container.settings.setBackgroundCues(it) } }
+            Text("Background cues use an ongoing notification with timer controls. Device sleep or stopping the app can delay or prevent cues.")
+            PreferenceSwitch("Background brew cues", current.backgroundCues) { enabled ->
+                if (enabled && android.os.Build.VERSION.SDK_INT >= 33) notificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                else save { container.settings.setBackgroundCues(enabled) }
+            }
+            if (permissionDenied || (current.backgroundCues && !com.cuppa.coffee.service.BrewTimerService.permitted(context))) Text("Background cues are off. Elapsed time will recover when you return.")
         }
         if (preferenceError) Text("Could not save the preference. Try again.")
         HorizontalDivider()

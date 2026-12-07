@@ -60,6 +60,7 @@ fun RecipeDetailScreen(
     onEdit: () -> Unit = {},
     onDuplicate: () -> Unit = {},
     onDelete: (Long) -> Unit = {},
+    onBrew: (() -> Unit)? = null,
     openSource: (String) -> SourceOpenResult = rememberSourceOpener(),
 ) {
     val spacing = CuppaTheme.spacing
@@ -104,6 +105,7 @@ fun RecipeDetailScreen(
                     onToggleFavorite = onToggleFavorite,
                 )
 
+                onBrew?.let { start -> CuppaButton("Start guided brew", { if (state.dose.draftResult is DoseDraft.Valid && !state.scaled.tooSmall) start() else onDoseBlur() }) }
                 if (state.isCustom) {
                     var revision by androidx.compose.runtime.saveable.rememberSaveable(state.recipe.id) { mutableStateOf<Long?>(null) }
                     CuppaButton("Edit recipe", onEdit, enabled = !state.storageUnreadable)
@@ -234,13 +236,20 @@ private fun MethodColumn(
 
 /** The route body: one ViewModel per id, built by the composition root. */
 @Composable
-fun RecipeRoute(container: AppContainer, id: String, onBack: () -> Unit, onEdit: () -> Unit, onDuplicate: () -> Unit, onSettings: () -> Unit) {
+fun RecipeRoute(container: AppContainer, id: String, onBack: () -> Unit, onEdit: () -> Unit, onDuplicate: () -> Unit, onSettings: () -> Unit, openBrew: () -> Unit = {}) {
     val viewModel: RecipeViewModel = viewModel(
         key = id,
         factory = RecipeViewModel.factory(id, container.catalog, container.library),
     )
     val state by viewModel.state.collectAsStateWithLifecycle()
     val notice by viewModel.notice.collectAsStateWithLifecycle()
+    var conflict by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    fun prepare() {
+        val ready = state as? RecipeUiState.Ready ?: return
+        container.brew.prepare(ready.recipe, ready.dose.appliedTenths)
+        openBrew()
+    }
+    if (conflict) androidx.compose.material3.AlertDialog(onDismissRequest = { conflict = false }, title = { Text("A brew is already in progress") }, confirmButton = { CuppaButton("Return to brew", { conflict = false; openBrew() }) }, dismissButton = { CuppaButton("Discard and start new", { conflict = false; container.brew.action("Reset", container.brew.state.value.timer.sessionId); prepare() }) })
 
     RecipeDetailScreen(
         state = state,
@@ -249,6 +258,7 @@ fun RecipeRoute(container: AppContainer, id: String, onBack: () -> Unit, onEdit:
         onEdit = onEdit,
         onDuplicate = onDuplicate,
         onSettings = onSettings,
+        onBrew = { if (container.brew.state.value.active) conflict = true else prepare() },
         onDelete = { revision -> viewModel.delete(revision, onBack) },
         onDraft = viewModel::setDraft,
         onStep = viewModel::step,
