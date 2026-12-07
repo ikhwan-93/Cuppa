@@ -173,7 +173,7 @@ case "$mode" in
       CODE_SIGN_IDENTITY= CONFIGURATION_BUILD_DIR="$out/unsigned" build
     app="$out/unsigned/Cuppa.app"
     [[ -f "$app/Cuppa" && -f "$app/recipes.json" && ! -e "$app/embedded.mobileprovision" ]]
-    xcrun lipo -verify_arch arm64 "$app/Cuppa"
+    xcrun lipo "$app/Cuppa" -verify_arch arm64
     xcrun vtool -show-build "$app/Cuppa" | grep -Eq 'platform IOS[[:space:]]*$'
     if codesign --display "$app" >/dev/null 2>&1; then
       # Some linker/toolchain combinations attach an ad hoc signature even
