@@ -34,7 +34,7 @@ class SessionSnapshotTest {
         startMonoMs = null,
     )
 
-    private fun snapshotOf(state: TimerState, nowMonoMs: Long = 5_000L, bootCount: Int = 7) =
+    private fun snapshotOf(state: TimerState, nowMonoMs: Long = 5_000L, bootCount: Int? = 7) =
         requireNotNull(
             createSessionSnapshot(
                 CreateSnapshotInput(
@@ -105,6 +105,15 @@ class SessionSnapshotTest {
         assertEquals(TimerStatus.RUNNING, state.status)
         assertEquals(25_000L, state.startMonoMs)
         assertEquals("session-1", state.sessionId)
+    }
+
+    @Test
+    fun unavailableBootIdentifierUsesWallTimeEvenIfBothReadsAreUnavailable() {
+        val saved = snapshotOf(running, bootCount = null)
+        assertNull(saved.anchorContext)
+        assertNull(saved.runningAnchorMonotonicMs)
+        val restored = restoredState(encode(saved), RestoreClock(25_000L, 1_015_000L, null))
+        assertEquals(25_000L, restored.elapsedMs)
     }
 
     /** Review Focus 5: a foreign boot count must not trust the monotonic anchor. */

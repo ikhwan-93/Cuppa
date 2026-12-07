@@ -64,14 +64,14 @@ data class CreateSnapshotInput(
     val doseTenths: Int,
     val nowMonoMs: Long,
     val nowWallEpochMs: Long,
-    val bootCount: Int,
+    val bootCount: Int?,
 )
 
 /**
  * The clock values restore needs: the monotonic reading from
  * `SystemClock.elapsedRealtime()`, the wall clock, and the boot identifier.
  */
-data class RestoreClock(val monoMs: Long, val wallEpochMs: Long, val bootCount: Int)
+data class RestoreClock(val monoMs: Long, val wallEpochMs: Long, val bootCount: Int?)
 
 sealed interface RestoreResult {
     data class Restored(val state: TimerState) : RestoreResult
@@ -89,6 +89,7 @@ fun createSessionSnapshot(input: CreateSnapshotInput): SessionSnapshot? {
         TimerStatus.FINISHED -> SnapshotState.FINISHED
     }
     val running = state.status == TimerStatus.RUNNING
+    val boot = input.bootCount?.takeIf { running && it >= 0 }
 
     return SessionSnapshot(
         version = SNAPSHOT_VERSION,
@@ -100,12 +101,8 @@ fun createSessionSnapshot(input: CreateSnapshotInput): SessionSnapshot? {
         savedWallEpochMs = input.nowWallEpochMs,
         // The anchor is the monotonic reading at save time, so recovery adds
         // only the time that passed while the app was closed.
-        runningAnchorMonotonicMs = if (running) input.nowMonoMs else null,
-        anchorContext = if (running) {
-            AnchorContext(platform = SNAPSHOT_PLATFORM, bootCount = input.bootCount)
-        } else {
-            null
-        },
+        runningAnchorMonotonicMs = boot?.let { input.nowMonoMs },
+        anchorContext = boot?.let { AnchorContext(SNAPSHOT_PLATFORM, it) },
         lastLogicalCueIndex = state.lastCueIndex,
     )
 }
@@ -142,6 +139,7 @@ fun restoreSessionSnapshot(
     val anchorTrusted = snapshot.state == SnapshotState.RUNNING &&
         snapshot.runningAnchorMonotonicMs != null &&
         snapshot.anchorContext?.platform == SNAPSHOT_PLATFORM &&
+        snapshot.anchorContext.bootCount >= 0 &&
         snapshot.anchorContext.bootCount == clock.bootCount
 
     var elapsedMs = snapshot.elapsedMsAtSave
