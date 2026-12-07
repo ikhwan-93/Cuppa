@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -32,9 +31,9 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.test.core.app.ApplicationProvider
@@ -103,11 +102,7 @@ class ExplorerScreenTest {
         return (result as Result.Ok).value.recipes.first { it.id == id }
     }
 
-    /**
-     * A tall viewport composes the whole page, which the structural assertions
-     * need; the interactive tests use the real viewport and scroll instead.
-     */
-    private fun launch(widthDp: Int = 400, fontScale: Float = 1f, viewportHeight: Dp? = null) {
+    private fun launch(widthDp: Int = 400, fontScale: Float = 1f) {
         val created = ExplorerViewModel(catalog, library)
         viewModel = created
         compose.setContent {
@@ -115,13 +110,7 @@ class ExplorerScreenTest {
                 val density = LocalDensity.current
                 CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
                     Row(Modifier.horizontalScroll(rememberScrollState())) {
-                        Box(
-                            Modifier
-                                .requiredWidth(widthDp.dp)
-                                .then(
-                                    if (viewportHeight != null) Modifier.height(viewportHeight) else Modifier,
-                                ),
-                        ) {
+                        Box(Modifier.requiredWidth(widthDp.dp)) {
                             BoxWithConstraints {
                                 ProvideCuppaMetrics(cuppaWidthFor(maxWidth.value.roundToInt())) {
                                     val state by created.state.collectAsStateWithLifecycle()
@@ -160,11 +149,13 @@ class ExplorerScreenTest {
 
     @Test
     fun theDefaultStateShowsTheFeaturedSpreadBothFilterGroupsAndEighteenRecipes() {
-        launch(viewportHeight = 4_000.dp)
+        launch()
 
         compose.onNodeWithTag("featured-spread").assertExists()
+        scrollTo(hasText("Recipes"))
         compose.onNodeWithText("Recipes").assertExists()
         compose.onNodeWithText("18 recipes").assertExists()
+        scrollTo(hasText("Favorites only"))
         assertEquals(
             "two segmented groups of three options",
             6,
@@ -230,11 +221,14 @@ class ExplorerScreenTest {
     @Test
     fun aStaleRevisionWritesNothingAndLeavesTheControlUnchecked() {
         launch()
-        scrollTo(isAddToFavorites)
+        val recipe = content().results.first()
+        val toggle = compose.onNode(hasContentDescription("Add ${recipe.title} to favorites"))
+        scrollTo(hasContentDescription("Add ${recipe.title} to favorites"))
+        toggle.performScrollTo().assertIsDisplayed()
 
         library.moveRevision()
 
-        compose.onAllNodes(isAddToFavorites)[0].performClick()
+        toggle.performClick()
         compose.waitUntil(10_000) { library.setFavoriteCalls.isNotEmpty() }
         compose.waitForIdle()
 
@@ -242,7 +236,7 @@ class ExplorerScreenTest {
         assertEquals("the screen must offer the revision it last saw", 0L, library.setFavoriteCalls[0].third)
         assertTrue("nothing may be written", library.favorites.isEmpty())
 
-        compose.onAllNodes(isAddToFavorites)[0].assert(isToggleOff)
+        toggle.assert(isToggleOff)
 
         scrollTo(hasText("Could not save. Nothing was changed."))
         compose.onNodeWithText("Could not save. Nothing was changed.").assertExists()
