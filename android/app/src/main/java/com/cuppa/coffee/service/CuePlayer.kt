@@ -8,7 +8,14 @@ import android.provider.Settings
 import com.cuppa.coffee.R
 import com.cuppa.coffee.core.timer.CueKind
 
-internal class CuePlayer(private val context: Context) {
+internal interface CueOutput {
+    fun prepare()
+    fun play(kind: CueKind, sound: Boolean, haptics: Boolean)
+    fun cancel()
+    fun release()
+}
+
+internal class CuePlayer(private val context: Context) : CueOutput {
     private var pool: SoundPool? = null
     private var stage = 0
     private var finish = 0
@@ -20,7 +27,7 @@ internal class CuePlayer(private val context: Context) {
         if (Build.VERSION.SDK_INT >= 31) context.getSystemService(VibratorManager::class.java)?.defaultVibrator
         else context.getSystemService(Vibrator::class.java)
     }
-    fun prepare() {
+    override fun prepare() {
         handler.removeCallbacks(cleanup)
         if (pool != null) return
         val attributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION).build()
@@ -30,7 +37,7 @@ internal class CuePlayer(private val context: Context) {
         }
     }
     @Suppress("DEPRECATION")
-    fun play(kind: CueKind, sound: Boolean, haptics: Boolean) {
+    override fun play(kind: CueKind, sound: Boolean, haptics: Boolean) {
         val completed = kind == CueKind.FINISH
         if (sound) stream = pool?.play(if (completed) finish else stage, 1f, 1f, 1, 0, 1f) ?: 0
         if (haptics && vibrator?.hasVibrator() == true && Settings.System.getInt(context.contentResolver, Settings.System.HAPTIC_FEEDBACK_ENABLED, 1) != 0) {
@@ -40,6 +47,6 @@ internal class CuePlayer(private val context: Context) {
         }
         if (completed) handler.postDelayed(cleanup, 250)
     }
-    fun cancel() { pool?.stop(stream); vibrator?.cancel() }
-    fun release() { handler.removeCallbacks(cleanup); cancel(); pool?.release(); pool = null }
+    override fun cancel() { pool?.stop(stream); vibrator?.cancel() }
+    override fun release() { handler.removeCallbacks(cleanup); cancel(); pool?.release(); pool = null }
 }

@@ -1,6 +1,15 @@
 package com.cuppa.coffee.data.preferences
 
 import android.content.Context
+import com.cuppa.coffee.service.BrewController
+import com.cuppa.coffee.service.CueOutput
+import com.cuppa.coffee.core.timer.CueKind
+import com.cuppa.coffee.core.timer.TimerStatus
+import com.cuppa.coffee.core.model.toDomain
+import com.cuppa.coffee.data.catalog.CatalogRepository
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.withTimeout
+import java.io.IOException
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
@@ -162,7 +171,7 @@ class SettingsStoreTest {
         sessionData.edit { it[stringPreferencesKey("snapshot_json")] = "not json" }
 
         val result = session.read()
-        assertEquals(Result.Fail(listOf(Issue("/snapshot", IssueCode.STORAGE_FAILED))), result)
+        assertEquals(Result.Fail(listOf(Issue("/snapshot", IssueCode.INVALID_JSON))), result)
     }
 
     @Test
@@ -173,6 +182,82 @@ class SettingsStoreTest {
         }
 
         val result = session.read()
-        assertEquals(Result.Fail(listOf(Issue("/snapshot", IssueCode.STORAGE_FAILED))), result)
+        assertEquals(Result.Fail(listOf(Issue("/snapshot", IssueCode.UNSUPPORTED_VERSION))), result)
+    }
+
+    private val snapshotKey = stringPreferencesKey("snapshot_json")
+    private val controllerScope = CoroutineScope(Dispatchers.Main.immediate + SupervisorJob())
+
+    @After fun stopControllers() { controllerScope.cancel() }
+
+    @Test fun unavailableReadPreservesBytesForNextLaunch() = runBlocking {
+        val saved = snapshot()
+        session.write(saved)
+        val bytes = sessionData.data.first()[snapshotKey]
+        val unavailable = object : DataStore<Preferences> by sessionData {
+            override val data = flow<Preferences> { throw IOException("temporarily unavailable") }
+        }
+        val first = BrewController(context, SessionStore(unavailable), settings, scope = controllerScope)
+        withTimeout(5000) { first.state.first { it.message != null } }
+        assertEquals(bytes, sessionData.data.first()[snapshotKey])
+        val second = BrewController(context, session, settings, scope = controllerScope)
+        assertEquals(saved.sessionId, withTimeout(5000) { second.state.first { it.active }.timer.sessionId })
+    }
+
+    @Test fun malformedSnapshotIsRemovedBeforeNextLaunch() = runBlocking {
+        val other = stringPreferencesKey("unrelated")
+        sessionData.edit { it[snapshotKey] = "{"; it[other] = "keep" }
+        val first = BrewController(context, session, settings, scope = controllerScope)
+        withTimeout(5000) { first.state.first { it.message != null } }
+        assertEquals(null, sessionData.data.first()[snapshotKey])
+        assertEquals("keep", sessionData.data.first()[other])
+        assertEquals(Result.Ok(null), SessionStore(sessionData).read())
+    }
+
+    @Test fun invalidRecordAndOutOfRangeDoseAreDiscarded() = runBlocking {
+        val valid = snapshot()
+        for (bad in listOf(valid.copy(recipe = valid.recipe.copy(title = "")), valid.copy(doseTenths = 99999))) {
+            session.write(bad)
+            val controller = BrewController(context, session, settings, scope = controllerScope)
+            withTimeout(5000) { controller.state.first { it.message != null || it.recipe != null } }
+            assertEquals(null, controller.state.value.recipe)
+            assertEquals(null, sessionData.data.first()[snapshotKey])
+        }
+    }
+
+    @Test fun ownershipWriteFailureStillAdvancesToFinish() = runBlocking {
+        session.write(snapshot().copy(state = SnapshotState.RUNNING, elapsedMsAtSave = 25000, savedWallEpochMs = System.currentTimeMillis()))
+        val unwritable = object : DataStore<Preferences> by sessionData {
+            override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences = throw IOException("disk full")
+        }
+        val brew = BrewController(context, SessionStore(unwritable), settings, scope = controllerScope)
+        brew.visibility(true)
+        withTimeout(5000) { brew.state.first { it.message != null && it.active } }
+        withTimeout(6000) { brew.state.first { it.timer.status == TimerStatus.FINISHED } }
+        brew.prepare(wire().toDomain(), 180)
+        withTimeout(5000) { brew.state.first { it.timer.status == TimerStatus.IDLE && it.recipe != null } }
+        Unit
+    }
+
+    @Test fun restoredRunningBrewSoundsOnlyAtNextBoundary() = runBlocking {
+        val catalog = (CatalogRepository.create(context).catalog() as Result.Ok).value
+        val recipe = catalog.recipes.first { (it.method.stages?.size ?: 0) >= 3 }
+        val stages = recipe.method.stages!!
+        val elapsed = stages[2].atSeconds * 1000L - 3000L
+        session.write(snapshot().copy(recipe = recipe, state = SnapshotState.RUNNING, elapsedMsAtSave = elapsed, savedWallEpochMs = System.currentTimeMillis()))
+        var prepared = false
+        val sounds = java.util.concurrent.CopyOnWriteArrayList<CueKind>()
+        val output = object : CueOutput {
+            override fun prepare() { prepared = true }
+            override fun cancel() {}
+            override fun release() { prepared = false }
+            override fun play(kind: CueKind, sound: Boolean, haptics: Boolean) { if (prepared && sound) sounds.add(kind) }
+        }
+        val brew = BrewController(context, session, settings, output, controllerScope)
+        brew.visibility(true)
+        withTimeout(5000) { brew.state.first { it.timer.stageIndex == 1 } }
+        assertTrue(sounds.isEmpty())
+        withTimeout(6000) { brew.state.first { it.timer.stageIndex == 2 } }
+        kotlinx.coroutines.withContext(Dispatchers.Main) { assertEquals(listOf(CueKind.STAGE), sounds.toList()) }
     }
 }

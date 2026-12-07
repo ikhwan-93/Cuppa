@@ -15,6 +15,11 @@ import com.cuppa.coffee.core.model.issue
 import com.cuppa.coffee.core.model.ok
 import com.cuppa.coffee.core.timer.SNAPSHOT_VERSION
 import com.cuppa.coffee.core.timer.SessionSnapshot
+import com.cuppa.coffee.core.model.RecipeWire
+import com.cuppa.coffee.core.scaling.DOSE_BOUNDS_TENTHS
+import com.cuppa.coffee.core.validation.Collector
+import com.cuppa.coffee.core.validation.validateCuratedRecipe
+import com.cuppa.coffee.core.validation.validateCustomRecipe
 import kotlinx.coroutines.flow.first
 import java.io.IOException
 
@@ -37,17 +42,26 @@ class SessionStore(private val dataStore: DataStore<Preferences>) {
         val snapshot = try {
             CuppaJson.decodeFromString(SessionSnapshot.serializer(), text)
         } catch (invalid: IllegalArgumentException) {
-            return fail(listOf(issue("/snapshot", IssueCode.STORAGE_FAILED)))
+            return fail(listOf(issue("/snapshot", IssueCode.INVALID_JSON)))
         }
 
-        val wellFormed = snapshot.version == SNAPSHOT_VERSION &&
-            snapshot.sessionId.isNotEmpty() &&
+        if (snapshot.version != SNAPSHOT_VERSION) return fail(listOf(issue("/snapshot", IssueCode.UNSUPPORTED_VERSION)))
+        val wellFormed = snapshot.sessionId.isNotEmpty() &&
             snapshot.elapsedMsAtSave >= 0 &&
-            snapshot.lastLogicalCueIndex >= 0
+            snapshot.lastLogicalCueIndex >= 0 &&
+            snapshot.doseTenths in DOSE_BOUNDS_TENTHS.getValue(snapshot.recipe.category) &&
+            validRecipe(snapshot.recipe)
         if (!wellFormed) {
-            return fail(listOf(issue("/snapshot", IssueCode.STORAGE_FAILED)))
+            return fail(listOf(issue("/snapshot", IssueCode.INVALID_FIELD)))
         }
         return ok(snapshot)
+    }
+
+    private fun validRecipe(recipe: RecipeWire): Boolean {
+        val record = CuppaJson.encodeToJsonElement(RecipeWire.serializer(), recipe)
+        if (recipe.id.startsWith("custom-")) return validateCustomRecipe(record) is Result.Ok
+        val collector = Collector()
+        return validateCuratedRecipe(record, "", collector) != null && collector.ok
     }
 
     suspend fun write(snapshot: SessionSnapshot) {
