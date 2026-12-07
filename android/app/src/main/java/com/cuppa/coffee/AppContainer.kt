@@ -12,6 +12,7 @@ import com.cuppa.coffee.data.repository.LibraryRepository
 import com.cuppa.coffee.data.repository.RoomLibraryRepository
 import com.cuppa.coffee.data.room.CuppaDatabase
 import com.cuppa.coffee.ui.explorer.ExplorerViewModel
+import com.cuppa.coffee.ui.library.LibraryViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -57,6 +58,7 @@ class AppContainer(
 
     init {
         register(ExplorerViewModel::class.java) { ExplorerViewModel(catalog, library) }
+        register(LibraryViewModel::class.java) { LibraryViewModel(library) }
     }
 
     /** Each screen registers its own ViewModel; the factory stays closed. */

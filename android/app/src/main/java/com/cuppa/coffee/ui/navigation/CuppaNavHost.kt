@@ -19,9 +19,9 @@ import androidx.navigation.navArgument
 import com.cuppa.coffee.AppContainer
 import com.cuppa.coffee.data.preferences.Settings
 import com.cuppa.coffee.data.preferences.ThemeSetting
-import com.cuppa.coffee.ui.components.Skeleton
 import com.cuppa.coffee.ui.explorer.ExplorerScreen
 import com.cuppa.coffee.ui.explorer.ExplorerViewModel
+import com.cuppa.coffee.ui.library.LibraryRoute
 import com.cuppa.coffee.ui.recipe.RecipeRoute
 import com.cuppa.coffee.ui.theme.CuppaTheme
 
@@ -36,14 +36,13 @@ data class CuppaDestinations(
 )
 
 /**
- * The destinations the app currently wires. Tasks 5 and 6 replace the library
- * and recipe branches; until then each one says what it is still waiting for
- * rather than showing an empty page.
+ * The destinations the app wires. Every screen is real; each plan that replaces
+ * one branch replaces it here and nowhere else.
  */
 @Composable
 fun cuppaDestinations(container: AppContainer): CuppaDestinations = CuppaDestinations(
     explore = { onOpenRecipe -> ExplorerRoute(container, onOpenRecipe) },
-    library = { _ -> Skeleton(text = "My recipes — not wired yet") },
+    library = { onOpenRecipe -> LibraryRoute(container, onOpenRecipe) },
     recipe = { id, onBack -> RecipeRoute(container, id, onBack) },
 )
 
