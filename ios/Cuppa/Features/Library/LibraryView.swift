@@ -48,6 +48,7 @@ struct RecipeEditor: View {
     @State private var doseText: String
     @State private var waterText: String
     @State private var stages: [StageDraft]
+    @State private var methodDraft: MethodDraft
     private let expectedUpdatedAt: String?
 
     init(recipe: Recipe, duplicate: Bool) {
@@ -63,6 +64,14 @@ struct RecipeEditor: View {
         _doseText = State(initialValue: String(copy.doseGrams))
         _waterText = State(initialValue: copy.method.hotWaterGrams.map(String.init(describing:)) ?? "")
         _stages = State(initialValue: (copy.method.stages ?? []).map(StageDraft.init))
+        var method = MethodDraft(copy.method)
+        if copy.category == .pourOver { method.values["shotTargetSeconds"] = "28" }
+        else {
+            method.values["brewer"] = "v60"
+            method.values["grind"] = "medium-fine"
+            method.values["durationSeconds"] = "180"
+        }
+        _methodDraft = State(initialValue: method)
     }
 
     var body: some View {
@@ -71,6 +80,13 @@ struct RecipeEditor: View {
                 TextField("Title", text: $draft.title)
                 TextField("Summary", text: $draft.summary, axis: .vertical)
                 TextField("Coffee dose (g)", text: $doseText).keyboardType(.decimalPad)
+                Picker("Category", selection: $draft.category) {
+                    ForEach(Category.allCases, id: \.self) { Text($0.label).tag($0) }
+                }
+                Picker("Serving", selection: $draft.temperature) {
+                    ForEach(Temperature.allCases, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
+                }
+                MethodEditor(draft: $methodDraft, category: draft.category, temperature: draft.temperature)
                 if draft.category == .pourOver {
                     TextField("Hot water (g)", text: $waterText).keyboardType(.decimalPad)
                     StageEditor(stages: $stages)
@@ -79,11 +95,15 @@ struct RecipeEditor: View {
                     ForEach(draft.preparation.indices, id: \.self) { index in
                         TextField("Instruction", text: $draft.preparation[index], axis: .vertical)
                     }
+                    Button("Add preparation step") { draft.preparation.append("") }.disabled(draft.preparation.count >= 12)
+                    Button("Remove last preparation step") { draft.preparation.removeLast() }.disabled(draft.preparation.count <= 1)
                 }
                 Section("Assembly") {
                     ForEach(draft.assembly.indices, id: \.self) { index in
                         TextField("Instruction", text: $draft.assembly[index], axis: .vertical)
                     }
+                    Button("Add assembly step") { draft.assembly.append("") }.disabled(draft.assembly.count >= 12)
+                    Button("Remove last assembly step") { draft.assembly.removeLast() }.disabled(draft.assembly.count <= 1)
                 }
                 if let error { Text(error).foregroundStyle(.red) }
             }
@@ -91,6 +111,9 @@ struct RecipeEditor: View {
             .onChange(of: doseText) { dirty = true }
             .onChange(of: waterText) { dirty = true }
             .onChange(of: stages) { dirty = true }
+            .onChange(of: methodDraft) { dirty = true }
+            .onChange(of: draft.category) { dirty = true }
+            .onChange(of: draft.temperature) { dirty = true }
             .onChange(of: draft.summary) { dirty = true }
             .onChange(of: draft.preparation) { dirty = true }
             .onChange(of: draft.assembly) { dirty = true }
@@ -122,7 +145,11 @@ struct RecipeEditor: View {
                             error = "Enter a title, summary and nonblank instructions within their length limits."
                             return
                         }
-                        do { try library.save(draft, expectedUpdatedAt: expectedUpdatedAt); dismiss() }
+                        do {
+                            try methodDraft.apply(to: &draft)
+                            try library.save(draft, expectedUpdatedAt: expectedUpdatedAt)
+                            dismiss()
+                        }
                         catch { self.error = error.localizedDescription }
                     }.disabled(!library.available)
                 }

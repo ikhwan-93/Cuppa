@@ -77,7 +77,7 @@ enum CuppaMigrationPlan: SchemaMigrationPlan {
             revision += 1
             recipes.removeAll { $0.id == recipe.id }
             recipes.append(recipe)
-            recipes.sort { ($0.updatedAt ?? "", $0.id) > ($1.updatedAt ?? "", $1.id) }
+            recipes.sort { ($0.updatedAt ?? "") == ($1.updatedAt ?? "") ? $0.id < $1.id : ($0.updatedAt ?? "") > ($1.updatedAt ?? "") }
         } catch { context.rollback(); throw error }
     }
 

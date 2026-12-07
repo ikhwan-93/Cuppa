@@ -19,9 +19,10 @@ struct BrewSnapshot: Codable, Sendable {
     private let clock = ContinuousClock()
     private let file: URL?
 
-    init() {
-        file = try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
+    init(fileURL: URL? = nil) {
+        file = fileURL ?? (try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
                                            appropriateFor: nil, create: true).appendingPathComponent("cuppa-session-v1.json")
+        )
         if let file, let data = try? Data(contentsOf: file), var saved = try? JSONDecoder().decode(BrewSnapshot.self, from: data),
            saved.version == 1, ["running", "paused", "finished"].contains(saved.state),
            saved.elapsed.isFinite, saved.elapsed >= 0, saved.doseTenths >= 50, saved.doseTenths <= 1000 {
