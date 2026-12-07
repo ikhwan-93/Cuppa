@@ -22,6 +22,7 @@ import com.cuppa.coffee.data.preferences.ThemeSetting
 import com.cuppa.coffee.ui.components.Skeleton
 import com.cuppa.coffee.ui.explorer.ExplorerScreen
 import com.cuppa.coffee.ui.explorer.ExplorerViewModel
+import com.cuppa.coffee.ui.recipe.RecipeRoute
 import com.cuppa.coffee.ui.theme.CuppaTheme
 
 /**
@@ -43,7 +44,7 @@ data class CuppaDestinations(
 fun cuppaDestinations(container: AppContainer): CuppaDestinations = CuppaDestinations(
     explore = { onOpenRecipe -> ExplorerRoute(container, onOpenRecipe) },
     library = { _ -> Skeleton(text = "My recipes — not wired yet") },
-    recipe = { id, _ -> Skeleton(text = "Recipe $id — not wired yet") },
+    recipe = { id, onBack -> RecipeRoute(container, id, onBack) },
 )
 
 @Composable

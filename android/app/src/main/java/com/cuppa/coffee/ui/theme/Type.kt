@@ -58,13 +58,20 @@ data class CuppaType(
 fun cuppaType(width: CuppaWidth): CuppaType {
     val regular = width == CuppaWidth.EXPANDED
 
+    // Letter spacing is stored in `sp`, not `em`. Material's decorative box
+    // interpolates a label's style against a `TextStyle` built from the theme's
+    // typography, and Compose refuses to interpolate an `em` letter spacing —
+    // `IllegalArgumentException: Cannot perform operation for Em and Sp`. Doc
+    // 01's tracking values are all expressed against a single-line style, so a
+    // conversion at build time keeps the same geometry and there is no
+    // constraint violation left to interpolate.
     fun playfair(size: Int, line: Int, tracking: Float, weight: FontWeight = FontWeight.Medium) =
         TextStyle(
             fontFamily = CuppaFonts.Playfair,
             fontWeight = weight,
             fontSize = size.sp,
             lineHeight = line.sp,
-            letterSpacing = tracking.em,
+            letterSpacing = (size * tracking).sp,
         )
 
     fun manrope(size: Int, line: Int, weight: FontWeight, tracking: Float = 0f) =
@@ -73,7 +80,7 @@ fun cuppaType(width: CuppaWidth): CuppaType {
             fontWeight = weight,
             fontSize = size.sp,
             lineHeight = line.sp,
-            letterSpacing = tracking.em,
+            letterSpacing = (size * tracking).sp,
         )
 
     fun plex(size: Int, line: Int) =
@@ -82,6 +89,7 @@ fun cuppaType(width: CuppaWidth): CuppaType {
             fontWeight = FontWeight.Medium,
             fontSize = size.sp,
             lineHeight = line.sp,
+            letterSpacing = 0.sp,
             fontFeatureSettings = NUMERIC_FEATURES,
         )
 
@@ -106,6 +114,7 @@ fun cuppaType(width: CuppaWidth): CuppaType {
         numericInline = TextStyle(
             fontFamily = CuppaFonts.Plex,
             fontWeight = FontWeight.Medium,
+            letterSpacing = 0.sp,
             fontFeatureSettings = NUMERIC_FEATURES,
         ),
     )

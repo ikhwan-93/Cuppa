@@ -152,6 +152,50 @@ class ThemeTokensTest {
     }
 
     @Test
+    fun everyStyleCarriesLetterSpacingInSpSoMaterialCanInterpolateIt() {
+        listOf(CuppaWidth.COMPACT, CuppaWidth.MEDIUM, CuppaWidth.EXPANDED).forEach { width ->
+            val type = cuppaType(width)
+            listOf(
+                "wordmark" to type.wordmark,
+                "display" to type.display,
+                "recipeTitle" to type.recipeTitle,
+                "section" to type.section,
+                "cardTitle" to type.cardTitle,
+                "body" to type.body,
+                "control" to type.control,
+                "meta" to type.meta,
+                "figure" to type.figure,
+                "live" to type.live,
+                "numericInline" to type.numericInline,
+            ).forEach { (name, style) ->
+                // `numericInline` inherits its size and line height from the
+                // surrounding text, but its spacing is pinned so a Material
+                // label lerp never meets an unspecified unit either.
+                val spacing = style.letterSpacing
+                assertTrue(
+                    "$name at $width must carry letter spacing in sp, was $spacing",
+                    spacing.isSp && spacing.value.isFinite(),
+                )
+            }
+        }
+    }
+
+    @Test
+    fun theTrackingKeepsTheDocOneEmValuesExpressedInSp() {
+        val regular = cuppaType(CuppaWidth.EXPANDED)
+        val compact = cuppaType(CuppaWidth.COMPACT)
+
+        // -0.015 em of a 28 sp wordmark, -0.025 em of a 56 sp display.
+        assertEquals(28 * -0.015f, regular.wordmark.letterSpacing.value, 0.0001f)
+        assertEquals(56 * -0.025f, regular.display.letterSpacing.value, 0.0001f)
+        // 0.015 em of a 12 sp meta line at both widths.
+        assertEquals(12 * 0.015f, regular.meta.letterSpacing.value, 0.0001f)
+        assertEquals(12 * 0.015f, compact.meta.letterSpacing.value, 0.0001f)
+        // A zero tracking is a plain zero, not an em zero.
+        assertEquals(0f, regular.cardTitle.letterSpacing.value, 0.0001f)
+    }
+
+    @Test
     fun theNumericStylesAskForTabularLiningFigures() {
         listOf(CuppaWidth.COMPACT, CuppaWidth.EXPANDED).forEach { width ->
             val type = cuppaType(width)

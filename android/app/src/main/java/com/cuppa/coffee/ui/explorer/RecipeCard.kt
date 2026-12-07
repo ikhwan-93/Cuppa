@@ -1,10 +1,7 @@
 package com.cuppa.coffee.ui.explorer
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -12,28 +9,19 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
-import com.cuppa.coffee.R
 import com.cuppa.coffee.core.model.Category
 import com.cuppa.coffee.core.model.RecipeWire
 import com.cuppa.coffee.core.model.formatClock
 import com.cuppa.coffee.core.model.formatTenths
 import com.cuppa.coffee.core.model.toTenths
 import com.cuppa.coffee.ui.components.CuppaCard
-import com.cuppa.coffee.ui.components.CuppaIcon
-import com.cuppa.coffee.ui.components.CuppaIcons
+import com.cuppa.coffee.ui.components.FavoriteToggle
 import com.cuppa.coffee.ui.components.Figure
-import com.cuppa.coffee.ui.theme.CuppaShape
+import com.cuppa.coffee.ui.recipe.Labels
 import com.cuppa.coffee.ui.theme.CuppaSpace
 import com.cuppa.coffee.ui.theme.CuppaTarget
 import com.cuppa.coffee.ui.theme.CuppaTheme
@@ -81,10 +69,10 @@ fun RecipeCard(
                         .clickable(onClick = { onOpen(recipe.id) }),
                 )
                 FavoriteToggle(
-                    recipe = recipe,
+                    title = recipe.title,
                     isFavorite = isFavorite,
                     enabled = favoriteEnabled,
-                    onToggle = onToggleFavorite,
+                    onToggle = { onToggleFavorite(recipe.id) },
                 )
             }
 
@@ -92,65 +80,6 @@ fun RecipeCard(
 
             RecipeMeta(recipe)
         }
-    }
-}
-
-/**
- * The favourite control. The state is announced through the label and shown by
- * the filled heart as well as the selected fill, never by colour alone. A
- * disabled control is muted; the storage notice explains why.
- */
-@Composable
-private fun FavoriteToggle(
-    recipe: RecipeWire,
-    isFavorite: Boolean,
-    enabled: Boolean,
-    onToggle: (String) -> Unit,
-) {
-    val colors = CuppaTheme.colors
-    val label = if (isFavorite) {
-        stringResource(R.string.favorite_remove_named, recipe.title)
-    } else {
-        stringResource(R.string.favorite_add_named, recipe.title)
-    }
-
-    Box(
-        modifier = Modifier
-            .defaultMinSize(minWidth = CuppaTarget.min, minHeight = CuppaTarget.min)
-            .clip(CuppaShape.control)
-            .background(
-                when {
-                    !enabled -> colors.recessed
-                    isFavorite -> colors.selected
-                    else -> colors.surface
-                },
-            )
-            .border(
-                width = 1.dp,
-                color = when {
-                    !enabled -> colors.hairline
-                    isFavorite -> colors.accentInk
-                    else -> colors.controlLine
-                },
-                shape = CuppaShape.control,
-            )
-            .toggleable(
-                value = isFavorite,
-                enabled = enabled,
-                role = Role.Checkbox,
-                onValueChange = { onToggle(recipe.id) },
-            )
-            .semantics { contentDescription = label },
-        contentAlignment = Alignment.Center,
-    ) {
-        CuppaIcon(
-            icon = if (isFavorite) CuppaIcons.HeartFilled else CuppaIcons.Heart,
-            tint = when {
-                !enabled -> colors.mutedInk
-                isFavorite -> colors.accentInk
-                else -> colors.secondaryInk
-            },
-        )
     }
 }
 
@@ -174,8 +103,8 @@ internal fun RecipeMeta(recipe: RecipeWire, modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(CuppaSpace.s16),
         verticalArrangement = Arrangement.spacedBy(CuppaSpace.s4),
     ) {
-        Text(text = categoryLabel(recipe.category), style = meta, color = colors.mutedInk)
-        Text(text = temperatureLabel(recipe.temperature), style = meta, color = colors.mutedInk)
+        Text(text = Labels.category(recipe.category), style = meta, color = colors.mutedInk)
+        Text(text = Labels.temperature(recipe.temperature), style = meta, color = colors.mutedInk)
         Figure(
             text = "${formatTenths(toTenths(recipe.doseGrams))} g",
             style = numeric,

@@ -13,24 +13,45 @@
     <string name="storage_unreadable_title">Couldn\'t load your saved data.</string>
     <string name="storage_unreadable_body">Seeded recipes are still available, and scaling still works.</string>
 
+    <!-- Shared labels: the words `web/src/components/labels.ts` shows -->
+    <string name="label_filter_all">All</string>
+    <string name="label_category_espresso">Espresso &amp; milk</string>
+    <string name="label_category_pour_over">Pour-over</string>
+    <string name="label_temperature_hot">Hot</string>
+    <string name="label_temperature_iced">Iced</string>
+    <string name="label_brewer_v60">V60</string>
+    <string name="label_brewer_kalita_wave">Kalita Wave</string>
+    <string name="label_brewer_chemex">Chemex</string>
+    <string name="label_brewer_other">Other brewer</string>
+    <string name="label_grind_fine">Fine</string>
+    <string name="label_grind_medium_fine">Medium-fine</string>
+    <string name="label_grind_medium">Medium</string>
+    <string name="label_grind_medium_coarse">Medium-coarse</string>
+    <string name="label_grind_coarse">Coarse</string>
+    <string name="label_provenance_published_baseline">Published baseline</string>
+    <string name="label_provenance_adaptation">Adapted by Cuppa</string>
+    <string name="label_provenance_house">Cuppa recipe</string>
+
+    <!-- Units -->
+    <string name="unit_grams">g</string>
+    <string name="unit_millilitres">mL</string>
+    <string name="unit_celsius">°C</string>
+
+    <!-- Shared notices -->
+    <string name="notice_save_failed">Could not save. Nothing was changed.</string>
+    <string name="notice_library_full">The library is full. Delete a recipe before adding another.</string>
+
     <!-- Explorer -->
     <string name="explorer_recipes_heading">Recipes</string>
     <string name="explorer_featured_label">Featured recipe</string>
     <string name="explorer_filter_method">Method</string>
     <string name="explorer_filter_serving">Serving</string>
-    <string name="explorer_filter_all">All</string>
-    <string name="explorer_filter_espresso">Espresso &amp; milk</string>
-    <string name="explorer_filter_pour_over">Pour-over</string>
-    <string name="explorer_filter_hot">Hot</string>
-    <string name="explorer_filter_iced">Iced</string>
     <string name="explorer_favorites_only">Favorites only</string>
     <string name="explorer_reset_filters">Reset filters</string>
     <string name="explorer_no_matches">No recipes match these filters.</string>
     <string name="explorer_no_favorites">No favorites yet.</string>
     <string name="explorer_show_all">Show all recipes</string>
     <string name="explorer_load_failed">Couldn\'t load the recipes.</string>
-    <string name="explorer_save_failed">Could not save. Nothing was changed.</string>
-    <string name="explorer_library_full">The library is full. Delete a recipe before adding another.</string>
     <plurals name="explorer_result_count">
         <item quantity="one">%d recipe</item>
         <item quantity="other">%d recipes</item>
@@ -42,6 +63,67 @@
     <!-- Recipe detail -->
     <string name="recipe_not_found">Recipe not found</string>
     <string name="recipe_back_to_explore">Back to Explore</string>
+    <string name="recipe_method_grind">%1$s grind</string>
+
+    <string name="recipe_glance_heading">At a glance</string>
+    <string name="glance_hot_water">Hot water</string>
+    <string name="glance_hot_water_note">Weigh it; the scale is the target.</string>
+    <string name="glance_hot_water_volume">Hot water, estimated volume</string>
+    <string name="glance_hot_water_volume_note">Convention only: 1 g ≈ 1 mL at room temperature.</string>
+    <string name="glance_approx_value">≈ %1$s</string>
+    <string name="glance_ice">Ice</string>
+    <string name="glance_ice_note">Weighed separately; never part of a pour target.</string>
+    <string name="glance_total_water">Total brew water</string>
+    <string name="glance_total_water_note">Input mass only, not beverage yield.</string>
+    <string name="glance_water_temp">Water temperature</string>
+    <string name="glance_grind">Grind</string>
+    <string name="glance_brew_time">Brew time</string>
+    <string name="glance_ratio_total">Coffee : total water</string>
+    <string name="glance_ratio_hot">Coffee : hot water</string>
+    <string name="glance_ice_share">Ice share of brew water</string>
+    <string name="glance_yield">Yield</string>
+    <string name="glance_yield_note">Liquid on the cup scale, not shot volume.</string>
+    <string name="glance_shot_time">Shot time</string>
+    <string name="glance_ratio_yield">Coffee : yield</string>
+    <string name="glance_milk">Milk</string>
+    <string name="glance_milk_note">Measured before steaming, not foam volume.</string>
+    <string name="glance_milk_temp">Milk temperature</string>
+    <string name="glance_condensed_milk">Condensed milk</string>
+    <string name="glance_tonic">Tonic</string>
+    <string name="glance_dilution_water">Dilution water</string>
+    <string name="glance_dilution_water_note">Added after the shot; unrelated to reservoir water.</string>
+
+    <string name="recipe_scale_heading">Scale</string>
+    <string name="recipe_scale_range">Calculator range %1$s. Times, temperatures and grind do not change.</string>
+    <string name="recipe_dose_label">Coffee dose (g)</string>
+    <string name="recipe_dose_decrease">Decrease dose by 0.5 g</string>
+    <string name="recipe_dose_increase">Increase dose by 0.5 g</string>
+    <string name="recipe_dose_reset">Reset dose</string>
+    <string name="recipe_dose_hint_stale">Preview shows the last valid dose.</string>
+    <string name="recipe_dose_error_range">Enter a dose between %1$s.</string>
+    <string name="recipe_dose_error_format">Enter a dose with at most one decimal, between %1$s.</string>
+    <string name="recipe_dose_stale">The figures below are stale until the dose is valid.</string>
+    <string name="recipe_capacity_warning">Check brewer, cup and basket capacity before scaling.</string>
+    <string name="recipe_too_small">This dose is too small for this recipe.</string>
+
+    <string name="recipe_preparation_heading">Preparation</string>
+    <string name="recipe_assembly_heading">Assembly</string>
+
+    <string name="recipe_schedule_heading">Pour schedule</string>
+    <string name="recipe_schedule_note">Times are when to start the step. Weights are cumulative hot water on a tared scale.</string>
+    <string name="recipe_schedule_scale_target">Scale target</string>
+    <string name="recipe_schedule_this_pour">This pour</string>
+    <string name="recipe_schedule_no_target">No water target</string>
+
+    <string name="recipe_shot_heading">Shot</string>
+    <string name="recipe_shot_stop_at">Stop at target weight</string>
+    <string name="recipe_shot_time">Shot time</string>
+    <string name="recipe_shot_note">The timer cannot sense yield. Weigh the cup and stop at the target weight.</string>
+
+    <string name="recipe_attribution_heading">Attribution</string>
+    <string name="recipe_source_links_note">Source links open in another app.</string>
+    <string name="recipe_source_invalid">This link is not valid, so nothing was opened.</string>
+    <string name="recipe_source_no_app">No app can open this link.</string>
 
     <!-- Shared -->
     <string name="favorite_add_named">Add %1$s to favorites</string>

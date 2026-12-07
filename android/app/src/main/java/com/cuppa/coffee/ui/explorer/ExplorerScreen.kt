@@ -204,8 +204,8 @@ private fun ResultsHeader(count: Int, notice: ExplorerNotice?) {
             Text(
                 text = stringResource(
                     when (notice) {
-                        ExplorerNotice.LIBRARY_FULL -> R.string.explorer_library_full
-                        ExplorerNotice.SAVE_FAILED -> R.string.explorer_save_failed
+                        ExplorerNotice.LIBRARY_FULL -> R.string.notice_library_full
+                        ExplorerNotice.SAVE_FAILED -> R.string.notice_save_failed
                     },
                 ),
                 style = type.meta,
