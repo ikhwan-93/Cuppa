@@ -14,6 +14,9 @@ sealed interface Recipe {
     val doseGrams: Double
     val preparation: List<String>
     val assembly: List<String>
+    val provenance: Provenance?
+    val createdAt: String?
+    val updatedAt: String?
 }
 
 data class PourOverRecipe(
@@ -31,6 +34,9 @@ data class PourOverRecipe(
     val grind: Grind,
     val durationSeconds: Int,
     val stages: List<Stage>,
+    override val provenance: Provenance? = null,
+    override val createdAt: String? = null,
+    override val updatedAt: String? = null,
 ) : Recipe {
     override val category: Category get() = Category.POUR_OVER
 }
@@ -52,6 +58,9 @@ data class EspressoRecipe(
     val condensedMilkGrams: Double?,
     val tonicMl: Double?,
     val dilutionWaterMl: Double?,
+    override val provenance: Provenance? = null,
+    override val createdAt: String? = null,
+    override val updatedAt: String? = null,
 ) : Recipe {
     override val category: Category get() = Category.ESPRESSO
 }
@@ -93,6 +102,9 @@ fun RecipeWire.toDomain(): Recipe = when (category) {
         preparation = preparation,
         assembly = assembly,
         brewer = requireField("method.brewer", method.brewer),
+        provenance = provenance,
+        createdAt = createdAt,
+        updatedAt = updatedAt,
         hotWaterGrams = requireField("method.hotWaterGrams", method.hotWaterGrams),
         iceGrams = method.iceGrams,
         waterTempCelsius = method.waterTempCelsius,
@@ -127,6 +139,9 @@ fun RecipeWire.toDomain(): Recipe = when (category) {
         preparation = preparation,
         assembly = assembly,
         yieldGrams = requireField("method.yieldGrams", method.yieldGrams),
+        provenance = provenance,
+        createdAt = createdAt,
+        updatedAt = updatedAt,
         waterTempCelsius = method.waterTempCelsius,
         shotTargetSeconds = requireField("method.shotTargetSeconds", method.shotTargetSeconds),
         milkMl = method.milkMl,
@@ -140,3 +155,45 @@ fun RecipeWire.toDomain(): Recipe = when (category) {
 
 private fun <T : Any> requireField(path: String, value: T?): T =
     value ?: error("$path is required for this category but was absent")
+
+/** Reconstructs the wire representation of a category-specialised recipe. */
+fun Recipe.toWire(): RecipeWire = RecipeWire(
+    id = id,
+    title = title,
+    summary = summary,
+    category = category,
+    temperature = temperature,
+    doseGrams = doseGrams,
+    preparation = preparation,
+    assembly = assembly,
+    provenance = provenance,
+    createdAt = createdAt,
+    updatedAt = updatedAt,
+    method = when (this) {
+        is PourOverRecipe -> MethodWire(
+            waterTempCelsius = waterTempCelsius,
+            brewer = brewer,
+            hotWaterGrams = hotWaterGrams,
+            iceGrams = iceGrams,
+            grind = grind,
+            durationSeconds = durationSeconds,
+            stages = stages.map { stage ->
+                when (stage) {
+                    is PourStage -> StageWire(stage.atSeconds, StageKind.POUR, stage.label, stage.instruction, stage.cumulativeWaterGrams)
+                    is ActionStage -> StageWire(stage.atSeconds, StageKind.ACTION, stage.label, stage.instruction)
+                }
+            },
+        )
+        is EspressoRecipe -> MethodWire(
+            waterTempCelsius = waterTempCelsius,
+            yieldGrams = yieldGrams,
+            shotTargetSeconds = shotTargetSeconds,
+            milkMl = milkMl,
+            milkTempCelsius = milkTempCelsius,
+            iceGrams = iceGrams,
+            condensedMilkGrams = condensedMilkGrams,
+            tonicMl = tonicMl,
+            dilutionWaterMl = dilutionWaterMl,
+        )
+    },
+)

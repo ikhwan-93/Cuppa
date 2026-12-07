@@ -26,10 +26,22 @@ class WireModelsTest {
     }
 
     @Test
-    fun everyCatalogRecipeMapsToADomainRecipe() {
+    fun everyCatalogRecipeRoundTripsThroughDomain() {
         Fixtures.catalog.recipes.forEach { wire ->
-            val domain = wire.toDomain()
-            assertEquals(wire.id, domain.id)
+            assertEquals(wire.id, wire, wire.toDomain().toWire())
+        }
+    }
+
+    @Test
+    fun customTimestampsRoundTripForBothCategories() {
+        Category.entries.forEach { category ->
+            val wire = Fixtures.catalog.recipes.first { it.category == category }.copy(
+                id = "custom-00000000-0000-4000-8000-000000000000",
+                provenance = null,
+                createdAt = "2026-01-02T03:04:05.000Z",
+                updatedAt = "2026-02-03T04:05:06.123Z",
+            )
+            assertEquals(category.name, wire, wire.toDomain().toWire())
         }
     }
 
