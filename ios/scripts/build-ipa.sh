@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+mode="${1:?generate, unsigned or signed required}"
+out="$PWD/build"
+project="$PWD/Cuppa.xcodeproj"
+if [[ "$mode" == generate ]]; then
+  xcodebuild -version
+  xcodegen_ver=2.44.1
+  tool_dir="$(mktemp -d)"
+  trap 'rm -rf "$tool_dir"' EXIT
+  curl -fsSL --retry 3 -o "$tool_dir/xcodegen.zip" \
+    "https://github.com/yonaskolb/XcodeGen/releases/download/$xcodegen_ver/xcodegen.zip"
+  printf '%s  %s\n' a2e905fb68446e9bb4008cdfe2e13e3f176d0cbcca828b71770f8e53fca91b73 \
+    "$tool_dir/xcodegen.zip" | shasum -a 256 -c -
+  ditto -x -k "$tool_dir/xcodegen.zip" "$tool_dir"
+  "$tool_dir/xcodegen/bin/xcodegen" generate --spec project.yml
+  exit 0
+fi
+[[ -d "$project" ]] || { printf 'Run generate first\n' >&2; exit 1; }
+mkdir -p "$out/artifacts"
+common=(-project "$project" -scheme Cuppa -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$out/DerivedData")
+case "$mode" in
+  unsigned)
+    stage="$(mktemp -d)"
+    trap 'rm -rf "$stage"' EXIT
+    xcodebuild "${common[@]}" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+      CODE_SIGN_IDENTITY= CONFIGURATION_BUILD_DIR="$out/unsigned" build
+    app="$out/unsigned/Cuppa.app"
+    [[ -f "$app/Cuppa" && -f "$app/recipes.json" && ! -e "$app/embedded.mobileprovision" ]]
+    xcrun lipo -verify_arch arm64 "$app/Cuppa"
+    xcrun vtool -show-build "$app/Cuppa" | grep -Eq 'platform IOS[[:space:]]*$'
+    if codesign --display "$app" >/dev/null 2>&1; then
+      # Some linker/toolchain combinations attach an ad hoc signature even
+      # with project signing disabled. Strip only that kind of signature.
+      codesign --display --verbose=4 "$app" 2>&1 | grep -Fx 'Signature=adhoc'
+      codesign --remove-signature "$app/Cuppa"
+    fi
+    if codesign --display "$app" >/dev/null 2>&1; then
+      printf 'Expected an unsigned device app\n' >&2
+      exit 1
+    fi
+    mkdir -p "$stage/Payload"
+    ditto "$app" "$stage/Payload/Cuppa.app"
+    rm -f "$out/artifacts/Cuppa-unsigned.ipa"
+    (cd "$stage" && /usr/bin/zip -qry "$out/artifacts/Cuppa-unsigned.ipa" Payload)
+    ;;
+  *) exit 2 ;;
+esac
