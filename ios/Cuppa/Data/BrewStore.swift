@@ -50,6 +50,9 @@ struct BrewSnapshot: Codable, Sendable {
         guard !active else { presented = true; return }
         snapshot = BrewSnapshot(recipe: recipe, doseTenths: dose)
         anchor = nil
+        displayedSecond = 0
+        lastBoundary = 0
+        persist()
         presented = true
     }
     func reconcile(cues: Bool = false) {
@@ -91,6 +94,7 @@ struct BrewSnapshot: Codable, Sendable {
     func reset() {
         feedback.stop()
         lastBoundary = 0
+        displayedSecond = 0
         snapshot?.elapsed = 0
         snapshot?.state = "idle"
         anchor = nil

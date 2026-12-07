@@ -4,7 +4,13 @@ import Observation
 
 enum CuppaSchemaV1: VersionedSchema {
     static var versionIdentifier: Schema.Version { .init(1, 0, 0) }
-    static var models: [any PersistentModel.Type] { [FavoriteEntity.self, CustomRecipeEntity.self] }
+    static var models: [any PersistentModel.Type] { [FavoriteEntity.self, CustomRecipeEntity.self, LibraryMetaEntity.self] }
+
+    @Model final class LibraryMetaEntity {
+        @Attribute(.unique) var key: String
+        var revision: Int
+        init(revision: Int) { key = "library"; self.revision = revision }
+    }
 
     @Model final class CustomRecipeEntity {
         @Attribute(.unique) var id: String
@@ -48,6 +54,7 @@ enum CuppaMigrationPlan: SchemaMigrationPlan {
                                            configurations: [configuration])
             let context = ModelContext(store)
             context.autosaveEnabled = false
+            revision = try context.fetch(FetchDescriptor<CuppaSchemaV1.LibraryMetaEntity>()).first?.revision ?? 0
             favorites = Set(try context.fetch(FetchDescriptor<CuppaSchemaV1.FavoriteEntity>()).map(\.recipeId))
             recipes = try context.fetch(FetchDescriptor<CuppaSchemaV1.CustomRecipeEntity>()).map {
                 let recipe = try JSONDecoder().decode(Recipe.self, from: $0.recipeJSON)
@@ -68,6 +75,7 @@ enum CuppaMigrationPlan: SchemaMigrationPlan {
         let context = ModelContext(container)
         context.autosaveEnabled = false
         do {
+            try advanceRevision(in: context)
             let rows = try context.fetch(FetchDescriptor<CuppaSchemaV1.CustomRecipeEntity>())
             let row = rows.first { $0.id == draft.id }
             let previous = try row.map { try JSONDecoder().decode(Recipe.self, from: $0.recipeJSON) }
@@ -101,6 +109,7 @@ enum CuppaMigrationPlan: SchemaMigrationPlan {
         let context = ModelContext(container)
         context.autosaveEnabled = false
         do {
+            try advanceRevision(in: context)
             for row in try context.fetch(FetchDescriptor<CuppaSchemaV1.CustomRecipeEntity>()) where row.id == recipe.id { context.delete(row) }
             for row in try context.fetch(FetchDescriptor<CuppaSchemaV1.FavoriteEntity>()) where row.recipeId == recipe.id { context.delete(row) }
             try context.save()
@@ -115,6 +124,7 @@ enum CuppaMigrationPlan: SchemaMigrationPlan {
         let context = ModelContext(container)
         context.autosaveEnabled = false
         do {
+            try advanceRevision(in: context)
             let rows = try context.fetch(FetchDescriptor<CuppaSchemaV1.FavoriteEntity>())
             var next = Set(rows.map(\.recipeId))
             if let row = rows.first(where: { $0.recipeId == id }) {
@@ -139,6 +149,7 @@ enum CuppaMigrationPlan: SchemaMigrationPlan {
         let context = ModelContext(container)
         context.autosaveEnabled = false
         do {
+            try advanceRevision(in: context)
             let rows = try context.fetch(FetchDescriptor<CuppaSchemaV1.CustomRecipeEntity>())
             var merged = Dictionary(uniqueKeysWithValues: recipes.map { ($0.id, $0) })
             for incoming in backup.recipes {
@@ -157,5 +168,11 @@ enum CuppaMigrationPlan: SchemaMigrationPlan {
             favorites = nextFavorites
             revision += 1
         } catch { context.rollback(); throw error }
+    }
+    private func advanceRevision(in context: ModelContext) throws {
+        let meta = try context.fetch(FetchDescriptor<CuppaSchemaV1.LibraryMetaEntity>()).first
+        guard (meta?.revision ?? 0) == revision else { throw ValidationError(code: "Library changed; reopen app", path: "") }
+        if let meta { meta.revision += 1 }
+        else { context.insert(CuppaSchemaV1.LibraryMetaEntity(revision: revision + 1)) }
     }
 }

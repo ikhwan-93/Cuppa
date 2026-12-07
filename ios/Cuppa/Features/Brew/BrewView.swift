@@ -46,6 +46,7 @@ struct BrewView: View {
                 Button("Reset", role: .destructive) { brew.reset() }
             }
             .task {
+                brew.reconcile()
                 while !Task.isCancelled {
                     brew.reconcile(cues: true)
                     do { try await Task.sleep(for: .seconds(1)) } catch { return }

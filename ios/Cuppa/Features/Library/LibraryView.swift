@@ -10,6 +10,10 @@ struct LibraryView: View {
             if library.recipes.isEmpty { Text("No custom recipes yet") }
             ForEach(library.recipes) { recipe in
                 NavigationLink { RecipeDetail(recipe: recipe) } label: { Text(recipe.title) }
+                    .contextMenu {
+                        Button("Edit") { editing = recipe }
+                        Button("Delete", role: .destructive) { deleting = recipe }
+                    }
                     .swipeActions {
                         Button("Delete", role: .destructive) { deleting = recipe }
                         Button("Edit") { editing = recipe }
