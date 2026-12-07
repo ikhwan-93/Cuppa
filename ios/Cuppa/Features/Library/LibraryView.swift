@@ -6,12 +6,23 @@ struct LibraryView: View {
     @State private var deleting: Recipe?
     @State private var creating = false
     @State private var stockExpanded = true
-    @State private var stock: [Recipe] = []
-    private var savedStock: [Recipe] { stock.filter { library.favorites.contains($0.id) } }
+    @State private var stock: [Recipe]
+    /// Sections the screen lists, in order. Used by tests to prove stock
+    /// recipe detail stays reachable from this tab.
+    static func sections(custom: [Recipe], stock: [Recipe], favorites: Set<String>) -> [RecipeListSection] {
+        var result = [RecipeListSection(title: RecipeCopy.customHeading, recipes: custom)]
+        let saved = stock.filter { favorites.contains($0.id) }
+        if !saved.isEmpty { result.append(RecipeListSection(title: RecipeCopy.savedStockHeading, recipes: saved)) }
+        if !stock.isEmpty { result.append(RecipeListSection(title: RecipeCopy.stockHeading, recipes: stock)) }
+        return result
+    }
+    init(stock: [Recipe] = []) {
+        _stock = State(initialValue: stock)
+    }
     var body: some View {
         List {
-            Section("My recipes") {
-                if library.recipes.isEmpty { Text("No custom recipes yet") }
+            Section(RecipeCopy.customHeading) {
+                if library.recipes.isEmpty { Text(RecipeCopy.noCustomRecipes) }
                 ForEach(library.recipes) { recipe in
                     NavigationLink { RecipeDetail(recipe: recipe) } label: { Text(recipe.title) }
                         .contextMenu {
@@ -24,8 +35,9 @@ struct LibraryView: View {
                         }
                 }
             }
+            let savedStock = stock.filter { library.favorites.contains($0.id) }
             if !savedStock.isEmpty {
-                Section("Saved from stock") {
+                Section(RecipeCopy.savedStockHeading) {
                     ForEach(savedStock) { recipe in
                         NavigationLink { RecipeDetail(recipe: recipe) } label: { Text(recipe.title) }
                     }
@@ -37,29 +49,42 @@ struct LibraryView: View {
                         NavigationLink { RecipeDetail(recipe: recipe) } label: { Text(recipe.title) }
                     }
                 } header: {
-                    Text("Stock recipes")
+                    Text(RecipeCopy.stockHeading)
                 }
             }
         }
         .task {
             guard stock.isEmpty else { return }
-            stock = (try? await Task.detached { try Catalog.bundled() }.value)?.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending } ?? []
+            stock = (try? await Task.detached { try Catalog.bundled() }.value)?
+                .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending } ?? []
         }
-        .navigationTitle("My recipes")
-        .toolbar { Button("Add recipe") { creating = true }.disabled(!library.available) }
+        .navigationTitle(RecipeCopy.customHeading)
+        .toolbar { Button(RecipeCopy.addRecipe) { creating = true }.disabled(!library.available) }
         .sheet(isPresented: $creating) { RecipeEditor(recipe: RecipeEditor.blank(), duplicate: false) }
         .sheet(item: $editing) { RecipeEditor(recipe: $0, duplicate: false) }
-        .confirmationDialog("Delete recipe?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } })) {
-            Button("Delete", role: .destructive) {
+        .confirmationDialog(RecipeCopy.deleteRecipeTitle, isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } })) {
+            Button(RecipeCopy.deleteRecipe, role: .destructive) {
                 guard let deleting else { return }
-                do { try library.delete(deleting) } catch { library.errorMessage = "Couldn't delete recipe." }
+                do { try library.delete(deleting) } catch { library.errorMessage = RecipeCopy.deleteFailed }
                 self.deleting = nil
             }
-        } message: { Text("Delete \(deleting?.title ?? "recipe") and its favorite? This cannot be undone.") }
+        } message: { Text(RecipeCopy.deleteRecipeMessage(deleting?.title ?? RecipeCopy.recipeTitle)) }
     }
 }
 
+struct RecipeListSection: Identifiable {
+    let title: String
+    let recipes: [Recipe]
+    var id: String { title }
+}
+
 struct RecipeEditor: View {
+    enum Field: Hashable {
+        case title, summary, dose, hotWater
+        case preparation(Int), assembly(Int)
+        case method(String)
+        case stageTime(UUID), stageLabel(UUID), stageInstruction(UUID), stageTarget(UUID)
+    }
     static func blank() -> Recipe {
         Recipe(id: "custom-" + UUID().uuidString.lowercased(), title: "", summary: "",
                category: .pourOver, temperature: .hot, doseGrams: 0,
@@ -71,7 +96,11 @@ struct RecipeEditor: View {
     @Environment(LibraryStore.self) private var library
     @Environment(\.dismiss) private var dismiss
     @State private var draft: Recipe
-    @State private var error: String?
+    /// Field-scoped message. Shown beside its own field and focused on save
+    /// so the writer lands on the value that needs fixing.
+    @State private var fieldErrors: [Field: String] = [:]
+    @State private var saveError: String?
+    @FocusState private var focus: Field?
     @State private var discard = false
     @State private var dirty = false
     @State private var doseText: String
@@ -103,42 +132,146 @@ struct RecipeEditor: View {
         _methodDraft = State(initialValue: method)
     }
 
+    private func message(_ field: Field) -> some View {
+        Group {
+            if let text = fieldErrors[field] {
+                Text(text).foregroundStyle(.red)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityLabel(Text(text))
+            }
+        }
+    }
+    private func clear(_ field: Field) {
+        if fieldErrors[field] != nil { fieldErrors[field] = nil }
+    }
+    /// Maps a validation path to the editor field that produced it. Nested
+    /// paths (preparation/assembly/stage indexes) point at their own row.
+    static func field(for path: String) -> (Field, String)? {
+        if path == "/title" { return (.title, "Title must be 1–80 characters.") }
+        if path == "/summary" { return (.summary, "Summary must be 1–180 characters.") }
+        if path == "/doseGrams" { return (.dose, "Coffee dose is out of range for this category.") }
+        if path.hasPrefix("/preparation") { return (.preparation(0), "Enter a preparation step of 1–280 characters.") }
+        if path.hasPrefix("/assembly") { return (.assembly(0), "Enter an assembly step of 1–280 characters.") }
+        if path.hasPrefix("/method/stages") { return (.preparation(0), "Check each stage time and pour target.") }
+        if path == "/method/waterTempCelsius" { return (.method("waterTempCelsius"), "Water temperature must be 75–100 °C (80–100 °C for espresso).") }
+        if path.hasPrefix("/method/") && path.count > "/method/".count {
+            return (.method(String(path.dropFirst("/method/".count))), "Enter a value in the allowed range with at most one decimal place.")
+        }
+        if path == "/method" { return (.preparation(0), "This recipe's method does not match its category.") }
+        return nil
+    }
+
+    private func validate() -> Bool {
+        fieldErrors.removeAll()
+        saveError = nil
+        let doseInput = doseText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let dose = DoseField.parse(doseInput),
+              (5...(draft.category == .espresso ? 30.0 : 100.0)).contains(dose) else {
+            fieldErrors[.dose] = "Enter coffee dose between 5 and \(draft.category == .espresso ? 30 : 100) g, with at most one decimal place."
+            focus = .dose
+            return false
+        }
+        draft.doseGrams = dose
+        if draft.category == .pourOver {
+            guard let water = DoseField.parse(waterText), (10...2000).contains(water) else {
+                fieldErrors[.hotWater] = "Enter hot water between 10 and 2000 g."
+                focus = .hotWater
+                return false
+            }
+            do { draft.method.stages = try stages.map { try $0.decoded() } }
+            catch {
+                let validation = error as? ValidationError
+                let target = validation.flatMap { Self.field(for: $0.path) }
+                    ?? (.preparation(0), "Check each stage time and pour target.")
+                fieldErrors[target.0] = target.1
+                focus = target.0
+                return false
+            }
+            draft.method.hotWaterGrams = water
+        }
+        guard (1...80).contains(draft.title.trimmingCharacters(in: .whitespacesAndNewlines).unicodeScalars.count) else {
+            fieldErrors[.title] = "Enter a title of 1–80 characters."
+            focus = .title
+            return false
+        }
+        guard (1...180).contains(draft.summary.trimmingCharacters(in: .whitespacesAndNewlines).unicodeScalars.count) else {
+            fieldErrors[.summary] = "Enter a summary of 1–180 characters."
+            focus = .summary
+            return false
+        }
+        for (index, step) in draft.preparation.enumerated() where !(1...280).contains(step.trimmingCharacters(in: .whitespacesAndNewlines).unicodeScalars.count) {
+            fieldErrors[.preparation(index)] = "Preparation step \(index + 1) must be 1–280 characters."
+            focus = .preparation(index)
+            return false
+        }
+        for (index, step) in draft.assembly.enumerated() where !(1...280).contains(step.trimmingCharacters(in: .whitespacesAndNewlines).unicodeScalars.count) {
+            fieldErrors[.assembly(index)] = "Assembly step \(index + 1) must be 1–280 characters."
+            focus = .assembly(index)
+            return false
+        }
+        return true
+    }
+
     var body: some View {
         NavigationStack {
             Form {
-                TextField("Title", text: $draft.title)
-                TextField("Summary", text: $draft.summary, axis: .vertical)
-                TextField("Coffee dose (g)", text: $doseText).keyboardType(.decimalPad)
+                TextField("Title", text: $draft.title).focused($focus, equals: .title)
+                message(.title)
+                TextField("Summary", text: $draft.summary, axis: .vertical).focused($focus, equals: .summary)
+                message(.summary)
+                TextField("Coffee dose (g)", text: $doseText)
+                    .keyboardType(.decimalPad)
+                    .focused($focus, equals: .dose)
+                message(.dose)
                 Picker("Category", selection: $draft.category) {
                     ForEach(Category.allCases, id: \.self) { Text($0.label).tag($0) }
                 }
                 Picker("Serving", selection: $draft.temperature) {
                     ForEach(Temperature.allCases, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
                 }
-                MethodEditor(draft: $methodDraft, category: draft.category, temperature: draft.temperature)
+                MethodEditor(draft: $methodDraft, category: draft.category, temperature: draft.temperature, focus: $focus, errors: fieldErrors, clear: clear)
                 if draft.category == .pourOver {
-                    TextField("Hot water (g)", text: $waterText).keyboardType(.decimalPad)
-                    StageEditor(stages: $stages)
+                    TextField("Hot water (g)", text: $waterText)
+                        .keyboardType(.decimalPad)
+                        .focused($focus, equals: .hotWater)
+                    message(.hotWater)
+                    StageEditor(stages: $stages, focus: $focus, errors: fieldErrors)
                 }
                 Section("Preparation") {
                     ForEach(draft.preparation.indices, id: \.self) { index in
-                        TextField("Instruction", text: $draft.preparation[index], axis: .vertical)
+                        VStack(alignment: .leading) {
+                            TextField("Instruction", text: $draft.preparation[index], axis: .vertical).focused($focus, equals: .preparation(index))
+                            message(.preparation(index))
+                        }
                     }
                     Button("Add preparation step") { draft.preparation.append("") }.disabled(draft.preparation.count >= 12)
                     Button("Remove last preparation step") { draft.preparation.removeLast() }.disabled(draft.preparation.count <= 1)
                 }
                 Section("Assembly") {
                     ForEach(draft.assembly.indices, id: \.self) { index in
-                        TextField("Instruction", text: $draft.assembly[index], axis: .vertical)
+                        VStack(alignment: .leading) {
+                            TextField("Instruction", text: $draft.assembly[index], axis: .vertical).focused($focus, equals: .assembly(index))
+                            message(.assembly(index))
+                        }
                     }
                     Button("Add assembly step") { draft.assembly.append("") }.disabled(draft.assembly.count >= 12)
                     Button("Remove last assembly step") { draft.assembly.removeLast() }.disabled(draft.assembly.count <= 1)
                 }
-                if let error { Text(error).foregroundStyle(.red) }
+                if let saveError { Text(saveError).foregroundStyle(.red) }
             }
             .onChange(of: draft.title) { dirty = true }
-            .onChange(of: doseText) { dirty = true }
-            .onChange(of: waterText) { dirty = true }
+            .onChange(of: doseText) { _, value in
+                let clamped = DoseField.clamp(value)
+                if clamped != value { doseText = clamped }
+                clear(.dose)
+                dirty = true
+            }
+            .onChange(of: waterText) { _, value in
+                let clamped = DoseField.clamp(value)
+                if clamped != value { waterText = clamped }
+                clear(.hotWater)
+                dirty = true
+            }
             .onChange(of: stages) { dirty = true }
             .onChange(of: methodDraft) { dirty = true }
             .onChange(of: draft.category) { dirty = true }
@@ -151,35 +284,17 @@ struct RecipeEditor: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { if dirty { discard = true } else { dismiss() } } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
-                        let doseInput = doseText.trimmingCharacters(in: .whitespacesAndNewlines)
-                        guard doseInput.range(of: "^[0-9]+(?:[.,][0-9])?$", options: .regularExpression) != nil,
-                              let dose = Double(doseInput.replacingOccurrences(of: ",", with: ".")),
-                              (5...(draft.category == .espresso ? 30.0 : 100.0)).contains(dose) else {
-                            error = "Enter coffee dose between 5 and \(draft.category == .espresso ? 30 : 100) g, with at most one decimal place."
-                            return
-                        }
-                        draft.doseGrams = dose
-                        if draft.category == .pourOver {
-                            guard let water = Double(waterText.replacingOccurrences(of: ",", with: ".")), (10...2000).contains(water) else {
-                                error = "Enter hot water between 10 and 2000 g."
-                                return
-                            }
-                            do { draft.method.stages = try stages.map { try $0.decoded() } }
-                            catch { self.error = error.localizedDescription; return }
-                            draft.method.hotWaterGrams = water
-                        }
-                        guard (1...80).contains(draft.title.trimmingCharacters(in: .whitespacesAndNewlines).unicodeScalars.count),
-                              (1...180).contains(draft.summary.trimmingCharacters(in: .whitespacesAndNewlines).unicodeScalars.count),
-                              (draft.preparation + draft.assembly).allSatisfy({ (1...280).contains($0.trimmingCharacters(in: .whitespacesAndNewlines).unicodeScalars.count) }) else {
-                            error = "Enter a title, summary and nonblank instructions within their length limits."
-                            return
-                        }
+                        guard validate() else { return }
                         do {
                             try methodDraft.apply(to: &draft)
                             try library.save(draft, expectedUpdatedAt: expectedUpdatedAt)
                             dismiss()
+                        } catch {
+                            if let validation = error as? ValidationError, let mapped = Self.field(for: validation.path) {
+                                fieldErrors[mapped.0] = mapped.1
+                                focus = mapped.0
+                            } else { saveError = error.localizedDescription }
                         }
-                        catch { self.error = error.localizedDescription }
                     }.disabled(!library.available)
                 }
             }

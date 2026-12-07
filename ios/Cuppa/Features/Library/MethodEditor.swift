@@ -34,12 +34,24 @@ struct MethodEditor: View {
     @Binding var draft: MethodDraft
     let category: Category
     let temperature: Temperature
-    private func field(_ title: String, _ key: String) -> some View {
-        TextField(title, text: Binding(get: { draft.values[key] ?? "" }, set: { draft.values[key] = $0 }))
+    var focus: FocusState<RecipeEditor.Field?>.Binding
+    var errors: [RecipeEditor.Field: String]
+    var clear: (RecipeEditor.Field) -> Void
+
+    private func field(_ title: String, _ key: String, decimal: Bool = true) -> some View {
+        let binding = Binding(get: { draft.values[key] ?? "" }, set: { draft.values[key] = $0; clear(.method(key)) })
+        return VStack(alignment: .leading) {
+            TextField(title, text: binding)
+                .keyboardType(decimal ? .decimalPad : .default)
+                .focused(focus, equals: .method(key))
+            if let error = errors[.method(key)] {
+                Text(error).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
+            }
+        }
     }
     var body: some View {
-        Section("Method") {
-            field("Water temperature (°C)", "waterTempCelsius")
+        Section(RecipeCopy.ingredientsHeading) {
+            field("Water temperature (°C)", "waterTempCelsius", decimal: false)
             if category == .pourOver {
                 Picker("Brewer", selection: Binding(get: { draft.values["brewer"] ?? "v60" }, set: { draft.values["brewer"] = $0 })) {
                     ForEach(["v60", "kalita-wave", "chemex", "other"], id: \.self) { Text($0) }
@@ -47,12 +59,12 @@ struct MethodEditor: View {
                 Picker("Grind", selection: Binding(get: { draft.values["grind"] ?? "medium-fine" }, set: { draft.values["grind"] = $0 })) {
                     ForEach(["fine", "medium-fine", "medium", "medium-coarse", "coarse"], id: \.self) { Text($0) }
                 }
-                field("Duration (seconds)", "durationSeconds")
+                field("Duration (seconds)", "durationSeconds", decimal: false)
             } else {
                 field("Shot yield (g)", "yieldGrams")
-                field("Shot target (seconds)", "shotTargetSeconds")
+                field("Shot target (seconds)", "shotTargetSeconds", decimal: false)
                 field("Milk (mL, optional)", "milkMl")
-                if temperature == .hot { field("Milk temperature (°C, optional)", "milkTempCelsius") }
+                if temperature == .hot { field("Milk temperature (°C, optional)", "milkTempCelsius", decimal: false) }
                 field("Condensed milk (g, optional)", "condensedMilkGrams")
                 field("Dilution water (mL, optional)", "dilutionWaterMl")
                 if temperature == .iced { field("Tonic (mL, optional)", "tonicMl") }

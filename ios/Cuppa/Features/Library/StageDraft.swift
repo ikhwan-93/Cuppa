@@ -29,19 +29,31 @@ struct StageDraft: Identifiable, Equatable {
 
 struct StageEditor: View {
     @Binding var stages: [StageDraft]
+    var focus: FocusState<RecipeEditor.Field?>.Binding
+    var errors: [RecipeEditor.Field: String]
     var body: some View {
         Section("Pour schedule") {
             ForEach($stages) { $stage in
                 VStack(alignment: .leading) {
-                    TextField("Start time (seconds or m:ss)", text: $stage.time)
+                    TextField(RecipeCopy.timeHeading + " (seconds or m:ss)", text: $stage.time)
+                        .keyboardType(.numbersAndPunctuation)
+                        .focused(focus, equals: .stageTime(stage.id))
                     Picker("Stage type", selection: $stage.kind) {
                         Text("Pour").tag("pour")
-                        Text("Action").tag("action")
+                        Text(RecipeCopy.actionHeading).tag("action")
                     }
                     TextField("Stage label", text: $stage.label)
+                        .focused(focus, equals: .stageLabel(stage.id))
                     TextField("Instruction", text: $stage.instruction, axis: .vertical)
-                    if stage.kind == "pour" { TextField("Cumulative water (g)", text: $stage.target).keyboardType(.decimalPad) }
-                    else { Text("Actions have no water target.") }
+                        .focused(focus, equals: .stageInstruction(stage.id))
+                    if stage.kind == "pour" {
+                        TextField(RecipeCopy.targetHeading + " (g)", text: $stage.target)
+                            .keyboardType(.decimalPad)
+                            .focused(focus, equals: .stageTarget(stage.id))
+                    } else { Text(RecipeCopy.emptyActions) }
+                    if let error = errors[.stageTarget(stage.id)] {
+                        Text(error).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
+                    }
                     HStack {
                         Button("Move up") {
                             if let index = stages.firstIndex(where: { $0.id == stage.id }), index > 0 { stages.swapAt(index, index - 1) }
@@ -57,6 +69,7 @@ struct StageEditor: View {
                 var stage = StageDraft(Stage(atSeconds: 0, kind: "pour", label: "", instruction: "", cumulativeWaterGrams: nil))
                 stage.time = ""
                 stages.append(stage)
+                focus.wrappedValue = .stageTime(stage.id)
             }.disabled(stages.count >= 20)
         }
     }
