@@ -59,8 +59,12 @@ final class CopyTests: XCTestCase {
         XCTAssertEqual(RecipeCopy.brewTime("01:05"), "Time 01:05")
         for extra in ["At a glance", "Schedule", "Preparation", "Assembly", "Ingredients", "Action",
                       "Time", "Target", "Stock recipes", "Saved from stock", "My recipes", "No custom recipes yet"] {
-            XCTAssertFalse(RecipeCopy.text(extra, "test").isEmpty, "Every wrapped key resolves")
+            XCTAssertTrue(NSLocalizedString(extra, comment: "test").isEmpty == false, "Every wrapped key resolves")
         }
+        // Call sites must agree with the catalog values, not just the keys.
+        XCTAssertEqual(RecipeCopy.quantityHeading, RecipeCopy.localized("At a glance", "test"))
+        XCTAssertEqual(RecipeCopy.stockHeading, RecipeCopy.localized("Stock recipes", "test"))
+        XCTAssertEqual(RecipeCopy.emptyActions, RecipeCopy.localized("Actions have no water target.", "test"))
         let url = try XCTUnwrap(Bundle.main.url(forResource: "RecipeCopy", withExtension: "xcstrings"),
                                 "String catalog must ship in the app bundle")
         let catalog = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any]
@@ -69,7 +73,15 @@ final class CopyTests: XCTestCase {
                     "Target", "Stock recipes", "Saved from stock", "My recipes", "No custom recipes yet",
                     "Actions have no water target.", "Coffee dose: %@", "Delete %@ and its favorite? This cannot be undone.",
                     "Time %@"] {
-            XCTAssertNotNil(entries[key], "Missing string catalog entry for \(key)")
+            let entry = try XCTUnwrap(entries[key] as? [String: Any], "Missing string catalog entry for \(key)")
+            let english = try XCTUnwrap((entry["localizations"] as? [String: Any])?["en"] as? [String: Any])
+            let unit = try XCTUnwrap((english["stringUnit"] as? [String: Any])?["value"] as? String)
+            if key.contains("%@") {
+                XCTAssertEqual(unit.components(separatedBy: "%@").count - 1, 1, "\(key) must carry exactly one %@")
+            } else {
+                XCTAssertFalse(unit.contains("%"), "\(unit) must not be treated as a format string")
+            }
+            XCTAssertEqual(RecipeCopy.localized(key, "test"), unit, "Looked-up key must resolve in this bundle")
         }
         XCTAssertEqual(entries.count, 40)
         XCTAssertNotNil(Bundle.main.object(forInfoDictionaryKey: "CFBundleDevelopmentRegion"))

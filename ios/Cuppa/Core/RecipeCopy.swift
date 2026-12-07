@@ -1,12 +1,17 @@
 import SwiftUI
 
 /// Viewer-facing chrome on recipe screens. Stock recipe data stays English and
-/// is never passed through here. Wrapped in `NSLocalizedString` with an
-/// explicit key and comment so a string catalog can translate every call site
-/// without the key being widened into a format string.
+/// is never passed through here. Copy is wrapped in `NSLocalizedString` with an
+/// explicit key and comment so the string catalog can translate every call
+/// site; argument-taking keys carry `%@` in the catalog and are filled after
+/// lookup so the catalog holds a single stable format string.
 enum RecipeCopy {
     static func text(_ key: String, _ comment: String) -> String {
-        String(localized: String.LocalizationValue(key), comment: comment)
+        NSLocalizedString(key, comment: comment)
+    }
+    /// Looks the key up in this app's `main` bundle with `tableName: nil`.
+    static func localized(_ key: String, _ comment: String) -> String {
+        Bundle.main.localizedString(forKey: key, value: nil, table: nil)
     }
     static var quantityHeading: String { text("At a glance", "Calculator heading on recipe detail") }
     static var scheduleHeading: String { text("Schedule", "Pour stage schedule heading on recipe detail") }
@@ -41,18 +46,18 @@ enum RecipeCopy {
     static var deleteRecipe: String { text("Delete", "Delete confirmation action") }
     static var deleteFailed: String { text("Couldn't delete recipe.", "Delete failure notice") }
     static func deleteRecipeMessage(_ title: String) -> String {
-        String(localized: String.LocalizationValue("Delete \(title) and its favorite? This cannot be undone."),
-               comment: "Delete confirmation; argument is the recipe title")
+        String(format: localized("Delete %@ and its favorite? This cannot be undone.",
+                                 "Delete confirmation; argument is the recipe title"), arguments: [title])
     }
     static var ingredientsHeading: String { text("Ingredients", "Method quantities heading in the editor") }
     static var actionHeading: String { text("Action", "Action stage heading in the editor") }
     static var timeHeading: String { text("Time", "Stage time label in the editor") }
     static var targetHeading: String { text("Target", "Stage water target label in the editor") }
     static func brewTime(_ value: String) -> String {
-        String(localized: String.LocalizationValue("Time \(value)"), comment: "Brew elapsed time; argument is m:ss")
+        String(format: localized("Time %@", "Brew elapsed time; argument is m:ss"), arguments: [value])
     }
     static func dose(_ value: String) -> String {
-        String(localized: String.LocalizationValue("Coffee dose: \(value) g"), comment: "Calculator dose stepper; argument is grams")
+        String(format: localized("Coffee dose: %@", "Calculator dose stepper; argument is grams"), arguments: [value])
     }
     static var recipeTitle: String { text("Recipe", "Navigation title for recipe detail") }
 }
