@@ -2,7 +2,7 @@
 -- The publishable key in the apps can only reach the caller's own row.
 
 create table if not exists public.cuppa_library (
-  user_id    uuid primary key references auth.users (id) on delete cascade,
+  user_id    uuid primary key default auth.uid() references auth.users (id) on delete cascade,
   library    jsonb not null default '{"recipes":[],"favoriteIds":[]}'::jsonb,
   revision   bigint not null default 0,
   updated_at timestamptz not null default now()

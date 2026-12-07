@@ -62,56 +62,36 @@ Server state: the user created `public.cuppa_library` and ran the file's grant s
 Signed-out reads are correctly refused (401). The optional `cuppa_ping` helper is **not
 present** (404), which is harmless — nothing depends on it. `schema.sql` is committed.
 
-### Android sync — current exact state
+### Android sync — state at `3bbe679`
 
-**Uncommitted, in `android/app/src/`:**
+**Committed and green locally:** `:app:lintDebug :app:testDebugUnitTest :app:assembleDebug`
+(233 unit tests, 0 failures, lint 0 errors / 17 warnings) and
+`:app:connectedDebugAndroidTest` 104/104 on API 24. API 36 was re-running at handoff;
+check the log at `%TEMP%/opencode/sync-api36.log` and rerun if absent.
 
-- `main/java/com/cuppa/coffee/core/sync/Merge.kt` — `mergeForArrival`,
-  `ArrivalSummary`, `ArrivalMerge`. Written by a background agent.
-- `main/java/com/cuppa/coffee/data/sync/SupabaseAuth.kt` — email/password sign-up, sign-in,
-  refresh, sign-out; `AuthOutcome` with every named refusal.
-- `main/java/com/cuppa/coffee/data/sync/SupabaseTransport.kt` — `HttpURLConnection`
-  implementation, off the main thread, `Offline` instead of throwing.
-- `main/java/com/cuppa/coffee/data/sync/HttpTransport.kt` — `HttpRequest`, `HttpOutcome`,
-  `HttpTransport`. I reconstructed this after clobbering the agent's copy; it compiles
-  against `SupabaseAuth`/`SupabaseTransport`.
-- `test/java/com/cuppa/coffee/core/sync/MergeTest.kt` — **currently failing to compile**:
-  it references `ArrivalMerge.preview` and `ArrivalMerge.summary`, which do not exist in
-  `core/sync/Merge.kt`. Also the user has since rejected the arrival summary, so the
-  right fix is to **change `mergeForArrival` to return only the merged library** and
-  simplify the test, not to add the fields back.
-- `test/java/com/cuppa/coffee/data/sync/SupabaseAuthTest.kt` (114 lines),
-  `LibrarySyncTest.kt` (322 lines), `FakeTransport.kt` — written, unverified, because
-  compilation stops earlier. **`LibrarySync` (the pull/push class) has no production file
-  yet**; its test defines the intended behaviour.
-- I deleted four duplicate files I had written in parallel
-  (`data/sync/Merge.kt`, `RemoteLibrary.kt`, `data/sync/MergeTest.kt`, and the original
-  `HttpTransport.kt`); the surviving files are the agent's, plus the reconstructed
-  `HttpTransport.kt`.
+What exists now, all unverified against the real server:
 
-**Current build state:** `:app:compileDebugKotlin` succeeds.
-`:app:compileDebugUnitTestKotlin` fails only on `core/sync/MergeTest.kt` unresolved
-`preview`/`summary`. No sync test has passed yet. No sync UI exists yet.
+- `core/sync/Merge.kt` + `MergeTest` — silent merge; later `updatedAt` wins, a tie keeps
+  the device copy, additions only, favourite union limited to resolvable ids, and an
+  account-side deletion honoured only for an id in `lastSyncedIds`.
+- `data/sync/SupabaseAuth.kt` + `SupabaseAuthTest` — sign-up, sign-in, refresh, sign-out
+  with a distinct outcome per refusal.
+- `data/sync/LibrarySync.kt` + `LibrarySyncTest` — pull, merge, write, push with a
+  revision guard and one re-pull retry; 401 refreshes once then signs out; failures never
+  touch the device library.
+- `data/sync/AccountStore.kt` — tokens, synced ids and remote revision in their own
+  DataStore `cuppa_account`, shared per process through `CuppaApplication.account`.
+- `data/repository/SyncingLibraryRepository.kt` — local write first, fire-and-forget push.
+- `AppContainer` — builds transport, auth, sync; syncs on construction.
+- Settings gains **Account**: email + password, sign in, create account, sync now, sign out,
+  and the single non-blocking sync line. Copy is in `strings.xml` (`account_*`, `sync_*`).
+- `build.gradle.kts` reads repo-root `.env.local` into `BuildConfig.SUPABASE_URL` /
+  `SUPABASE_ANON_KEY`; a build without the file compiles and Settings says accounts are
+  not configured.
 
-**Still to do for Android sync:**
-
-1. Fix the merge contract: drop `ArrivalSummary`/`ArrivalMerge.preview/summary`; make
-   `mergeForArrival(local, remote)` return the merged library and a `changed` boolean.
-2. Write `LibrarySync` (pull, push with revision check, one re-pull retry) until
-   `LibrarySyncTest` passes.
-3. Token storage in its own DataStore file (never in `cuppa_settings` or the session
-   snapshot). Keychain-equivalent care: never log or return the password, key or tokens.
-4. Read config from repo-root `.env.local` into `BuildConfig` (`buildFeatures.buildConfig = true`);
-   when the file is absent (hosted CI), sign-in must render as unavailable and the app
-   must still build.
-5. Settings UI: sign-in (email/password), the one-line non-blocking sync status, sign-out.
-   All copy in `res/values/strings.xml` — the rest of the app has moved to resource copy
-   and the settings screen still has some hard-coded English (see review item).
-6. Push hook after save/delete/favourite, never blocking a local write.
-7. Full gate: `:app:lintDebug :app:testDebugUnitTest :app:assembleDebug` then
-   `:app:connectedDebugAndroidTest` on API 24 and API 36. Commit narrow logical commits,
-   push `android-phase-2`.
-8. Then confirm hosted CI passes.
+**Not done for Android sync:** no instrumented test of the Account UI; no end-to-end run
+against the live Supabase project (needs a confirmed account); the arrival-summary screen
+is intentionally absent.
 
 ## 3. Verification cheat sheet
 
@@ -211,10 +191,15 @@ and unsigned-IPA steps are skipped. The iOS agent believed the test-count assert
 
 ## 6. Next actions
 
-1. **Finish Android sync** (the only active lane). Start at section 2's numbered list.
-   The immediate blocker is `core/sync/MergeTest.kt` not compiling. The user rejected
-   the arrival summary, so remove it from the merge contract rather than restoring it.
-2. Run the full Android gate; commit narrow commits; push; confirm hosted CI.
+1. **Android sync is committed at `3bbe679`; finish verifying it.** API 24 is 104/104
+   green. Confirm API 36, then confirm hosted CI on the new head. Then either add an
+   Account-UI instrumented test or widen an existing Settings test to cover sign-in
+   refusal copy, the quiet merge and sign-out.
+2. **Live end-to-end check.** Requires one confirmed account. Re-run
+   `supabase/schema.sql` first: `user_id` now carries `default auth.uid()`, without which
+   a client insert has no primary key. Then sign in on the emulator, create a recipe,
+   confirm the row appears in the table, sign in on a second emulator and confirm the
+   recipe arrives with no summary screen.
 3. Then resume iOS: fix the red simulator step, then implement iOS sync to the same spec.
 4. Then web sync on a new branch off the phase-1 work, updating docs 00/03/06.
 5. Then real-device checks with the Redmi, and the deferred visual/accessibility passes.
