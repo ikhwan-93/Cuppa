@@ -11,9 +11,12 @@ struct BrewView: View {
                     VStack(alignment: .leading, spacing: 20) {
                         Text(snapshot.recipe.title).font(.title)
                         TimelineView(.periodic(from: .now, by: 1)) { _ in
-                            Text(String(format: "%02d:%02d", Int(brew.elapsed) / 60, Int(brew.elapsed) % 60))
+                            let clock = String(format: "%02d:%02d", Int(brew.elapsed) / 60, Int(brew.elapsed) % 60)
+                            Text(clock)
                                 .font(.largeTitle.monospacedDigit())
-                        }.accessibilityLabel("Elapsed brew time")
+                                .fixedSize(horizontal: false, vertical: true)
+                                .accessibilityLabel(RecipeCopy.brewTime(clock))
+                        }
                         Text(snapshot.state.capitalized)
                         if snapshot.state == "finished" {
                             Text(snapshot.recipe.category == .espresso ? "Time check — stop at target weight" : "Check drawdown").font(.headline)

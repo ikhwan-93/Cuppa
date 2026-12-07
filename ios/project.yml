@@ -16,6 +16,7 @@ settings:
     TARGETED_DEVICE_FAMILY: '1,2'
     SUPPORTS_MACCATALYST: 'NO'
     SWIFT_EMIT_LOC_STRINGS: 'YES'
+    KNOWN_REGIONS: en
 targets:
   Cuppa:
     type: application

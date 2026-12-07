@@ -1,0 +1,486 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Action" : {
+      "comment" : "Action stage heading in the editor",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Action"
+          }
+        }
+      }
+    },
+    "Actions have no water target." : {
+      "comment" : "Shown for an action stage in the editor",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actions have no water target."
+          }
+        }
+      }
+    },
+    "Add recipe" : {
+      "comment" : "Creates a new custom recipe",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add recipe"
+          }
+        }
+      }
+    },
+    "Assembly" : {
+      "comment" : "Assembly heading on recipe detail",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Assembly"
+          }
+        }
+      }
+    },
+    "At a glance" : {
+      "comment" : "Calculator heading on recipe detail",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "At a glance"
+          }
+        }
+      }
+    },
+    "Brewer" : {
+      "comment" : "Method label",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brewer"
+          }
+        }
+      }
+    },
+    "Coffee dose: %@" : {
+      "comment" : "Calculator dose stepper; argument is grams",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coffee dose: %@"
+          }
+        }
+      }
+    },
+    "Condensed milk" : {
+      "comment" : "Method quantity label",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Condensed milk"
+          }
+        }
+      }
+    },
+    "Couldn't delete recipe." : {
+      "comment" : "Delete failure notice",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't delete recipe."
+          }
+        }
+      }
+    },
+    "Delete" : {
+      "comment" : "Delete confirmation action",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete"
+          }
+        }
+      }
+    },
+    "Delete %@ and its favorite? This cannot be undone." : {
+      "comment" : "Delete confirmation; argument is the recipe title",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete %@ and its favorite? This cannot be undone."
+          }
+        }
+      }
+    },
+    "Delete recipe?" : {
+      "comment" : "Delete confirmation title",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete recipe?"
+          }
+        }
+      }
+    },
+    "Dilution water" : {
+      "comment" : "Method quantity label",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dilution water"
+          }
+        }
+      }
+    },
+    "Duplicate" : {
+      "comment" : "Copies a recipe into an editable custom recipe",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duplicate"
+          }
+        }
+      }
+    },
+    "Duration" : {
+      "comment" : "Method time label",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duration"
+          }
+        }
+      }
+    },
+    "Grind" : {
+      "comment" : "Method label",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grind"
+          }
+        }
+      }
+    },
+    "Hot water" : {
+      "comment" : "Method quantity label",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hot water"
+          }
+        }
+      }
+    },
+    "Ice" : {
+      "comment" : "Method quantity label",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ice"
+          }
+        }
+      }
+    },
+    "Ingredients" : {
+      "comment" : "Method quantities heading in the editor",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingredients"
+          }
+        }
+      }
+    },
+    "Milk" : {
+      "comment" : "Method quantity label",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Milk"
+          }
+        }
+      }
+    },
+    "Milk temperature" : {
+      "comment" : "Method quantity label",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Milk temperature"
+          }
+        }
+      }
+    },
+    "My recipes" : {
+      "comment" : "Library section listing editable custom recipes",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "My recipes"
+          }
+        }
+      }
+    },
+    "No custom recipes yet" : {
+      "comment" : "Empty state for the custom recipe section",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No custom recipes yet"
+          }
+        }
+      }
+    },
+    "Preparation" : {
+      "comment" : "Preparation heading on recipe detail",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparation"
+          }
+        }
+      }
+    },
+    "Recipe" : {
+      "comment" : "Navigation title for recipe detail",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recipe"
+          }
+        }
+      }
+    },
+    "Reset dose" : {
+      "comment" : "Restores the saved coffee dose in the calculator",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset dose"
+          }
+        }
+      }
+    },
+    "Saved from stock" : {
+      "comment" : "Library section listing favorited stock recipes",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved from stock"
+          }
+        }
+      }
+    },
+    "Schedule" : {
+      "comment" : "Pour stage schedule heading on recipe detail",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schedule"
+          }
+        }
+      }
+    },
+    "Shot target" : {
+      "comment" : "Method time label",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shot target"
+          }
+        }
+      }
+    },
+    "Shot yield" : {
+      "comment" : "Method quantity label",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shot yield"
+          }
+        }
+      }
+    },
+    "Sources and attribution" : {
+      "comment" : "Provenance disclosure on recipe detail",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sources and attribution"
+          }
+        }
+      }
+    },
+    "Start guided brew" : {
+      "comment" : "Starts the guided brew for this recipe",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start guided brew"
+          }
+        }
+      }
+    },
+    "Stock recipes" : {
+      "comment" : "Library section listing read-only stock recipes",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stock recipes"
+          }
+        }
+      }
+    },
+    "Target" : {
+      "comment" : "Stage water target label in the editor",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Target"
+          }
+        }
+      }
+    },
+    "This pour" : {
+      "comment" : "Water added by one stage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This pour"
+          }
+        }
+      }
+    },
+    "Time" : {
+      "comment" : "Stage time label in the editor",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time"
+          }
+        }
+      }
+    },
+    "Time %@" : {
+      "comment" : "Brew elapsed time; argument is m:ss",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time %@"
+          }
+        }
+      }
+    },
+    "Tonic" : {
+      "comment" : "Method quantity label",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tonic"
+          }
+        }
+      }
+    },
+    "Total" : {
+      "comment" : "Cumulative water at a stage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Total"
+          }
+        }
+      }
+    },
+    "Water temperature" : {
+      "comment" : "Method quantity label",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Water temperature"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}
