@@ -39,12 +39,13 @@ final class TimerTests: XCTestCase {
         brew.prepare(recipe, dose: 300)
         brew.startOrPause()
         let sessionId = try XCTUnwrap(brew.snapshot?.sessionId)
-        brew.presented = false
         brew.reset()
-        XCTAssertNil(brew.snapshot)
+        XCTAssertEqual(brew.snapshot?.state, "idle")
         XCTAssertFalse(brew.active)
+        brew.presented = false
         XCTAssertFalse(brew.openFromNotification(identifier: "cuppa.\(sessionId).0"))
-        XCTAssertFalse(brew.presented, "A tap after reset must not present an empty brew")
+        XCTAssertFalse(brew.presented, "A tap after reset must not present a waiting brew")
+        XCTAssertEqual(brew.snapshot?.state, "idle")
     }
     @MainActor func testNotificationTapAfterFinishDoesNotPresent() throws {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".json")
@@ -68,8 +69,9 @@ final class TimerTests: XCTestCase {
         brew.prepare(recipe, dose: 300)
         brew.startOrPause()
         let staleId = try XCTUnwrap(brew.snapshot?.sessionId)
-        brew.reset()
+        brew.finish()
         brew.presented = false
+        // Starting again after the old session ended must issue a new ID.
         brew.prepare(recipe, dose: 250)
         brew.startOrPause()
         let currentId = try XCTUnwrap(brew.snapshot?.sessionId)
@@ -80,6 +82,22 @@ final class TimerTests: XCTestCase {
         XCTAssertFalse(brew.presented)
         XCTAssertTrue(brew.openFromNotification(identifier: "cuppa.\(currentId).2"))
         XCTAssertTrue(brew.presented, "The owning live session still opens")
+    }
+    @MainActor func testOpenFromNotificationAfterResetThenPrepareUsesNewId() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let recipe = try XCTUnwrap(Catalog.bundled().first)
+        let brew = BrewStore(fileURL: file)
+        brew.prepare(recipe, dose: 300)
+        let waitingId = try XCTUnwrap(brew.snapshot?.sessionId)
+        brew.startOrPause()
+        brew.finish()
+        XCTAssertEqual(brew.snapshot?.sessionId, waitingId, "Finish keeps the session that ended")
+        brew.prepare(recipe, dose: 300)
+        XCTAssertEqual(brew.snapshot?.state, "idle")
+        XCTAssertFalse(brew.openFromNotification(identifier: "cuppa.\(waitingId).0"),
+                       "A queued cue from the ended session must not open the new one")
+        XCTAssertNotEqual(brew.snapshot?.sessionId, waitingId)
     }
     @MainActor func testNotificationTapWithoutActiveSessionDoesNotPresent() throws {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".json")

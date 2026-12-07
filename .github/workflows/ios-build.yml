@@ -12,7 +12,7 @@ env:
   DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
   # Every Swift test method in ios/CuppaTests must run; a silent "0 tests"
   # pass is a failure. Bump this together with any test added or removed.
-  EXPECTED_TESTS: '21'
+  EXPECTED_TESTS: '22'
 jobs:
   verify:
     runs-on: macos-26

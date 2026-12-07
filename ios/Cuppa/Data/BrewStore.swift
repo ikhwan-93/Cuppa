@@ -70,7 +70,18 @@ struct BrewSnapshot: Codable, Sendable {
     }
     func prepare(_ recipe: Recipe, dose: Int) {
         guard !active else { presented = true; return }
-        snapshot = BrewSnapshot(recipe: recipe, doseTenths: dose)
+        // A fresh start takes ownership of the existing snapshot: the system
+        // can suspend the app between this call and Start, so a waiting
+        // snapshot survives, but the new session ID invalidates any tap that
+        // was scheduled for the previous one.
+        if var current = snapshot {
+            current.sessionId = UUID().uuidString
+            current.recipe = recipe
+            current.doseTenths = dose
+            snapshot = current
+        } else {
+            snapshot = BrewSnapshot(recipe: recipe, doseTenths: dose)
+        }
         anchor = nil
         displayedSecond = 0
         lastBoundary = 0
