@@ -47,6 +47,7 @@ struct RecipeEditor: View {
     @State private var dirty = false
     @State private var doseText: String
     @State private var waterText: String
+    @State private var stages: [StageDraft]
     private let expectedUpdatedAt: String?
 
     init(recipe: Recipe, duplicate: Bool) {
@@ -61,6 +62,7 @@ struct RecipeEditor: View {
         _draft = State(initialValue: copy)
         _doseText = State(initialValue: String(copy.doseGrams))
         _waterText = State(initialValue: copy.method.hotWaterGrams.map(String.init(describing:)) ?? "")
+        _stages = State(initialValue: (copy.method.stages ?? []).map(StageDraft.init))
     }
 
     var body: some View {
@@ -71,12 +73,7 @@ struct RecipeEditor: View {
                 TextField("Coffee dose (g)", text: $doseText).keyboardType(.decimalPad)
                 if draft.category == .pourOver {
                     TextField("Hot water (g)", text: $waterText).keyboardType(.decimalPad)
-                    Section("Pour schedule") {
-                        ForEach((draft.method.stages ?? []).indices, id: \.self) { index in
-                            TextField("Stage label", text: Binding(get: { draft.method.stages?[index].label ?? "" }, set: { value in updateStage(index, label: value) }))
-                            TextField("Instruction", text: Binding(get: { draft.method.stages?[index].instruction ?? "" }, set: { value in updateStage(index, instruction: value) }), axis: .vertical)
-                        }
-                    }
+                    StageEditor(stages: $stages)
                 }
                 Section("Preparation") {
                     ForEach(draft.preparation.indices, id: \.self) { index in
@@ -93,6 +90,7 @@ struct RecipeEditor: View {
             .onChange(of: draft.title) { dirty = true }
             .onChange(of: doseText) { dirty = true }
             .onChange(of: waterText) { dirty = true }
+            .onChange(of: stages) { dirty = true }
             .onChange(of: draft.summary) { dirty = true }
             .onChange(of: draft.preparation) { dirty = true }
             .onChange(of: draft.assembly) { dirty = true }
@@ -114,9 +112,8 @@ struct RecipeEditor: View {
                                 error = "Enter hot water between 10 and 2000 g."
                                 return
                             }
-                            if draft.method.hotWaterGrams == nil, let stage = draft.method.stages?.first {
-                                draft.method.stages = [Stage(atSeconds: stage.atSeconds, kind: stage.kind, label: stage.label, instruction: stage.instruction, cumulativeWaterGrams: water)]
-                            }
+                            do { draft.method.stages = try stages.map { try $0.decoded() } }
+                            catch { self.error = error.localizedDescription; return }
                             draft.method.hotWaterGrams = water
                         }
                         guard (1...80).contains(draft.title.trimmingCharacters(in: .whitespacesAndNewlines).unicodeScalars.count),
@@ -134,11 +131,5 @@ struct RecipeEditor: View {
                 Button("Discard", role: .destructive) { dismiss() }
             }
         }.interactiveDismissDisabled(dirty)
-    }
-    private func updateStage(_ index: Int, label: String? = nil, instruction: String? = nil) {
-        guard let stage = draft.method.stages?[index] else { return }
-        draft.method.stages?[index] = Stage(atSeconds: stage.atSeconds, kind: stage.kind,
-            label: label ?? stage.label, instruction: instruction ?? stage.instruction, cumulativeWaterGrams: stage.cumulativeWaterGrams)
-        dirty = true
     }
 }

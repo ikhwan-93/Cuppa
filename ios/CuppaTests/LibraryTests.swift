@@ -2,6 +2,22 @@ import XCTest
 @testable import Cuppa
 
 final class LibraryTests: XCTestCase {
+    @MainActor func testBackupMergeIsIdempotentAndRejectsStalePreview() throws {
+        let store = LibraryStore(inMemory: true)
+        var recipe = try XCTUnwrap(Catalog.bundled().first)
+        recipe.id = "custom-" + UUID().uuidString.lowercased()
+        recipe.provenance = nil
+        recipe.createdAt = "2026-12-07T00:00:00.000Z"
+        recipe.updatedAt = recipe.createdAt
+        let backup = Backup(format: "cuppa-backup", schemaVersion: 1, exportedAt: recipe.createdAt!, recipes: [recipe], favoriteIds: [recipe.id])
+        let decoded = try BackupImport.decode(JSONEncoder().encode(backup))
+        try store.merge(decoded, expectedRevision: 0, stockIDs: [])
+        XCTAssertEqual(store.recipes.count, 1)
+        XCTAssertTrue(store.favorites.contains(recipe.id))
+        XCTAssertThrowsError(try store.merge(decoded, expectedRevision: 0, stockIDs: []))
+        try store.merge(decoded, expectedRevision: store.revision, stockIDs: [])
+        XCTAssertEqual(store.recipes.count, 1)
+    }
     @MainActor func testDuplicateEditDeleteAndConflict() throws {
         let store = LibraryStore(inMemory: true)
         var recipe = try XCTUnwrap(Catalog.bundled().first)
