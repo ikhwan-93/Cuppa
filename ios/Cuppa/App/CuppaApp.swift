@@ -5,6 +5,7 @@ import SwiftUI
 }
 
 struct RootView: View {
+    @State private var library = LibraryStore()
     @State private var catalog: [Recipe]?
     @State private var failed = false
     @AppStorage("cuppa.theme.v1") private var theme = "System"
@@ -28,6 +29,10 @@ struct RootView: View {
                 } }.navigationTitle("Settings")
             }.tabItem { Label("Settings", systemImage: "gearshape") }
         }
+        .environment(library)
+        .alert("Saved data", isPresented: Binding(get: { library.errorMessage != nil }, set: { if !$0 { library.errorMessage = nil } })) {
+            Button("OK") { library.errorMessage = nil }
+        } message: { Text(library.errorMessage ?? "") }
         .preferredColorScheme(theme == "Light" ? .light : theme == "Dark" ? .dark : nil)
         .task {
             guard catalog == nil, !failed else { return }

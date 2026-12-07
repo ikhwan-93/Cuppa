@@ -5,7 +5,8 @@ struct Explorer: View {
     @State private var category: Category?
     @State private var temperature: Temperature?
     @State private var favoritesOnly = false
-    @State private var favorites: Set<String> = []
+    @Environment(LibraryStore.self) private var library
+    private var favorites: Set<String> { library.favorites }
     @Environment(\.dynamicTypeSize) private var textSize
 
     private var results: [Recipe] {
@@ -48,9 +49,10 @@ struct Explorer: View {
                                         Text(recipe.summary).font(.custom("Manrope-Regular", size: 16, relativeTo: .body))
                                     }.accessibilityElement(children: .combine)
                                 }.buttonStyle(.plain)
-                                Button { if !favorites.insert(recipe.id).inserted { favorites.remove(recipe.id) } } label: {
+                                Button { library.toggleFavorite(recipe.id) } label: {
                                     Image(systemName: favorites.contains(recipe.id) ? "heart.fill" : "heart").frame(minWidth: 44, minHeight: 44)
                                 }.accessibilityLabel((favorites.contains(recipe.id) ? "Unfavorite " : "Favorite ") + recipe.title)
+                                    .disabled(!library.available)
                             }
                         }
                     }
