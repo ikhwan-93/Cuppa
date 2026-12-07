@@ -20,18 +20,20 @@ final class CopyTests: XCTestCase {
     }
     func testDoseFilterDropsExtraCharacters() {
         XCTAssertEqual(DoseField.clamp("1a8.5g"), "18.5")
-        XCTAssertEqual(DoseField.clamp("123.5"), "123.5", "Legal text is never truncated, even above the accepted range")
+        XCTAssertEqual(DoseField.clamp("123"), "123", "Every whole digit is kept; range is validated, not filtered")
         XCTAssertEqual(DoseField.clamp("18.55"), "18.5")
         XCTAssertEqual(DoseField.clamp("1.2.3"), "1.2")
         XCTAssertEqual(DoseField.clamp("18,5"), "18,5", "A comma separator is legal input")
         XCTAssertEqual(DoseField.clamp("abc"), "")
         XCTAssertEqual(DoseField.clamp("."), "")
+        XCTAssertEqual(DoseField.clamp(".5"), "5", "A leading separator is dropped with the digits before it intact")
         XCTAssertEqual(DoseField.clamp(""), "")
     }
     func testDoseFilterPreservesPartiallyTypedText() {
         XCTAssertEqual(DoseField.clamp("18."), "18.")
         XCTAssertEqual(DoseField.clamp("9"), "9")
         XCTAssertEqual(DoseField.clamp(" 18"), "18", "Leading whitespace is never part of a legal dose")
+        XCTAssertEqual(DoseField.clamp("18 "), "18", "Trailing whitespace is trimmed by parse, not kept in the field")
     }
     func testEditorFieldMappingIgnoresNonFieldPaths() {
         XCTAssertEqual(RecipeEditor.field(for: "/title")?.0, .title)
@@ -67,11 +69,13 @@ final class CopyTests: XCTestCase {
         XCTAssertEqual(RecipeCopy.emptyActions, RecipeCopy.localized("Actions have no water target.", "test"))
         let url = try XCTUnwrap(Bundle.main.url(forResource: "RecipeCopy", withExtension: "xcstrings"),
                                 "String catalog must ship in the app bundle")
+        XCTAssertEqual(url.deletingLastPathComponent().lastPathComponent, "Base.lproj",
+                       "Catalog must sit in Base.lproj so Xcode compiles it into the bundle")
         let catalog = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any]
         let entries = try XCTUnwrap(catalog?["strings"] as? [String: Any])
         for key in ["At a glance", "Schedule", "Preparation", "Assembly", "Ingredients", "Action", "Time",
                     "Target", "Stock recipes", "Saved from stock", "My recipes", "No custom recipes yet",
-                    "Actions have no water target.", "Coffee dose: %@", "Delete %@ and its favorite? This cannot be undone.",
+                    "Actions have no water target.", "Coffee dose: %@ g", "Delete %@ and its favorite? This cannot be undone.",
                     "Time %@"] {
             let entry = try XCTUnwrap(entries[key] as? [String: Any], "Missing string catalog entry for \(key)")
             let english = try XCTUnwrap((entry["localizations"] as? [String: Any])?["en"] as? [String: Any])

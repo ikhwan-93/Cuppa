@@ -1,12 +1,14 @@
 import Foundation
 
-/// Conservative filtering for the coffee dose text field. It only ever
-/// removes characters that can never form a legal dose, so complete legal
-/// text — including pasted `18.5`, `18,5` or a trailing separator typed
-/// mid-entry — passes through unchanged.
+/// Conservative filtering for the coffee dose field. It removes only
+/// characters that can never appear in a legal dose — further separators and
+/// further fraction digits — so complete legal text (`18`, `18.5`, `18,5`,
+/// `123`) and text still being typed (`""`, `1`, `18.`) always survive intact.
+/// Range checks (5–30 g espresso, 5–100 g pour-over) stay in validation, never
+/// in the filter.
 enum DoseField {
     static let legalPattern = "^[0-9]+(?:[.,][0-9])?$"
-    /// Legal input once surrounding whitespace is ignored.
+    /// Legal once surrounding whitespace is ignored.
     static func isValid(_ text: String) -> Bool {
         isLegal(text.trimmingCharacters(in: .whitespacesAndNewlines))
     }
@@ -18,27 +20,26 @@ enum DoseField {
         guard isLegal(trimmed) else { return nil }
         return Double(trimmed.replacingOccurrences(of: ",", with: "."))
     }
-    /// At most one whole digit, at most one `.`/`,` separator and at most one
-    /// fraction digit. Legal text comes back unchanged, and text that is still
-    /// being typed (`""`, `"1"`, `"18."`) is preserved so the caret never
-    /// fights the writer.
+    /// At most one `.`/`,` separator and at most one fraction digit; every
+    /// digit before the separator is kept, because whole numbers of any length
+    /// are legal input.
     static func clamp(_ text: String) -> String {
         if isValid(text) { return text }
-        var whole: Character?
-        var separator: Character?
-        var fraction: Character?
+        var result = ""
+        var separatorSeen = false
+        var fractionSeen = false
         for character in text {
             if character.isASCII, character.isNumber {
-                if separator == nil {
-                    if whole == nil { whole = character }
-                } else if fraction == nil {
-                    fraction = character
+                if separatorSeen {
+                    guard !fractionSeen else { continue }
+                    fractionSeen = true
                 }
-            } else if character == "." || character == "," {
-                if whole != nil, separator == nil { separator = character }
+                result.append(character)
+            } else if ((character == "." || character == ",") && result.isEmpty == false && !separatorSeen) {
+                separatorSeen = true
+                result.append(character)
             }
         }
-        guard let whole else { return "" }
-        return String(whole) + (separator.map { String($0) } ?? "") + (fraction.map { String($0) } ?? "")
+        return result
     }
 }

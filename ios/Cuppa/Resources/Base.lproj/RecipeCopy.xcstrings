@@ -73,14 +73,14 @@
         }
       }
     },
-    "Coffee dose: %@" : {
+    "Coffee dose: %@ g" : {
       "comment" : "Calculator dose stepper; argument is grams",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Coffee dose: %@"
+            "value" : "Coffee dose: %@ g"
           }
         }
       }

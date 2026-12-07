@@ -10,8 +10,13 @@ enum RecipeCopy {
         NSLocalizedString(key, comment: comment)
     }
     /// Looks the key up in this app's `main` bundle with `tableName: nil`.
+    /// `XCTest` asserts that the table is found, so a missing catalog fails CI
+    /// instead of silently falling back to the key.
     static func localized(_ key: String, _ comment: String) -> String {
         Bundle.main.localizedString(forKey: key, value: nil, table: nil)
+    }
+    static func formatted(_ key: String, _ comment: String, _ arguments: CVarArg...) -> String {
+        String(format: localized(key, comment), arguments: arguments)
     }
     static var quantityHeading: String { text("At a glance", "Calculator heading on recipe detail") }
     static var scheduleHeading: String { text("Schedule", "Pour stage schedule heading on recipe detail") }
@@ -45,19 +50,20 @@ enum RecipeCopy {
     static var deleteRecipeTitle: String { text("Delete recipe?", "Delete confirmation title") }
     static var deleteRecipe: String { text("Delete", "Delete confirmation action") }
     static var deleteFailed: String { text("Couldn't delete recipe.", "Delete failure notice") }
-    static func deleteRecipeMessage(_ title: String) -> String {
-        String(format: localized("Delete %@ and its favorite? This cannot be undone.",
-                                 "Delete confirmation; argument is the recipe title"), arguments: [title])
-    }
     static var ingredientsHeading: String { text("Ingredients", "Method quantities heading in the editor") }
     static var actionHeading: String { text("Action", "Action stage heading in the editor") }
     static var timeHeading: String { text("Time", "Stage time label in the editor") }
     static var targetHeading: String { text("Target", "Stage water target label in the editor") }
+    static var recipeTitle: String { text("Recipe", "Navigation title for recipe detail") }
+
+    static func deleteRecipeMessage(_ title: String) -> String {
+        formatted("Delete %@ and its favorite? This cannot be undone.",
+                  "Delete confirmation; argument is the recipe title", title)
+    }
     static func brewTime(_ value: String) -> String {
-        String(format: localized("Time %@", "Brew elapsed time; argument is m:ss"), arguments: [value])
+        formatted("Time %@", "Brew elapsed time; argument is m:ss", value)
     }
     static func dose(_ value: String) -> String {
-        String(format: localized("Coffee dose: %@", "Calculator dose stepper; argument is grams"), arguments: [value])
+        formatted("Coffee dose: %@ g", "Calculator dose stepper; argument is grams", value)
     }
-    static var recipeTitle: String { text("Recipe", "Navigation title for recipe detail") }
 }
