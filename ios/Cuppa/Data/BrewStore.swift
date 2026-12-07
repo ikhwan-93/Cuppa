@@ -59,7 +59,8 @@ struct BrewSnapshot: Codable, Sendable {
         if cues, snapshot?.state == "running", finished || boundary > lastBoundary { feedback.play(finished: finished) }
         lastBoundary = boundary
         if snapshot?.state == "running", elapsed >= duration {
-            snapshot?.elapsed = duration
+            let total = duration
+            snapshot?.elapsed = total
             snapshot?.state = "finished"
             anchor = nil
             persist()
@@ -70,7 +71,8 @@ struct BrewSnapshot: Codable, Sendable {
         reconcile()
         guard let state = snapshot?.state, state != "finished" else { return }
         if state == "running" {
-            snapshot?.elapsed = elapsed
+            let currentElapsed = elapsed
+            snapshot?.elapsed = currentElapsed
             snapshot?.state = "paused"
             anchor = nil
         } else {
@@ -80,7 +82,8 @@ struct BrewSnapshot: Codable, Sendable {
         persist()
     }
     func finish() {
-        snapshot?.elapsed = elapsed
+        let currentElapsed = elapsed
+        snapshot?.elapsed = currentElapsed
         snapshot?.state = "finished"
         anchor = nil
         persist()

@@ -38,6 +38,9 @@ enum CuppaMigrationPlan: SchemaMigrationPlan {
             if let storeURL {
                 configuration = ModelConfiguration("CuppaLibrary", schema: schema, url: storeURL, cloudKitDatabase: .none)
             } else {
+                if !inMemory {
+                    _ = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
+                }
                 configuration = ModelConfiguration("CuppaLibrary", schema: schema,
                     isStoredInMemoryOnly: inMemory, cloudKitDatabase: .none)
             }
