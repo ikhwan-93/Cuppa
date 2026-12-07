@@ -46,6 +46,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     }
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions { [] }
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
-        await MainActor.run { NotificationCenter.default.post(name: .init("CuppaOpenBrew"), object: nil) }
+        let identifier = response.notification.request.identifier
+        await MainActor.run { NotificationCenter.default.post(name: .init("CuppaOpenBrew"), object: identifier) }
     }
 }

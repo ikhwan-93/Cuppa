@@ -62,14 +62,16 @@ enum Validation {
         }
         var ids = Set<String>()
         for (index, recipe) in recipes.enumerated() {
-            guard let id = recipe["id"] as? String, ids.insert(id).inserted,
+            guard let id = recipe["id"] as? String else { throw ValidationError(code: "invalid_field", path: "/recipes/\(index)/id") }
+            guard ids.insert(id).inserted else { throw ValidationError(code: "duplicate_id", path: "/recipes/\(index)/id") }
+            guard
                   let title = recipe["title"] as? String, !title.isEmpty,
                   recipe["summary"] as? String != nil, recipe["category"] as? String != nil,
                   recipe["temperature"] as? String != nil, recipe["doseGrams"] as? NSNumber != nil,
                   recipe["method"] as? [String: Any] != nil,
                   recipe["preparation"] as? [String] != nil, recipe["assembly"] as? [String] != nil,
                   recipe["provenance"] as? [String: Any] != nil else {
-                throw ValidationError(code: ids.contains(recipe["id"] as? String ?? "") ? "duplicate_id" : "invalid_field", path: "/recipes/\(index)")
+                throw ValidationError(code: "invalid_field", path: "/recipes/\(index)")
             }
         }
     }

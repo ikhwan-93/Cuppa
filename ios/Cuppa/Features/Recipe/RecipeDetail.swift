@@ -3,6 +3,7 @@ import SwiftUI
 struct RecipeDetail: View {
     @State private var duplicating = false
     @Environment(BrewStore.self) private var brew
+    @State private var replacingBrew = false
     let recipe: Recipe
     @State private var dose: Int
     init(recipe: Recipe) {
@@ -92,7 +93,13 @@ struct RecipeDetail: View {
             .toolbar { Button("Duplicate") { duplicating = true } }
             .sheet(isPresented: $duplicating) { RecipeEditor(recipe: recipe, duplicate: true) }
             .safeAreaInset(edge: .bottom) {
-                Button(brew.active ? "Return to brew" : "Start guided brew") { brew.prepare(recipe, dose: dose) }.padding()
+                Button("Start guided brew") {
+                    if brew.active { replacingBrew = true } else { brew.prepare(recipe, dose: dose) }
+                }.padding()
+            }
+            .confirmationDialog("A brew is already active", isPresented: $replacingBrew) {
+                Button("Return to brew") { brew.presented = true }
+                Button("Discard and start new", role: .destructive) { brew.reset(); brew.prepare(recipe, dose: dose) }
             }
     }
 }

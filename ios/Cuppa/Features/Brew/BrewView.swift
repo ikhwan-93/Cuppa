@@ -26,9 +26,19 @@ struct BrewView: View {
                                 Text(stage.instruction)
                                 if let target = stage.cumulativeWaterGrams {
                                     let tenths = Scaling.quantity(baseTenths: Int64((target * 10).rounded()), doseTenths: Int64(snapshot.doseTenths), baseDoseTenths: Int64((snapshot.recipe.doseGrams * 10).rounded()))
+                                    let previous = stages.prefix(while: { $0.atSeconds < stage.atSeconds }).compactMap(\.cumulativeWaterGrams).last ?? 0
+                                    let previousTenths = Scaling.quantity(baseTenths: Int64((previous * 10).rounded()), doseTenths: Int64(snapshot.doseTenths), baseDoseTenths: Int64((snapshot.recipe.doseGrams * 10).rounded()))
                                     Text("Scale target: \(Double(tenths) / 10, specifier: "%.1f") g")
+                                    Text("This pour: \(Double(tenths - previousTenths) / 10, specifier: "%.1f") g")
                                 }
-                            } else { Text("Stop at target weight") }
+                                if let next = stages.first(where: { $0.atSeconds > brew.displayedSecond }) { Text("Next: " + next.label) }
+                            } else {
+                                Text("Stop at target weight")
+                                if let yield = snapshot.recipe.method.yieldGrams {
+                                    let tenths = Scaling.quantity(baseTenths: Int64((yield * 10).rounded()), doseTenths: Int64(snapshot.doseTenths), baseDoseTenths: Int64((snapshot.recipe.doseGrams * 10).rounded()))
+                                    Text("Yield target: \(Double(tenths) / 10, specifier: "%.1f") g")
+                                }
+                            }
                             Button(snapshot.state == "running" ? "Pause" : snapshot.state == "paused" ? "Resume" : "Start") { brew.startOrPause() }
                             if brew.active {
                                 Button(snapshot.recipe.category == .espresso ? "Stop shot" : "Finish brew") { brew.finish() }

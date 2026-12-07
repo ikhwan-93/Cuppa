@@ -93,6 +93,12 @@ enum CuppaMigrationPlan: SchemaMigrationPlan {
             recipe.summary = recipe.summary.trimmingCharacters(in: .whitespacesAndNewlines).precomposedStringWithCanonicalMapping
             recipe.preparation = recipe.preparation.map { $0.trimmingCharacters(in: .whitespacesAndNewlines).precomposedStringWithCanonicalMapping }
             recipe.assembly = recipe.assembly.map { $0.trimmingCharacters(in: .whitespacesAndNewlines).precomposedStringWithCanonicalMapping }
+            recipe.method.stages = recipe.method.stages?.map {
+                Stage(atSeconds: $0.atSeconds, kind: $0.kind,
+                      label: $0.label.trimmingCharacters(in: .whitespacesAndNewlines).precomposedStringWithCanonicalMapping,
+                      instruction: $0.instruction.trimmingCharacters(in: .whitespacesAndNewlines).precomposedStringWithCanonicalMapping,
+                      cumulativeWaterGrams: $0.cumulativeWaterGrams)
+            }
             let bytes = try JSONEncoder().encode(recipe)
             if let row { row.recipeJSON = bytes }
             else { context.insert(CuppaSchemaV1.CustomRecipeEntity(id: recipe.id, recipeJSON: bytes)) }

@@ -19,6 +19,7 @@ struct BrewSnapshot: Codable, Sendable {
     private var anchor: ContinuousClock.Instant?
     private let clock = ContinuousClock()
     private let notifications = BrewNotifications()
+    private var notificationTask: Task<Void, Never>?
     private let feedback = BrewFeedback()
     private var lastBoundary = 0
     private let file: URL?
@@ -30,6 +31,13 @@ struct BrewSnapshot: Codable, Sendable {
         if let file, let data = try? Data(contentsOf: file), var saved = try? JSONDecoder().decode(BrewSnapshot.self, from: data),
            saved.version == 1, ["running", "paused", "finished"].contains(saved.state),
            saved.elapsed.isFinite, saved.elapsed >= 0, saved.doseTenths >= 50, saved.doseTenths <= 1000 {
+            let maximumDose = saved.recipe.category == .espresso ? 300 : 1000
+            guard saved.doseTenths <= maximumDose else { return }
+            var validationCopy = saved.recipe
+            validationCopy.id = "custom-00000000-0000-4000-8000-000000000000"
+            guard (try? Validation.customFields(validationCopy)) != nil else { return }
+            let total = Double(saved.recipe.method.durationSeconds ?? saved.recipe.method.shotTargetSeconds ?? 0)
+            guard saved.elapsed <= total, UUID(uuidString: saved.sessionId) != nil else { return }
             if saved.state == "running" {
                 saved.elapsed += max(0, Date().timeIntervalSince(saved.savedAt))
                 anchor = clock.now
@@ -85,6 +93,7 @@ struct BrewSnapshot: Codable, Sendable {
         persist()
     }
     func finish() {
+        feedback.stop()
         let currentElapsed = elapsed
         snapshot?.elapsed = currentElapsed
         snapshot?.state = "finished"
@@ -118,6 +127,10 @@ struct BrewSnapshot: Codable, Sendable {
         let elapsed = elapsed
         let enabled = UserDefaults.standard.bool(forKey: "cuppa.backgroundCues.v1")
         let sound = UserDefaults.standard.object(forKey: "cuppa.sound.v1") as? Bool ?? true
-        Task { await notifications.reconcile(snapshot: current, elapsed: elapsed, enabled: enabled, sound: sound) }
+        let previous = notificationTask
+        notificationTask = Task {
+            await previous?.value
+            await notifications.reconcile(snapshot: current, elapsed: elapsed, enabled: enabled, sound: sound)
+        }
     }
 }
