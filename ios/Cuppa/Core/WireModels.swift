@@ -1,43 +1,50 @@
 import Foundation
 
-enum Category: String, Decodable, Sendable, CaseIterable {
+enum Category: String, Codable, Sendable, CaseIterable {
     case espresso, pourOver = "pour-over"
     var label: String { self == .espresso ? "Espresso & Milk" : "Pour-Over" }
 }
 
-enum Temperature: String, Decodable, Sendable, CaseIterable { case hot, iced }
+enum Temperature: String, Codable, Sendable, CaseIterable { case hot, iced }
 
-struct Recipe: Decodable, Sendable, Identifiable {
+struct Recipe: Codable, Sendable, Identifiable {
     let id, title, summary: String
     let category: Category
     let temperature: Temperature
-    let doseGrams: Int
+    let doseGrams: Double
     let method: Method
     let preparation, assembly: [String]
-    let provenance: Provenance
+    let provenance: Provenance?
+    var createdAt: String? = nil
+    var updatedAt: String? = nil
+    var isCustom: Bool { id.hasPrefix("custom-") }
 }
 
-struct Method: Decodable, Sendable {
+struct Method: Codable, Sendable {
     let waterTempCelsius: Int
     let brewer, grind: String?
-    let hotWaterGrams, iceGrams, durationSeconds: Int?
+    let hotWaterGrams, iceGrams: Double?
+    let durationSeconds: Int?
     let stages: [Stage]?
-    let yieldGrams, shotTargetSeconds, milkMl, milkTempCelsius: Int?
-    let dilutionWaterMl, condensedMilkGrams, tonicMl: Int?
+    let yieldGrams: Double?
+    let shotTargetSeconds: Int?
+    let milkMl: Double?
+    let milkTempCelsius: Int?
+    let dilutionWaterMl, condensedMilkGrams, tonicMl: Double?
 }
 
-struct Stage: Decodable, Sendable {
+struct Stage: Codable, Sendable {
     let atSeconds: Int
     let kind, label, instruction: String
-    let cumulativeWaterGrams: Int?
+    let cumulativeWaterGrams: Double?
 }
 
-struct Provenance: Decodable, Sendable {
+struct Provenance: Codable, Sendable {
     let kind, note: String
     let sources: [Source]
 }
 
-struct Source: Decodable, Sendable {
+struct Source: Codable, Sendable {
     let title, publisher, url: String
     var checkedURL: URL? {
         guard let link = URL(string: url), link.scheme == "https", link.host != nil,
@@ -54,12 +61,15 @@ struct Catalog: Decodable, Sendable {
         guard let file = Bundle.main.url(forResource: "recipes", withExtension: "json") else {
             throw CocoaError(.fileNoSuchFile)
         }
-        let catalog = try JSONDecoder().decode(Self.self, from: Data(contentsOf: file))
+        let data = try Data(contentsOf: file)
+        let object = try StrictJSON.parse(data)
+        try Validation.catalog(object)
+        let catalog = try JSONDecoder().decode(Self.self, from: JSONSerialization.data(withJSONObject: object))
         guard catalog.schemaVersion == 1, !catalog.recipes.isEmpty,
               Set(catalog.recipes.map(\.id)).count == catalog.recipes.count,
               catalog.recipes.allSatisfy({ recipe in
                   recipe.doseGrams > 0 && !recipe.id.isEmpty &&
-                  recipe.provenance.sources.allSatisfy { $0.checkedURL != nil } &&
+                  recipe.provenance?.sources.allSatisfy { $0.checkedURL != nil } == true &&
                   (recipe.category == .espresso ? recipe.method.yieldGrams != nil && recipe.method.shotTargetSeconds != nil : recipe.method.hotWaterGrams != nil && recipe.method.stages?.isEmpty == false && recipe.method.durationSeconds != nil)
               }) else { throw CocoaError(.fileReadCorruptFile) }
         return catalog.recipes

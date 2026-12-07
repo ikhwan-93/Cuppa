@@ -5,19 +5,19 @@ struct RecipeDetail: View {
     @State private var dose: Int
     init(recipe: Recipe) {
         self.recipe = recipe
-        _dose = State(initialValue: recipe.doseGrams * 10)
+        _dose = State(initialValue: Int((recipe.doseGrams * 10).rounded()))
     }
     private var method: Method { recipe.method }
-    private func scaled(_ grams: Int) -> Int {
-        (2 * grams * dose + recipe.doseGrams) / (2 * recipe.doseGrams)
+    private func scaled(_ grams: Double) -> Int {
+        Int(Scaling.quantity(baseTenths: Int64((grams * 10).rounded()), doseTenths: Int64(dose), baseDoseTenths: Int64((recipe.doseGrams * 10).rounded())))
     }
     private func decimal(_ tenths: Int) -> String {
         tenths % 10 == 0 ? String(tenths / 10) : "\(tenths / 10).\(tenths % 10)"
     }
-    @ViewBuilder private func figure(_ title: String, _ value: Int?, _ unit: String, scales: Bool = true) -> some View {
+    @ViewBuilder private func figure(_ title: String, _ value: Double?, _ unit: String, scales: Bool = true) -> some View {
         if let value {
             LabeledContent(title) {
-                Text(scales ? decimal(scaled(value)) : String(value)).font(.custom("IBMPlexMono-Medium", size: 16, relativeTo: .body)).monospacedDigit()
+                Text(scales ? decimal(scaled(value)) : String(Int(value))).font(.custom("IBMPlexMono-Medium", size: 16, relativeTo: .body)).monospacedDigit()
                 Text(unit)
             }
         }
@@ -26,7 +26,7 @@ struct RecipeDetail: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("At a glance").font(.title2)
             Stepper("Coffee dose: \(decimal(dose)) g", value: $dose, in: 50...(recipe.category == .espresso ? 300 : 1000), step: 5)
-            Button("Reset dose") { dose = recipe.doseGrams * 10 }
+            Button("Reset dose") { dose = Int((recipe.doseGrams * 10).rounded()) }
             figure("Hot water", method.hotWaterGrams, "g")
             figure("Shot yield", method.yieldGrams, "g")
             figure("Ice", method.iceGrams, "g")
@@ -34,10 +34,10 @@ struct RecipeDetail: View {
             figure("Condensed milk", method.condensedMilkGrams, "g")
             figure("Dilution water", method.dilutionWaterMl, "mL")
             figure("Tonic", method.tonicMl, "mL")
-            figure("Water temperature", method.waterTempCelsius, "°C", scales: false)
-            figure("Milk temperature", method.milkTempCelsius, "°C", scales: false)
-            figure("Shot target", method.shotTargetSeconds, "s", scales: false)
-            figure("Duration", method.durationSeconds, "s", scales: false)
+            figure("Water temperature", Double(method.waterTempCelsius), "°C", scales: false)
+            figure("Milk temperature", method.milkTempCelsius.map(Double.init), "°C", scales: false)
+            figure("Shot target", method.shotTargetSeconds.map(Double.init), "s", scales: false)
+            figure("Duration", method.durationSeconds.map(Double.init), "s", scales: false)
             if let grind = method.grind { LabeledContent("Grind", value: grind) }
             if let brewer = method.brewer { LabeledContent("Brewer", value: brewer.uppercased()) }
         }
@@ -60,12 +60,14 @@ struct RecipeDetail: View {
             }
             Text("Assembly").font(.title2)
             ForEach(recipe.assembly, id: \.self) { Text($0) }
-            DisclosureGroup("Sources and attribution") {
-                Text(recipe.provenance.kind.replacingOccurrences(of: "-", with: " ").capitalized)
-                Text(recipe.provenance.note)
-                ForEach(recipe.provenance.sources, id: \.url) { source in
+            if let provenance = recipe.provenance {
+              DisclosureGroup("Sources and attribution") {
+                Text(provenance.kind.replacingOccurrences(of: "-", with: " ").capitalized)
+                Text(provenance.note)
+                ForEach(provenance.sources, id: \.url) { source in
                     if let url = source.checkedURL { Link(source.title + " · " + source.publisher, destination: url) }
                 }
+              }
             }
         }
     }
