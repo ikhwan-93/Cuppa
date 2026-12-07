@@ -5,20 +5,45 @@ struct LibraryView: View {
     @State private var editing: Recipe?
     @State private var deleting: Recipe?
     @State private var creating = false
+    @State private var stockExpanded = true
+    @State private var stock: [Recipe] = []
+    private var savedStock: [Recipe] { stock.filter { library.favorites.contains($0.id) } }
     var body: some View {
         List {
-            if library.recipes.isEmpty { Text("No custom recipes yet") }
-            ForEach(library.recipes) { recipe in
-                NavigationLink { RecipeDetail(recipe: recipe) } label: { Text(recipe.title) }
-                    .contextMenu {
-                        Button("Edit") { editing = recipe }
-                        Button("Delete", role: .destructive) { deleting = recipe }
-                    }
-                    .swipeActions {
-                        Button("Delete", role: .destructive) { deleting = recipe }
-                        Button("Edit") { editing = recipe }
-                    }
+            Section("My recipes") {
+                if library.recipes.isEmpty { Text("No custom recipes yet") }
+                ForEach(library.recipes) { recipe in
+                    NavigationLink { RecipeDetail(recipe: recipe) } label: { Text(recipe.title) }
+                        .contextMenu {
+                            Button("Edit") { editing = recipe }
+                            Button("Delete", role: .destructive) { deleting = recipe }
+                        }
+                        .swipeActions {
+                            Button("Delete", role: .destructive) { deleting = recipe }
+                            Button("Edit") { editing = recipe }
+                        }
+                }
             }
+            if !savedStock.isEmpty {
+                Section("Saved from stock") {
+                    ForEach(savedStock) { recipe in
+                        NavigationLink { RecipeDetail(recipe: recipe) } label: { Text(recipe.title) }
+                    }
+                }
+            }
+            if !stock.isEmpty {
+                Section(isExpanded: $stockExpanded) {
+                    ForEach(stock) { recipe in
+                        NavigationLink { RecipeDetail(recipe: recipe) } label: { Text(recipe.title) }
+                    }
+                } header: {
+                    Text("Stock recipes")
+                }
+            }
+        }
+        .task {
+            guard stock.isEmpty else { return }
+            stock = (try? await Task.detached { try Catalog.bundled() }.value)?.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending } ?? []
         }
         .navigationTitle("My recipes")
         .toolbar { Button("Add recipe") { creating = true }.disabled(!library.available) }
@@ -55,7 +80,7 @@ struct RecipeEditor: View {
     @State private var methodDraft: MethodDraft
     private let expectedUpdatedAt: String?
 
-    init(recipe: Recipe, duplicate: Bool) {
+    init(recipe: Recipe, duplicate: Bool = false) {
         var copy = recipe
         if duplicate {
             copy.id = "custom-" + UUID().uuidString.lowercased()
