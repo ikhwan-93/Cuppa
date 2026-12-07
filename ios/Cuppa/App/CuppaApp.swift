@@ -20,8 +20,7 @@ struct RootView: View {
                 }.navigationTitle("Explore")
             }.tabItem { Label("Explore", systemImage: "book") }
             NavigationStack {
-                ContentUnavailableView("No custom recipes yet", systemImage: "books.vertical")
-                    .navigationTitle("My recipes")
+                LibraryView()
             }.tabItem { Label("My recipes", systemImage: "books.vertical") }
             NavigationStack {
                 Form { Picker("Appearance", selection: $theme) {

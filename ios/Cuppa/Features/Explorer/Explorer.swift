@@ -10,7 +10,7 @@ struct Explorer: View {
     @Environment(\.dynamicTypeSize) private var textSize
 
     private var results: [Recipe] {
-        recipes.filter { (category == nil || category == $0.category) &&
+        (recipes + library.recipes).filter { (category == nil || category == $0.category) &&
             (temperature == nil || temperature == $0.temperature) && (!favoritesOnly || favorites.contains($0.id)) }
     }
     private var unfiltered: Bool { category == nil && temperature == nil && !favoritesOnly }

@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct RecipeDetail: View {
+    @State private var duplicating = false
     let recipe: Recipe
     @State private var dose: Int
     init(recipe: Recipe) {
@@ -87,5 +88,7 @@ struct RecipeDetail: View {
                 }.padding(24).frame(maxWidth: 1280, alignment: .leading)
             }
         }.navigationTitle("Recipe").navigationBarTitleDisplayMode(.inline)
+            .toolbar { Button("Duplicate") { duplicating = true } }
+            .sheet(isPresented: $duplicating) { RecipeEditor(recipe: recipe, duplicate: true) }
     }
 }

@@ -8,13 +8,13 @@ enum Category: String, Codable, Sendable, CaseIterable {
 enum Temperature: String, Codable, Sendable, CaseIterable { case hot, iced }
 
 struct Recipe: Codable, Sendable, Identifiable {
-    let id, title, summary: String
-    let category: Category
-    let temperature: Temperature
-    let doseGrams: Double
-    let method: Method
-    let preparation, assembly: [String]
-    let provenance: Provenance?
+    var id, title, summary: String
+    var category: Category
+    var temperature: Temperature
+    var doseGrams: Double
+    var method: Method
+    var preparation, assembly: [String]
+    var provenance: Provenance?
     var createdAt: String? = nil
     var updatedAt: String? = nil
     var isCustom: Bool { id.hasPrefix("custom-") }
