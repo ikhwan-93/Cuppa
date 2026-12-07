@@ -1,4 +1,4 @@
-# MEMORY — read this before anything else
+﻿# MEMORY â€” read this before anything else
 
 You are an OpenCode agent continuing the **Cuppa** project (a coffee brewing app) on the
 user's Windows PC. This file is the handoff. Read it fully, then act on
@@ -17,22 +17,22 @@ notification when something finishes or when a decision is genuinely needed
 
 - **Cuppa** brews coffee. Web app (Next.js, `web/`), Android app (`android/`), iOS app
   (`ios/` on the `ios` branch, in a git worktree).
-- The **shared catalog** is `shared/recipes.json` — 18 recipes, single source of truth.
+- The **shared catalog** is `shared/recipes.json` â€” 18 recipes, single source of truth.
   It is on the Android unit-test classpath and instrumented classpath.
 - Specs: `docs/00-ARCHITECTURE.md`, `docs/01-DESIGN-SYSTEM.md`, `docs/02-DATA-SCHEMA.md`,
   `docs/03-WEB-SPEC.md`, `docs/04-ANDROID-SPEC.md`,
   `docs/05-IOS-SPEC-AND-CLOUD-BUILD.md`, `docs/06-UNSLOP-QA-CHECKLIST.md`.
 - **Never** change a recipe's weights, times or source labels. If a recipe looks wrong,
-  flag it with evidence (two findings are still open — see Open user decisions).
+  flag it with evidence (two findings are still open â€” see Open user decisions).
 - Android hard rules: pinned exact dependency versions (no `latest`), no DI framework,
   TDD (failing test first), no new Gradle dependencies without the user's say-so, no
   runtime network except the approved sync feature.
 - **Never** stage or commit these: `.env.local` (holds the Supabase publishable key),
   `docs/superpowers/reports/2026-12-07-recipe-fidelity.md` (user's report, untracked by
   design), `android/.kotlin/`, `.github/workflows/ios-build.yml` (belongs on the `ios`
-  branch — a stray untracked copy exists in the main checkout; leave it alone).
+  branch â€” a stray untracked copy exists in the main checkout; leave it alone).
 - Do not delete the user's files. In particular `docs/superpowers/plans/2026-12-07-android-storage.md`
-  is modified and uncommitted — leave it.
+  is modified and uncommitted â€” leave it.
 - Git author is repo-local `ikhwan-93` / `ikhwan-93@users.noreply.github.com`, derived
   from the URL, never confirmed by the user. Open decision.
 
@@ -40,7 +40,7 @@ notification when something finishes or when a decision is genuinely needed
 
 Supabase project: `https://lxjpmaymlugefhiakbwj.supabase.co`. The publishable key is in
 repo-root `.env.local` under `CUPPA_SUPABASE_ANON_KEY` (git-ignored; verified it is the
-`sb_publishable_…` format, not `service_role`). Never print it, never copy it into
+`sb_publishable_â€¦` format, not `service_role`). Never print it, never copy it into
 fixtures, never commit it.
 
 User's decisions (all final):
@@ -52,7 +52,7 @@ User's decisions (all final):
 | Same recipe edited on two devices | Later `updatedAt` wins; exact tie keeps the device copy |
 | First sign-in on a new device | **Quiet merge. NO arrival summary screen, NO Accept/Cancel step.** The user explicitly rejected "4 recipes and 6 favourites arrived" |
 | Email confirmation | Required, and leave it that way (user said "leave it") |
-| Web too? | Yes — this deliberately reverses doc 03's "no runtime network, no env vars" contract for the web app, and doc 00's "no accounts or sync". Docs 00/03/06 must be updated to say so. |
+| Web too? | Yes â€” this deliberately reverses doc 03's "no runtime network, no env vars" contract for the web app, and doc 00's "no accounts or sync". Docs 00/03/06 must be updated to say so. |
 
 Design: `docs/superpowers/specs/2026-12-07-accounts-and-sync.md`.
 Plan: `docs/superpowers/plans/2026-12-07-accounts-and-sync.md`.
@@ -60,38 +60,64 @@ Both are committed (`e7fe37a`).
 
 Server state: the user created `public.cuppa_library` and ran the file's grant section.
 Signed-out reads are correctly refused (401). The optional `cuppa_ping` helper is **not
-present** (404), which is harmless — nothing depends on it. `schema.sql` is committed.
+present** (404), which is harmless â€” nothing depends on it. `schema.sql` is committed.
 
-### Android sync — state at `3bbe679`
+### Android sync â€” state at `fa68249`
 
-**Committed and green locally:** `:app:lintDebug :app:testDebugUnitTest :app:assembleDebug`
-(233 unit tests, 0 failures, lint 0 errors / 17 warnings) and
-`:app:connectedDebugAndroidTest` 104/104 on API 24. API 36 was re-running at handoff;
-check the log at `%TEMP%/opencode/sync-api36.log` and rerun if absent.
+**Committed and green on both emulators.** `:app:lintDebug :app:testDebugUnitTest
+:app:assembleDebug` â†’ **233 unit tests, 0 failures**, lint **0 errors / 17 warnings**.
+`:app:connectedDebugAndroidTest` â†’ **104/104 on API 24** and **104/104 on API 36.1**.
 
-What exists now, all unverified against the real server:
+Commits: `3bbe679` (feature) and `fa68249` (memory + schema default), both pushed to
+`android-phase-2`. Hosted CI for `fa68249` was running at handoff
+([run 47828185269](https://github.com/ikhwan-93/Cuppa/actions/runs/47828185269)); the last
+known green hosted run is `686089d`, which predates sync. If the new run is red, read the
+job's failing step before touching code.
 
-- `core/sync/Merge.kt` + `MergeTest` — silent merge; later `updatedAt` wins, a tie keeps
+What exists, all still unverified against the real server:
+
+- `core/sync/Merge.kt` + `MergeTest` â€” silent merge; later `updatedAt` wins, a tie keeps
   the device copy, additions only, favourite union limited to resolvable ids, and an
   account-side deletion honoured only for an id in `lastSyncedIds`.
-- `data/sync/SupabaseAuth.kt` + `SupabaseAuthTest` — sign-up, sign-in, refresh, sign-out
-  with a distinct outcome per refusal.
-- `data/sync/LibrarySync.kt` + `LibrarySyncTest` — pull, merge, write, push with a
+- `data/sync/SupabaseAuth.kt` + `SupabaseAuthTest` â€” sign-up, sign-in, refresh, sign-out
+  with a distinct outcome per refusal. Supabase answers a confirmation-only sign-up with a
+  bare user, which is reported as `UnconfirmedEmail`.
+- `data/sync/LibrarySync.kt` + `LibrarySyncTest` â€” pull, merge, write, push with a
   revision guard and one re-pull retry; 401 refreshes once then signs out; failures never
-  touch the device library.
-- `data/sync/AccountStore.kt` — tokens, synced ids and remote revision in their own
-  DataStore `cuppa_account`, shared per process through `CuppaApplication.account`.
-- `data/repository/SyncingLibraryRepository.kt` — local write first, fire-and-forget push.
-- `AppContainer` — builds transport, auth, sync; syncs on construction.
-- Settings gains **Account**: email + password, sign in, create account, sync now, sign out,
-  and the single non-blocking sync line. Copy is in `strings.xml` (`account_*`, `sync_*`).
+  touch the device library; an unconfigured build returns `UNAVAILABLE` without a request.
+- `data/sync/AccountStore.kt` â€” tokens, synced ids and remote revision in their own
+  DataStore `cuppa_account`, shared per process through `CuppaApplication.account`
+  (necessary: DataStore refuses two live instances on one file, and tests build several
+  containers).
+- `data/repository/SyncingLibraryRepository.kt` â€” local write first, fire-and-forget push
+  in the application scope.
+- `AppContainer` â€” builds transport, auth and sync, exposes `account`, `auth`, `sync`, and
+  a `library` wrapped by the syncing decorator; syncs once on construction.
+- Settings gains **Account**: email + password, sign in, create account, sync now, sign
+  out, and one non-blocking sync line. Copy is in `strings.xml` (`account_*`, `sync_*`).
 - `build.gradle.kts` reads repo-root `.env.local` into `BuildConfig.SUPABASE_URL` /
   `SUPABASE_ANON_KEY`; a build without the file compiles and Settings says accounts are
   not configured.
 
-**Not done for Android sync:** no instrumented test of the Account UI; no end-to-end run
-against the live Supabase project (needs a confirmed account); the arrival-summary screen
-is intentionally absent.
+**Not done for Android sync:**
+
+1. No instrumented test of the Account UI. Only unit tests cover auth, merge and sync.
+2. No end-to-end run against the live project. Requires a confirmed account.
+3. The user must **re-run `supabase/schema.sql`**: `user_id` now carries
+   `default auth.uid()`. Without it a client insert has no primary key and every push
+   fails. This was pasted once before the default existed, so assume it is stale.
+4. The arrival-summary screen is intentionally absent (user rejected it).
+
+### Lessons from this stretch (do not repeat)
+
+- **Two agents writing the same Android files destroyed each other's work** for an hour:
+  one re-added deletion logic another had removed, and tests oscillated between red and
+  green. Keep exactly one writer per tree, and check `Get-Item *.LastWriteTime` when a file
+  changes under you.
+- The Android sync agent reported "finished" while `LibrarySync` did not exist. Verify
+  claims with a build, never with a message.
+- `Modifier.height` is coerced to the parent, `requiredHeight` is not. Test viewports need
+  the latter; hosted phones are narrower than 400 dp, so use 320 dp for interactions.
 
 ## 3. Verification cheat sheet
 
@@ -115,7 +141,7 @@ $env:Path = "$env:ANDROID_HOME\platform-tools;$env:Path"
 - Instrumented results only appear in the HTML report
   `app/build/reports/androidTests/connected/debug/<fqcn>.html`; strip tags to read them.
 - PowerShell quirks: `git`/`npm` stderr appears as `NativeCommandError`; filter with
-  `Select-String`. Single-quoted strings containing `{0}` or `'` break the parser —
+  `Select-String`. Single-quoted strings containing `{0}` or `'` break the parser â€”
   prefer `node -e` for JSON. `Invoke-RestMethod` is fine; `Invoke-WebRequest` prompts
   in NonInteractive mode.
 
@@ -125,7 +151,7 @@ build + API 24 + API 36; iOS workflow `.github/workflows/ios-build.yml` (on `ios
 branch) runs simulator tests then an unsigned device IPA. iOS CI is **red** on
 `84d4b2d` and later commits: the simulator test step fails and the "assert tests ran"
 and unsigned-IPA steps are skipped. The iOS agent believed the test-count assertion
-(`EXPECTED_TESTS: '22'`) was in place — verify before trusting.
+(`EXPECTED_TESTS: '22'`) was in place â€” verify before trusting.
 
 ## 4. What has been done (verified evidence)
 
@@ -133,18 +159,18 @@ and unsigned-IPA steps are skipped. The iOS agent believed the test-count assert
 - Phase 1 release gates complete. Final gate: lint exit 0, typecheck exit 0,
   `npm test` 16 files / 336 tests, `npm run build` 27 static pages,
   Playwright 386 passed / 1 skipped.
-- `mobile-and-wake-lock` branch: 4 commits (`75a46c7` … `ada47a5`), committed but
+- `mobile-and-wake-lock` branch: 4 commits (`75a46c7` â€¦ `ada47a5`), committed but
   **never pushed**. Wake lock is active only while a brew is running or paused and the
   user is not an observer.
 - Not done: merging the PR, Vercel deployment, the user's own visual review, real
   Safari/Firefox, screen-reader pass, OS text size/forced colours, logo decision.
 
 ### Android (branch `android-phase-2`, pushed)
-- Plans A–D all complete (scaffold/core, validation/backup, storage, design/browse).
+- Plans Aâ€“D all complete (scaffold/core, validation/backup, storage, design/browse).
   Plan E (editor/settings/backup) and Plan F (guided brew) are implemented. Plan G
   (verification) exists as checklist + CI.
 - **Local full gate on `584666c`:** lint, unit tests, debug assembly, and
-  **104/104 instrumented tests on both API 24 and API 36** — all green.
+  **104/104 instrumented tests on both API 24 and API 36** â€” all green.
 - **Hosted CI green at `686089d`** (run 47746005082), which predates the later brew
   fixes. Hosted CI on `584666c` failed on two Explorer tests; those were fixed as
   `dc21dc7`/`686089d` (test viewport assumptions), and the green run is the evidence.
@@ -173,14 +199,14 @@ and unsigned-IPA steps are skipped. The iOS agent believed the test-count assert
   certificates and App Store Connect access.
 
 ### Accounts/sync design and schema
-- `e7fe37a` — design, plan, `supabase/schema.sql`, pushed to `android-phase-2`.
+- `e7fe37a` â€” design, plan, `supabase/schema.sql`, pushed to `android-phase-2`.
 - The user created the table and ran the first paste. Signed-out reads are refused.
   Re-run the grant lines if signed-in writes are still refused.
 
 ## 5. Open user decisions (do not decide these yourself)
 
 1. Two brew-affecting recipe findings, both still uncommitted in the catalog:
-   - **F1** milk temperature 60 °C vs the sources' 150–160 °F.
+   - **F1** milk temperature 60 Â°C vs the sources' 150â€“160 Â°F.
    - **F2** iced Americano 100 mL dilution vs the source's optional 30 mL and its stated
      preference for none.
    Audit report: `docs/superpowers/reports/2026-12-07-recipe-fidelity.md` (never commit).
@@ -205,3 +231,4 @@ and unsigned-IPA steps are skipped. The iOS agent believed the test-count assert
 5. Then real-device checks with the Redmi, and the deferred visual/accessibility passes.
 
 Work one lane at a time; the user found the three parallel sync jobs hard to follow.
+
