@@ -16,7 +16,11 @@ ios/CuppaTests/{CatalogTests,ScalingTests,TimerTests,LibraryTests}.swift
 ```
 
 - `Bundle.main.url(forResource:"recipes",withExtension:"json")`; validate once off-main, expose seed unavailable state (doc 00). `@MainActor @Observable` app/session UI state, injected `ModelContainer`/repositories and clocks, compose pure reducers from `Core`. Use structured concurrency; import parser and byte I/O off-main with `Sendable` DTOs. No `contains` checks on display labels for routing or category.
-- Explorer filters/featured/order, layout widths, calculator, detail content and edit validations match docs 01–03. Use `LazyVGrid` 1/2/3 fixed columns for available width, 7:5 detail layout on expanded, source section `DisclosureGroup` with checked links, data labels and numeric claims unchanged. Use `.accessibilityElement(children: .combine)` for descriptive groups, separate favorite control; `accessibilityAddTraits(.isHeader)`; dedicated announcements only for cue/state changes. Use `.monospacedDigit()` with the Plex face, separate typed spans for measurements, `@ScaledMetric`/`.custom(relativeTo:)` as doc 01. Use `@Environment(\.accessibilityReduceMotion)` and high-contrast environment; eye/ear/Touch feedback not prerequisites for a valid brew. Override `.preferredColorScheme` only for explicit user selection. Real files in `Fonts/` use filenames listed in Info.plist below, with Google OFL notices alongside. Source URLs via `openURL` on explicit tap only. Editor drafts use UUID view IDs, `@FocusState` keyed by field for errors, confirmation before explicit discard and `.interactiveDismissDisabled(isDirty)`; validate text, not numeric keyboard behavior. Duplicate uses new ID after save; no write while editing stock.
+- **My recipes tab reachability.** The library tab is the second `NavigationStack` (`LibraryView`) and lists three sections in order: `My recipes` (custom, editable/deletable), `Saved from stock` (favorited stock IDs, shown only when non-empty) and a collapsible `Stock recipes` section listing every bundled recipe. Every row is a `NavigationLink` to the same `RecipeDetail`, so a stock recipe's `Duplicate` action is reachable from this tab without going through Explore. Deleted or unknown favorite IDs are ignored, and the section order is asserted by `LibraryView.sections(custom:stock:favorites:)` in `CopyTests`.
+- Explorer filters/featured/order, layout widths, calculator, detail content and edit validations match docs 01–03. Use `LazyVGrid` 1/2/3 fixed columns for available width, 7:5 detail layout on expanded, source section `DisclosureGroup` with checked links, data labels and numeric claims unchanged. Use `.accessibilityElement(children: .combine)` for descriptive groups, separate favorite control; `accessibilityAddTraits(.isHeader)`; dedicated announcements only for cue/state changes. Use `.monospacedDigit()` with the Plex face, separate typed spans for measurements, `@ScaledMetric`/`.custom(relativeTo:)` as doc 01. Use `@Environment(\.accessibilityReduceMotion)` and high-contrast environment; eye/ear/Touch feedback not prerequisites for a valid brew. Override `.preferredColorScheme` only for explicit user selection. Real files in `Fonts/` use filenames listed in Info.plist below, with Google OFL notices alongside. Source URLs via `openURL` on explicit tap only. Duplicate uses new ID after save; no write while editing stock.
+- **Recipe chrome is localized, recipe data is not.** Viewer-facing copy on recipe detail, the library list and the editor (headings, quantity and time labels, dose stepper, `Duplicate`, `Start guided brew`, delete confirmation, empty/action notes) goes through `RecipeCopy` in `Core/RecipeCopy.swift`, which wraps explicit-key `String(localized:)` calls backed by `NSLocalizedString`-style entries in `Resources/RecipeCopy.xcstrings` (`sourceLanguage: en`, 40 keys, `manual` extraction). Stock titles, summaries, instructions and stage labels come from `shared/recipes.json` and are never passed through the catalog. Static copy must contain no `%` verb; only the dose, delete-confirmation and time helpers take an argument, and their catalog keys use `%@`. `CopyTests` asserts the keys, formats and bundle presence. Add an `xx.lproj`/extra catalog language only when a translation is actually supplied.
+- **Dynamic Type.** Headings, time, target and ingredient values use `.custom(_:relativeTo:)` or semantic fonts plus `fixedSize(horizontal: false, vertical: true)` and `multilineTextAlignment`, so a long title, quantity or `m:ss` stage heading wraps instead of truncating at accessibility sizes; calculator/directions are the same column on compact width and only split 7:5 at ≥960 pt. Section headings cap at `.accessibility3` so navigation stays reachable. The heavy title keeps its display face below the default size and the surrounding `Text` views carry the accessibility traits/announcements. Runtime rendering at largest sizes was not exercised on a physical device in this pass.
+- **Editor focus and errors are per field.** `RecipeEditor` uses one `@FocusState` keyed by `RecipeEditor.Field` (title, summary, dose, hot water, preparation/assembly index, method key, per-stage UUID) and a `[Field: String]` error map. Validation runs field-by-field, then maps `ValidationError.path` values to their field via `RecipeEditor.field(for:)`; saving focuses the first failing field and shows the message beside it. The dose and hot-water fields run through `DoseField.clamp`, a conservative filter that keeps any legal text (`18`, `18.5`, `18,5`, a mid-entry `18.`) untouched and otherwise allows at most one whole digit, one separator and one fraction digit. `Duplicate` uses a new ID after save; no write while editing stock.
 
 ## SwiftData, files and privacy
 
@@ -27,7 +31,7 @@ ios/CuppaTests/{CatalogTests,ScalingTests,TimerTests,LibraryTests}.swift
 ## Guided brew and suspension
 
 - Use `ContinuousClock` elapsed for live in-process sleep-aware timing (`Instant` not serialized). On relaunch use doc 00 wall fallback; no guessed comparison across launches. While view visible use cancellable task with injected clock; reducer determines elapsed; state changes save snapshot, ScenePhase inactive/background saves anchor (no per-tick disk). Use SwiftUI `UIApplicationDelegateAdaptor` to install `UNUserNotificationCenterDelegate` before opening; callbacks route through shared controller. No background modes, fake audio loops, background tasks for exact cues, or Live Activity requirement. System can suspend app immediately; use local notifications when opted in, not a background Swift timer.
-- On opt-in request notification `.alert` and `.sound` with visible system prompt; denied/revoked → foreground only with explanation including Settings link. Prepare future requests while app is active on Start/Resume (not only on suspension); one ID `cuppa.<sessionId>.<boundaryIndex>` per remaining boundary, interval `max(1, remainingMs / 1000)` from scheduled time, at most 20 future requests for one pour-over. Prefer `UNTimeIntervalNotificationTrigger`; no exact-delivery guarantee (Focus/summary/system scheduling). Await adds in serialized context and recheck generation to remove stale requests if a pause/reset occurs during scheduling. Cancel matching IDs on Pause/Reset/Finish and on session replacement; clear owned stale delivered items on active reconciliation or reset, never third-party notification identifiers. Use current stage label, no sensitive freeform instruction body; finish text appropriate to method. A notification tap reopens the session only if the ID still matches; a missing/ended session routes to the brew screen empty/finished state, no new session. Re-enable/disable while running reconciles and only schedules future events.
+- On opt-in request notification `.alert` and `.sound` with visible system prompt; denied/revoked → foreground only with explanation including Settings link. Prepare future requests while app is active on Start/Resume (not only on suspension); one ID `cuppa.<sessionId>.<boundaryIndex>` per remaining boundary, interval `max(1, remainingMs / 1000)` from scheduled time, at most 20 future requests for one pour-over. Prefer `UNTimeIntervalNotificationTrigger`; no exact-delivery guarantee (Focus/summary/system scheduling). Await adds in serialized context and recheck generation to remove stale requests if a pause/reset occurs during scheduling. Cancel matching IDs on Pause/Reset/Finish and on session replacement; clear owned stale delivered items on active reconciliation or reset, never third-party notification identifiers. Use current stage label, no sensitive freeform instruction body; finish text appropriate to method. A notification tap reopens the session **only** while this device still owns the same live session: `BrewStore.ownsNotification(_:snapshot:)` accepts the identifier prefix `cuppa.<sessionId>.` only when `snapshot.state` is `running` or `paused`. Reset, finish, a replaced session, a foreign identifier or a nil snapshot are rejected and nothing is presented — in particular a nil snapshot never opens an empty brew. A missing/ended session routes to nothing rather than starting or presenting a session; no new session is ever created from a tap. `TimerTests` covers reset, finish, stale-session and no-session taps. Re-enable/disable while running reconciles and only schedules future events.
 - If active in foreground, delegate returns `[]` so system notification is not presented and controller owns one eligible cue; no catch-up after suspension. Foreground tones from bundled short WAVs (matches doc 03), `AVAudioSession` `.ambient` (respects Silent Mode, no background audio entitlement), `UIImpactFeedbackGenerator(style: .soft)` for stage and `UINotificationFeedbackGenerator(.success)` on finish; no cues when disabled. Notification sound `.default` when sound enabled; background haptics are controlled by iOS, not the app. Explain “Notifications may be delayed or silenced. Watch your scale.” Paused time never advances; restore and background transitions do not play retrospective cues; cancel/suppress boundary work if snapshot is stale.
 
 ## XcodeGen: exact `ios/project.yml`
@@ -53,6 +57,7 @@ settings:
     TARGETED_DEVICE_FAMILY: '1,2'
     SUPPORTS_MACCATALYST: 'NO'
     SWIFT_EMIT_LOC_STRINGS: 'YES'
+    KNOWN_REGIONS: en
 targets:
   Cuppa:
     type: application
@@ -134,7 +139,7 @@ UIAppFonts:
   - IBMPlexMono-Medium.ttf
 ```
 
-## Cloud builds: shared script + two providers
+## Cloud builds: shared script, hosted test job and opt-in signing
 
 An **unsigned device IPA is only a package**. Stock iOS won't install it as-is. Free local sideloading tools may re-sign with a user's Apple ID/Personal Team and install on their own device (tool/device support, app limits, Developer Mode and usually short-lived signatures apply). This does not provide TestFlight or App Store distribution for free. Signed mode below exports an **App Store distribution** IPA: paid Apple Developer Program, registered Bundle ID, an Apple Distribution cert/private key and App Store Connect profile; not a direct device-install profile. Create an App Store Connect app record and upload the signed IPA separately (provider builds do not publish). Use unique ascending build numbers for each uploaded version across providers, not unrelated auto-run numbers. Check [Apple submission requirements](https://developer.apple.com/news/upcoming-requirements/) and [runner images](https://github.com/actions/runner-images) before release; update both provider pins together as needed. Below pins Xcode 26.5, system iOS device SDK, XcodeGen 2.44.1 with the release asset SHA checked. No simulator `*.app` masquerading as device IPA.
 
@@ -274,44 +279,80 @@ workflows:
 
 ### `.github/workflows/ios-build.yml`
 
-Create a protected GitHub Environment named `ios-distribution`, with required reviewers and restrict deployment branches. Add environment secrets `IOS_P12_BASE64`, `IOS_P12_PASSWORD`, `IOS_PROFILE_BASE64`, `IOS_TEAM_ID`; encode p12/profile as base64 with no line wraps (macOS `base64 -i file | tr -d '\n'`). The signed job is opt-in `workflow_dispatch`, default workflow only builds unsigned, no signing on PRs. Change path and pin together if runner no longer offers exact Xcode version. No third-party signing actions, no private key in checkout or artifacts. On macOS this uses Xcode 26's `Provisioning Profiles` directory under `~/Library/Developer/Xcode/UserData`.
+The committed workflow is **test-only plus an unsigned artifact**. It has no signing step, no secrets and no signed-IPA job: a push to `ios` (or a PR touching `ios/**`, `shared/**` or the workflow) runs XcodeGen, unit tests on the newest installed iPhone simulator, an `xcresulttool` assertion, and `bash ios/scripts/build-ipa.sh unsigned`. **Signed App Store export remains opt-in and unverified**: the `signed` mode in `build-ipa.sh` and the template block below are documented targets, not something CI has executed, and no device or signing verification is claimed anywhere in this repo. If signed export is ever enabled, add it as a separate `workflow_dispatch` job under a protected GitHub Environment named `ios-distribution` with required reviewers and restricted deployment branches, and secrets `IOS_P12_BASE64`, `IOS_P12_PASSWORD`, `IOS_PROFILE_BASE64`, `IOS_TEAM_ID` (base64 with no line wraps: macOS `base64 -i file | tr -d '\n'`). Never on PRs, no third-party signing actions, no private key in checkout or artifacts. On macOS the profile must live under `~/Library/Developer/Xcode/UserData/Provisioning Profiles`.
+
+Test proof is explicit: the test step writes `-resultBundlePath ios/build/CuppaTests.xcresult`, and a follow-up step reads
+`xcrun xcresulttool get test-results summary --path ios/build/CuppaTests.xcresult` and fails unless `result == "Passed"`, `failedTests == 0`, and `totalTestCount == passedTests == EXPECTED_TESTS`. The bundle is uploaded with `if: always()` so a red run still carries its log. **`EXPECTED_TESTS` must be bumped in the same commit as any added or removed test method**; a silently skipped suite is then a build failure, not a green tick. Current value: 21.
 
 ```yaml
-name: iOS device IPA
+name: iOS simulator and unsigned IPA
 on:
   workflow_dispatch:
-    inputs:
-      build_signed:
-        description: Also export an App Store distribution IPA
-        type: boolean
-        default: false
-      build_number:
-        description: Required for signed IPA; next unused CFBundleVersion
-        type: string
-        required: false
+  push:
+    branches: [ios]
+    paths: ['ios/**', 'shared/**', '.github/workflows/ios-build.yml']
   pull_request:
     paths: ['ios/**', 'shared/**', '.github/workflows/ios-build.yml']
 permissions:
   contents: read
 env:
   DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
-  CUPPA_BUNDLE_ID: com.cuppa.coffee
+  EXPECTED_TESTS: '21'
 jobs:
-  unsigned:
+  verify:
     runs-on: macos-26
-    timeout-minutes: 30
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
-      - name: Generate project and build unsigned device IPA
+      - run: bash ios/scripts/build-ipa.sh generate
+      - name: Test on an installed iPhone simulator
         run: |
-          bash ios/scripts/build-ipa.sh generate
-          bash ios/scripts/build-ipa.sh unsigned
+          set -euo pipefail
+          xcodebuild -project ios/Cuppa.xcodeproj -scheme Cuppa -showdestinations
+          udid=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for runtime,devices in sorted(json.load(sys.stdin)["devices"].items(),reverse=True) if ".iOS-" in runtime for d in devices if d["name"].startswith("iPhone")))')
+          rm -rf ios/build/CuppaTests.xcresult
+          xcodebuild -project ios/Cuppa.xcodeproj -scheme Cuppa -destination "platform=iOS Simulator,id=$udid" \
+            -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO -resultBundlePath ios/build/CuppaTests.xcresult test
+      - name: Assert the tests actually ran
+        run: |
+          set -euo pipefail
+          bundle=ios/build/CuppaTests.xcresult
+          xcrun xcresulttool get test-results summary --path "$bundle" > ios/build/test-summary.json
+          cat ios/build/test-summary.json
+          python3 - "$bundle" "$EXPECTED_TESTS" <<'PY'
+          import json, subprocess, sys
+          bundle, expected = sys.argv[1], int(sys.argv[2])
+          summary = json.loads(subprocess.check_output(
+              ["xcrun", "xcresulttool", "get", "test-results", "summary", "--path", bundle]))
+          total, passed, failed = (summary.get("totalTestCount", 0),
+                                   summary.get("passedTests", 0), summary.get("failedTests", 0))
+          print(f"tests: total={total} passed={passed} failed={failed} result={summary.get('result')!r}")
+          if summary.get("result") != "Passed" or failed:
+              sys.exit(f"Test result was {summary.get('result')!r} with {failed} failure(s)")
+          if total != expected or passed != expected:
+              sys.exit(f"Expected exactly {expected} passing XCTest cases, xcresult reports "
+                       f"{total} total and {passed} passed; update EXPECTED_TESTS in "
+                       ".github/workflows/ios-build.yml with the real count")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Cuppa-xcresult
+          path: ios/build/CuppaTests.xcresult
+          if-no-files-found: warn
+          retention-days: 7
+      - run: bash ios/scripts/build-ipa.sh unsigned
       - uses: actions/upload-artifact@v4
         with:
           name: Cuppa-unsigned
           path: ios/build/artifacts/Cuppa-unsigned.ipa
           if-no-files-found: error
           retention-days: 14
+```
+
+The `signed` job below is an **unverified template**: it has never run in this repository, requires paid membership and real credentials, and must stay a separate opt-in `workflow_dispatch` job if adopted.
+
+```yaml
   signed:
     if: github.event_name == 'workflow_dispatch' && inputs.build_signed
     runs-on: macos-26
@@ -399,5 +440,5 @@ jobs:
 
 ## Build and release gate
 
-1. From cloud macOS run generate then `xcodebuild -project ios/Cuppa.xcodeproj -scheme Cuppa -showdestinations`. Choose installed iOS simulator UDID, run `xcodebuild -project ios/Cuppa.xcodeproj -scheme Cuppa -destination 'platform=iOS Simulator,id=<UDID>' CODE_SIGNING_ALLOWED=NO test`. Include SwiftData in-memory integration, fonts and resources test, timer fake clock and all shared fixture cases. Archive workflow is a separate device-arm64 gate; sim success isn't proof of IPA signing.
-2. Inside unsigned zip confirm `Payload/Cuppa.app/Info.plist`, `recipes.json`, fonts, icons, privacy manifest and app executable, no embedded profile; compare bundle reads on a re-signed dev/test device. Signed build confirm signature, expected bundle ID/profile, icon set and Info privacy reasons, unique build number, and run App Store Connect processing plus TestFlight device test before calling it available. Prefer operator-upload from [Apple supported tools](https://developer.apple.com/help/app-store-connect/manage-builds/upload-builds/), or a later explicitly authorized CI publishing setup. No store upload in this handoff. These are templates to run after sources exist, not execution receipts.
+1. From cloud macOS run generate then `xcodebuild -project ios/Cuppa.xcodeproj -scheme Cuppa -showdestinations`. Choose installed iOS simulator UDID, run `xcodebuild -project ios/Cuppa.xcodeproj -scheme Cuppa -destination 'platform=iOS Simulator,id=<UDID>' -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO -resultBundlePath ios/build/CuppaTests.xcresult test`, then `xcrun xcresulttool get test-results summary --path ios/build/CuppaTests.xcresult` and confirm the summary reports an exact total of 21 passing XCTest cases (CI enforces this via `EXPECTED_TESTS`). Include SwiftData in-memory integration, fonts and resources test, timer fake clock, notification-tap regressions and all shared fixture cases. The hosted macOS workflow `.github/workflows/ios-build.yml` is test-plus-unsigned-artifact only; its `Cuppa-xcresult` and `Cuppa-unsigned` artifacts are the proof of a green run. Archive workflow is a separate device-arm64 gate; simulator success is not proof of IPA signing, and no device or signed run has been performed here.
+2. Inside unsigned zip confirm `Payload/Cuppa.app/Info.plist`, `recipes.json`, fonts, icons, privacy manifest and app executable, no embedded profile; compare bundle reads on a re-signed dev/test device. **Signed export is opt-in and unverified**: `bash ios/scripts/build-ipa.sh signed` and the template job above have not run in this repository, so signature, profile, App Store Connect processing and TestFlight installs are all outstanding. If attempted later: paid Apple Developer Program, registered Bundle ID, Apple Distribution cert/private key and an App Store Connect profile (not a device-install profile), unique ascending build numbers, then upload with [Apple supported tools](https://developer.apple.com/help/app-store-connect/manage-builds/upload-builds/) or a later explicitly authorized CI publishing setup. No store upload in this handoff. These are templates to run after sources exist, not execution receipts.
