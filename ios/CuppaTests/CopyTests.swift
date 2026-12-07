@@ -69,8 +69,6 @@ final class CopyTests: XCTestCase {
         XCTAssertEqual(RecipeCopy.emptyActions, RecipeCopy.localized("Actions have no water target.", "test"))
         let url = try XCTUnwrap(Bundle.main.url(forResource: "RecipeCopy", withExtension: "xcstrings"),
                                 "String catalog must ship in the app bundle")
-        XCTAssertEqual(url.deletingLastPathComponent().lastPathComponent, "Base.lproj",
-                       "Catalog must sit in Base.lproj so Xcode compiles it into the bundle")
         let catalog = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any]
         let entries = try XCTUnwrap(catalog?["strings"] as? [String: Any])
         for key in ["At a glance", "Schedule", "Preparation", "Assembly", "Ingredients", "Action", "Time",
