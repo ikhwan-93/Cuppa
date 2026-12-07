@@ -21,16 +21,16 @@ struct Recipe: Codable, Sendable, Identifiable {
 }
 
 struct Method: Codable, Sendable {
-    let waterTempCelsius: Int
-    let brewer, grind: String?
-    let hotWaterGrams, iceGrams: Double?
-    let durationSeconds: Int?
-    let stages: [Stage]?
-    let yieldGrams: Double?
-    let shotTargetSeconds: Int?
-    let milkMl: Double?
-    let milkTempCelsius: Int?
-    let dilutionWaterMl, condensedMilkGrams, tonicMl: Double?
+    var waterTempCelsius: Int
+    var brewer, grind: String?
+    var hotWaterGrams, iceGrams: Double?
+    var durationSeconds: Int?
+    var stages: [Stage]?
+    var yieldGrams: Double?
+    var shotTargetSeconds: Int?
+    var milkMl: Double?
+    var milkTempCelsius: Int?
+    var dilutionWaterMl, condensedMilkGrams, tonicMl: Double?
 }
 
 struct Stage: Codable, Sendable {

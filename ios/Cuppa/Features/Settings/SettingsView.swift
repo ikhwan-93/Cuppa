@@ -15,12 +15,19 @@ struct SettingsView: View {
     @State private var exporting = false
     @State private var document: BackupDocument?
     @State private var error: String?
+    @State private var importing = false
+    @State private var preview: Backup?
+    @State private var previewRevision = 0
+    @State private var previewText = ""
+    @State private var confirmingImport = false
+    @State private var reading = false
     var body: some View {
         Form {
             Picker("Appearance", selection: $theme) {
                 ForEach(["System", "Light", "Dark"], id: \.self) { Text($0) }
             }
             Section("Backup") {
+                Button("Import backup") { importing = true }.disabled(!library.available || reading)
                 Button("Export backup") {
                     do {
                         let encoder = JSONEncoder()
@@ -47,6 +54,40 @@ struct SettingsView: View {
             if let error { Text(error).foregroundStyle(.red) }
         }
         .navigationTitle("Settings")
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
+            guard case .success(let url) = result else { return }
+            reading = true
+            Task {
+                do {
+                    let backup = try await Task.detached { try BackupImport.decode(BackupImport.read(url)) }.value
+                    preview = backup
+                    previewRevision = library.revision
+                    let current = Dictionary(uniqueKeysWithValues: library.recipes.map { ($0.id, $0) })
+                    let added = backup.recipes.filter { current[$0.id] == nil }.count
+                    let replaced = backup.recipes.filter { incoming in
+                        guard let local = current[incoming.id] else { return false }
+                        return (incoming.updatedAt ?? "") > (local.updatedAt ?? "")
+                    }.count
+                    let known = Set((try? Catalog.bundled())?.map(\.id) ?? []).union(current.keys).union(backup.recipes.map(\.id))
+                    let favoritesAdded = Set(backup.favoriteIds).intersection(known).subtracting(library.favorites).count
+                    let skipped = Set(backup.favoriteIds).subtracting(known).count
+                    previewText = "Add \(added), replace \(replaced), keep local \(backup.recipes.count - added - replaced). Add \(favoritesAdded) favorites; skip \(skipped) unknown favorites."
+                    confirmingImport = true
+                } catch { self.error = error.localizedDescription }
+                reading = false
+            }
+        }
+        .confirmationDialog("Merge backup?", isPresented: $confirmingImport) {
+            Button("Merge") {
+                guard let preview else { return }
+                do {
+                    let stock = Set((try? Catalog.bundled())?.map(\.id) ?? [])
+                    try library.merge(preview, expectedRevision: previewRevision, stockIDs: stock)
+                    self.preview = nil
+                } catch { self.error = error.localizedDescription }
+            }
+            Button("Cancel", role: .cancel) { preview = nil }
+        } message: { Text(previewText) }
         .fileExporter(isPresented: $exporting, document: document, contentType: .json,
                       defaultFilename: "cuppa-backup-" + String(ISO8601DateFormatter().string(from: Date()).prefix(10))) { result in
             if case .failure = result { error = "Couldn't export backup. Your library is unchanged." }

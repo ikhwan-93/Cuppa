@@ -27,6 +27,7 @@ enum CuppaMigrationPlan: SchemaMigrationPlan {
     private(set) var favorites: Set<String> = []
     private(set) var recipes: [Recipe] = []
     private(set) var available = false
+    private(set) var revision = 0
     var errorMessage: String?
     private var container: ModelContainer?
 
@@ -51,6 +52,7 @@ enum CuppaMigrationPlan: SchemaMigrationPlan {
     }
 
     func save(_ draft: Recipe, expectedUpdatedAt: String?) throws {
+        try Validation.customFields(draft)
         guard let container else { throw ValidationError(code: "storage_failed", path: "") }
         let context = ModelContext(container)
         context.autosaveEnabled = false
@@ -72,6 +74,7 @@ enum CuppaMigrationPlan: SchemaMigrationPlan {
             if let row { row.recipeJSON = bytes }
             else { context.insert(CuppaSchemaV1.CustomRecipeEntity(id: recipe.id, recipeJSON: bytes)) }
             try context.save()
+            revision += 1
             recipes.removeAll { $0.id == recipe.id }
             recipes.append(recipe)
             recipes.sort { ($0.updatedAt ?? "", $0.id) > ($1.updatedAt ?? "", $1.id) }
@@ -86,6 +89,7 @@ enum CuppaMigrationPlan: SchemaMigrationPlan {
             for row in try context.fetch(FetchDescriptor<CuppaSchemaV1.CustomRecipeEntity>()) where row.id == recipe.id { context.delete(row) }
             for row in try context.fetch(FetchDescriptor<CuppaSchemaV1.FavoriteEntity>()) where row.recipeId == recipe.id { context.delete(row) }
             try context.save()
+            revision += 1
             recipes.removeAll { $0.id == recipe.id }
             favorites.remove(recipe.id)
         } catch { context.rollback(); throw error }
@@ -107,10 +111,36 @@ enum CuppaMigrationPlan: SchemaMigrationPlan {
                 next.insert(id)
             }
             try context.save()
+            revision += 1
             favorites = next
         } catch {
             context.rollback()
             errorMessage = "Couldn't save favorite. Your previous favorites are unchanged."
         }
+    }
+
+    func merge(_ backup: Backup, expectedRevision: Int, stockIDs: Set<String>) throws {
+        guard expectedRevision == revision, let container else { throw ValidationError(code: "Library changed; preview again", path: "") }
+        let context = ModelContext(container)
+        context.autosaveEnabled = false
+        do {
+            let rows = try context.fetch(FetchDescriptor<CuppaSchemaV1.CustomRecipeEntity>())
+            var merged = Dictionary(uniqueKeysWithValues: recipes.map { ($0.id, $0) })
+            for incoming in backup.recipes {
+                if let local = merged[incoming.id], (local.updatedAt ?? "") >= (incoming.updatedAt ?? "") { continue }
+                merged[incoming.id] = incoming
+                let bytes = try JSONEncoder().encode(incoming)
+                if let row = rows.first(where: { $0.id == incoming.id }) { row.recipeJSON = bytes }
+                else { context.insert(CuppaSchemaV1.CustomRecipeEntity(id: incoming.id, recipeJSON: bytes)) }
+            }
+            let known = stockIDs.union(merged.keys)
+            let nextFavorites = favorites.union(backup.favoriteIds.filter { known.contains($0) })
+            guard merged.count <= 500, nextFavorites.count <= 1500 else { throw ValidationError(code: "limit_exceeded", path: "") }
+            for id in nextFavorites.subtracting(favorites) { context.insert(CuppaSchemaV1.FavoriteEntity(recipeId: id)) }
+            try context.save()
+            recipes = merged.values.sorted { ($0.updatedAt ?? "") == ($1.updatedAt ?? "") ? $0.id < $1.id : ($0.updatedAt ?? "") > ($1.updatedAt ?? "") }
+            favorites = nextFavorites
+            revision += 1
+        } catch { context.rollback(); throw error }
     }
 }
