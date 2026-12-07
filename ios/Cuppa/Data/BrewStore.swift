@@ -4,8 +4,8 @@ import Observation
 struct BrewSnapshot: Codable, Sendable {
     var version = 1
     var sessionId = UUID().uuidString
-    let recipe: Recipe
-    let doseTenths: Int
+    var recipe: Recipe
+    var doseTenths: Int
     var elapsed: Double = 0
     var state = "idle"
     var savedAt = Date()
