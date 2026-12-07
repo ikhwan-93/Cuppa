@@ -31,4 +31,63 @@ final class TimerTests: XCTestCase {
         XCTAssertEqual(restored.snapshot?.state, "finished")
         XCTAssertEqual(restored.elapsed, Double(recipe.method.durationSeconds!))
     }
+    @MainActor func testNotificationTapAfterResetDoesNotPresent() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let recipe = try XCTUnwrap(Catalog.bundled().first)
+        let brew = BrewStore(fileURL: file)
+        brew.prepare(recipe, dose: 300)
+        brew.startOrPause()
+        let sessionId = try XCTUnwrap(brew.snapshot?.sessionId)
+        brew.presented = false
+        brew.reset()
+        XCTAssertNil(brew.snapshot)
+        XCTAssertFalse(brew.active)
+        XCTAssertFalse(brew.openFromNotification(identifier: "cuppa.\(sessionId).0"))
+        XCTAssertFalse(brew.presented, "A tap after reset must not present an empty brew")
+    }
+    @MainActor func testNotificationTapAfterFinishDoesNotPresent() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let recipe = try XCTUnwrap(Catalog.bundled().first)
+        let brew = BrewStore(fileURL: file)
+        brew.prepare(recipe, dose: 300)
+        brew.startOrPause()
+        let sessionId = try XCTUnwrap(brew.snapshot?.sessionId)
+        brew.presented = false
+        brew.finish()
+        XCTAssertEqual(brew.snapshot?.state, "finished")
+        XCTAssertFalse(brew.openFromNotification(identifier: "cuppa.\(sessionId).0"))
+        XCTAssertFalse(brew.presented, "A tap after finish must not reopen the ended session")
+    }
+    @MainActor func testNotificationTapForStaleSessionDoesNotPresent() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let recipe = try XCTUnwrap(Catalog.bundled().first)
+        let brew = BrewStore(fileURL: file)
+        brew.prepare(recipe, dose: 300)
+        brew.startOrPause()
+        let staleId = try XCTUnwrap(brew.snapshot?.sessionId)
+        brew.reset()
+        brew.presented = false
+        brew.prepare(recipe, dose: 250)
+        brew.startOrPause()
+        let currentId = try XCTUnwrap(brew.snapshot?.sessionId)
+        XCTAssertNotEqual(staleId, currentId)
+        XCTAssertFalse(brew.openFromNotification(identifier: "cuppa.\(staleId).2"))
+        XCTAssertFalse(brew.presented, "A tap for a replaced session must not present the new one")
+        XCTAssertFalse(brew.openFromNotification(identifier: "not-a-cuppa-notification"))
+        XCTAssertFalse(brew.presented)
+        XCTAssertTrue(brew.openFromNotification(identifier: "cuppa.\(currentId).2"))
+        XCTAssertTrue(brew.presented, "The owning live session still opens")
+    }
+    @MainActor func testNotificationTapWithoutActiveSessionDoesNotPresent() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let brew = BrewStore(fileURL: file)
+        XCTAssertNil(brew.snapshot)
+        XCTAssertFalse(BrewStore.ownsNotification("cuppa.\(UUID().uuidString).0", snapshot: nil))
+        XCTAssertFalse(brew.openFromNotification(identifier: "cuppa.\(UUID().uuidString).0"))
+        XCTAssertFalse(brew.presented, "No snapshot means no session to show")
+    }
 }

@@ -40,8 +40,7 @@ struct RootView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .init("CuppaOpenBrew"))) { notification in
             guard let identifier = notification.object as? String else { return }
-            if let current = brew.snapshot, !identifier.hasPrefix("cuppa.\(current.sessionId).") { return }
-            brew.presented = true
+            brew.openFromNotification(identifier: identifier)
         }
         .alert("Saved data", isPresented: Binding(get: { library.errorMessage != nil }, set: { if !$0 { library.errorMessage = nil } })) {
             Button("OK") { library.errorMessage = nil }

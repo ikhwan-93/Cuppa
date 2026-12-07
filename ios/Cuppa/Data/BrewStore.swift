@@ -54,6 +54,20 @@ struct BrewSnapshot: Codable, Sendable {
         return min(duration, snapshot.elapsed + Double(parts.seconds) + Double(parts.attoseconds) / 1e18)
     }
     var active: Bool { snapshot?.state == "running" || snapshot?.state == "paused" }
+    /// A tap reopens a session only while this device still owns the same live
+    /// session. After finish, reset or a stale/foreign notification nothing is
+    /// presented — in particular a nil snapshot never opens an empty brew.
+    static func ownsNotification(_ identifier: String, snapshot: BrewSnapshot?) -> Bool {
+        guard let snapshot, snapshot.state == "running" || snapshot.state == "paused" else { return false }
+        return identifier.hasPrefix("cuppa.\(snapshot.sessionId).")
+    }
+    /// Returns whether the tapped notification opened the brew screen.
+    @discardableResult
+    func openFromNotification(identifier: String) -> Bool {
+        guard Self.ownsNotification(identifier, snapshot: snapshot) else { return false }
+        presented = true
+        return true
+    }
     func prepare(_ recipe: Recipe, dose: Int) {
         guard !active else { presented = true; return }
         snapshot = BrewSnapshot(recipe: recipe, doseTenths: dose)
