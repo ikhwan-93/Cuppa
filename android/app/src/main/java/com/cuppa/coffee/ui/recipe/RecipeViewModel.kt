@@ -28,7 +28,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** Why the last favourite write was refused. */
-enum class RecipeNotice { SAVE_FAILED, LIBRARY_FULL }
+enum class RecipeNotice { SAVE_FAILED, LIBRARY_FULL, DELETE_FAILED }
 
 sealed interface RecipeUiState {
     data object Loading : RecipeUiState
@@ -68,8 +68,8 @@ class RecipeViewModel(
     private val library: LibraryRepository,
 ) : ViewModel() {
 
-    private val doseState = MutableStateFlow<DoseState?>(null)
-    private val errorVisible = MutableStateFlow(false)
+    private data class Calculator(val recipe: Recipe, val dose: DoseState, val showError: Boolean = false)
+    private val doseState = MutableStateFlow<Calculator?>(null)
     private val refreshed = MutableStateFlow<LibrarySnapshot?>(null)
     private val noticeState = MutableStateFlow<RecipeNotice?>(null)
 
@@ -83,8 +83,7 @@ class RecipeViewModel(
         flow { emit(catalog.catalog()) },
         libraryFlow,
         doseState,
-        errorVisible,
-    ) { catalogResult, snapshot, dose, showError ->
+    ) { catalogResult, snapshot, calculator ->
         when (catalogResult) {
             is Result.Fail -> RecipeUiState.NotFound(snapshot.unreadableIds.isNotEmpty())
             is Result.Ok -> {
@@ -96,7 +95,8 @@ class RecipeViewModel(
                     RecipeUiState.NotFound(snapshot.unreadableIds.isNotEmpty())
                 } else {
                     val recipe = wire.toDomain()
-                    val effective = dose ?: initialDoseState(toTenths(recipe.doseGrams))
+                    val retained = calculator?.takeIf { it.recipe == recipe }
+                    val effective = retained?.dose ?: initialDoseState(toTenths(recipe.doseGrams))
                     RecipeUiState.Ready(
                         recipe = recipe,
                         scaled = scaleRecipe(recipe, effective.appliedTenths),
@@ -106,7 +106,7 @@ class RecipeViewModel(
                         storageUnreadable = snapshot.unreadableIds.isNotEmpty(),
                         provenance = wire.provenance,
                         isCustom = curated == null,
-                        doseErrorVisible = showError,
+                        doseErrorVisible = retained?.showError == true,
                     )
                 }
             }
@@ -117,25 +117,23 @@ class RecipeViewModel(
     fun setDraft(text: String) {
         val ready = state.value as? RecipeUiState.Ready ?: return
         val next = ready.dose.withDraft(text, ready.recipe.category)
-        doseState.value = next
-        if (!next.stale) errorVisible.value = false
+        doseState.value = Calculator(ready.recipe, next, ready.doseErrorVisible && next.stale)
     }
 
     fun step(direction: Int) {
         val ready = state.value as? RecipeUiState.Ready ?: return
-        doseState.value = ready.dose.withStep(direction, ready.recipe.category)
-        errorVisible.value = false
+        doseState.value = Calculator(ready.recipe, ready.dose.withStep(direction, ready.recipe.category))
     }
 
     fun resetDose() {
         val ready = state.value as? RecipeUiState.Ready ?: return
-        doseState.value = ready.dose.reset(ready.scaled.baseDoseTenths)
-        errorVisible.value = false
+        doseState.value = Calculator(ready.recipe, ready.dose.reset(ready.scaled.baseDoseTenths))
     }
 
     /** The field lost focus, so an invalid draft may now show its error. */
     fun onDoseBlur() {
-        errorVisible.value = true
+        val ready = state.value as? RecipeUiState.Ready ?: return
+        doseState.value = Calculator(ready.recipe, doseState.value?.takeIf { it.recipe == ready.recipe }?.dose ?: ready.dose, true)
     }
 
     /** Never optimistic: only the observed snapshot can turn the heart filled. */
@@ -154,6 +152,25 @@ class RecipeViewModel(
             when (val reread = library.readLibrary()) {
                 is Result.Ok -> refreshed.value = reread.value
                 is Result.Fail -> Unit
+            }
+        }
+    }
+
+    fun delete(expectedRevision: Long, onDeleted: () -> Unit) {
+        val ready = state.value as? RecipeUiState.Ready ?: return
+        if (!ready.isCustom || ready.storageUnreadable) return
+        viewModelScope.launch {
+            val result = try {
+                library.deleteCustom(id, expectedRevision)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                noticeState.value = RecipeNotice.DELETE_FAILED
+                return@launch
+            }
+            when (result) {
+                is Result.Ok -> onDeleted()
+                is Result.Fail -> noticeState.value = RecipeNotice.DELETE_FAILED
             }
         }
     }

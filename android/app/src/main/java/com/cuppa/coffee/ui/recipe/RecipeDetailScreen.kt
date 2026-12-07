@@ -55,7 +55,11 @@ fun RecipeDetailScreen(
     onResetDose: () -> Unit,
     onDoseBlur: () -> Unit,
     modifier: Modifier = Modifier,
+    onSettings: (() -> Unit)? = null,
     notice: RecipeNotice? = null,
+    onEdit: () -> Unit = {},
+    onDuplicate: () -> Unit = {},
+    onDelete: (Long) -> Unit = {},
     openSource: (String) -> SourceOpenResult = rememberSourceOpener(),
 ) {
     val spacing = CuppaTheme.spacing
@@ -75,7 +79,7 @@ fun RecipeDetailScreen(
                 .padding(spacing.margin),
             verticalArrangement = Arrangement.spacedBy(spacing.contentGap),
         ) {
-            if (state.storageUnreadable) StorageNotice(StorageNoticeState.UNREADABLE)
+            if (state.storageUnreadable) StorageNotice(StorageNoticeState.UNREADABLE, onSettings = onSettings)
             NotFoundScreen(onBack = onBack)
         }
 
@@ -91,7 +95,7 @@ fun RecipeDetailScreen(
                     .padding(spacing.margin),
                 verticalArrangement = Arrangement.spacedBy(spacing.sectionGap),
             ) {
-                if (state.storageUnreadable) StorageNotice(StorageNoticeState.UNREADABLE)
+                if (state.storageUnreadable) StorageNotice(StorageNoticeState.UNREADABLE, onSettings = onSettings)
 
                 RecipeHeader(
                     recipe = state.recipe,
@@ -100,12 +104,30 @@ fun RecipeDetailScreen(
                     onToggleFavorite = onToggleFavorite,
                 )
 
+                if (state.isCustom) {
+                    var revision by androidx.compose.runtime.saveable.rememberSaveable(state.recipe.id) { mutableStateOf<Long?>(null) }
+                    CuppaButton("Edit recipe", onEdit, enabled = !state.storageUnreadable)
+                    CuppaButton("Delete recipe", { revision = state.revision }, variant = CuppaButtonVariant.DESTRUCTIVE, enabled = !state.storageUnreadable)
+                    revision?.let { expected ->
+                        androidx.compose.material3.AlertDialog(
+                            onDismissRequest = { revision = null },
+                            title = { Text("Delete ${state.recipe.title}?") },
+                            text = { Text("This recipe will be permanently removed from My recipes.") },
+                            confirmButton = { CuppaButton("Delete", { revision = null; onDelete(expected) }, variant = CuppaButtonVariant.DESTRUCTIVE) },
+                            dismissButton = { CuppaButton("Cancel", { revision = null }, variant = CuppaButtonVariant.NEUTRAL) },
+                        )
+                    }
+                } else {
+                    CuppaButton("Duplicate recipe", onDuplicate, enabled = !state.storageUnreadable)
+                }
+
                 if (notice != null) {
                     Text(
                         text = stringResource(
                             when (notice) {
                                 RecipeNotice.LIBRARY_FULL -> R.string.notice_library_full
                                 RecipeNotice.SAVE_FAILED -> R.string.notice_save_failed
+                                RecipeNotice.DELETE_FAILED -> R.string.notice_delete_failed
                             },
                         ),
                         style = CuppaTheme.type.meta,
@@ -212,7 +234,7 @@ private fun MethodColumn(
 
 /** The route body: one ViewModel per id, built by the composition root. */
 @Composable
-fun RecipeRoute(container: AppContainer, id: String, onBack: () -> Unit) {
+fun RecipeRoute(container: AppContainer, id: String, onBack: () -> Unit, onEdit: () -> Unit, onDuplicate: () -> Unit, onSettings: () -> Unit) {
     val viewModel: RecipeViewModel = viewModel(
         key = id,
         factory = RecipeViewModel.factory(id, container.catalog, container.library),
@@ -224,6 +246,10 @@ fun RecipeRoute(container: AppContainer, id: String, onBack: () -> Unit) {
         state = state,
         onBack = onBack,
         onToggleFavorite = viewModel::toggleFavorite,
+        onEdit = onEdit,
+        onDuplicate = onDuplicate,
+        onSettings = onSettings,
+        onDelete = { revision -> viewModel.delete(revision, onBack) },
         onDraft = viewModel::setDraft,
         onStep = viewModel::step,
         onResetDose = viewModel::resetDose,

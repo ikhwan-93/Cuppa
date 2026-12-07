@@ -40,10 +40,7 @@ import com.cuppa.coffee.ui.theme.ProvideCuppaMetrics
 import com.cuppa.coffee.ui.theme.cuppaWidthFor
 import kotlin.math.roundToInt
 
-/**
- * The top-level destinations. Settings arrives with plan E, so this plan ships
- * the two that exist.
- */
+/** The same destinations are available in the bottom bar and the rail. */
 private enum class TopLevel(
     val route: String,
     @StringRes val label: Int,
@@ -51,6 +48,7 @@ private enum class TopLevel(
 ) {
     EXPLORE(Routes.EXPLORE, R.string.nav_explore, CuppaIcons.Compass),
     LIBRARY(Routes.LIBRARY, R.string.nav_library, CuppaIcons.BookOpen),
+    SETTINGS(Routes.SETTINGS, R.string.nav_settings, CuppaIcons.Sliders),
 }
 
 /**

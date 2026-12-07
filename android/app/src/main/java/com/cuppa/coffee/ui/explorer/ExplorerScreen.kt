@@ -53,6 +53,7 @@ fun ExplorerScreen(
     onToggleFavorite: (String) -> Unit,
     modifier: Modifier = Modifier,
     notice: ExplorerNotice? = null,
+    onSettings: (() -> Unit)? = null,
 ) {
     when (state) {
         ExplorerUiState.Loading -> Box(
@@ -78,6 +79,7 @@ fun ExplorerScreen(
         is ExplorerUiState.Ready -> ExplorerGrid(
             content = state.content,
             filters = filters,
+            onSettings = onSettings,
             notice = notice,
             onCategory = onCategory,
             onTemperature = onTemperature,
@@ -95,6 +97,7 @@ private fun ExplorerGrid(
     content: ExplorerContent,
     filters: ExplorerFilters,
     notice: ExplorerNotice?,
+    onSettings: (() -> Unit)?,
     onCategory: (CategoryFilter) -> Unit,
     onTemperature: (TemperatureFilter) -> Unit,
     onFavoritesOnly: (Boolean) -> Unit,
@@ -129,7 +132,7 @@ private fun ExplorerGrid(
         ) {
             if (content.storageUnreadable) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
-                    StorageNotice(StorageNoticeState.UNREADABLE)
+                    StorageNotice(StorageNoticeState.UNREADABLE, onSettings = onSettings)
                 }
             }
 

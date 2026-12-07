@@ -37,9 +37,6 @@ import com.cuppa.coffee.ui.theme.CuppaWidth
 /**
  * The user's own recipes. The same `RecipeCard` as the Explorer, so the two
  * lists cannot drift, and the same column count from the available width.
- *
- * There is no delete action and no "Add recipe" call to action: both belong to
- * plan E, where the confirmation dialog exists.
  */
 @Composable
 fun LibraryScreen(
@@ -47,8 +44,10 @@ fun LibraryScreen(
     onOpen: (String) -> Unit,
     onToggleFavorite: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onSettings: (() -> Unit)? = null,
     notice: LibraryNotice? = null,
     storageNotice: Boolean = true,
+    onAdd: () -> Unit = {},
 ) {
     val spacing = CuppaTheme.spacing
 
@@ -83,7 +82,7 @@ fun LibraryScreen(
             ) {
                 if (unreadable) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
-                        StorageNotice(StorageNoticeState.UNREADABLE)
+                        StorageNotice(StorageNoticeState.UNREADABLE, onSettings = onSettings)
                     }
                 }
 
@@ -103,6 +102,9 @@ fun LibraryScreen(
                     }
                 }
 
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    com.cuppa.coffee.ui.components.CuppaButton("Add recipe", onAdd, enabled = !state.storageUnreadable)
+                }
                 if (state.recipes.isEmpty()) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         EmptyLibrary()
@@ -143,7 +145,7 @@ private fun EmptyLibrary() {
 
 /** The route body: the ViewModel comes from the composition root. */
 @Composable
-fun LibraryRoute(container: AppContainer, onOpenRecipe: (String) -> Unit) {
+fun LibraryRoute(container: AppContainer, onOpenRecipe: (String) -> Unit, onAdd: () -> Unit, onSettings: () -> Unit) {
     val viewModel: LibraryViewModel = viewModel(factory = container.viewModelFactory)
     val state by viewModel.state.collectAsStateWithLifecycle()
     val notice by viewModel.notice.collectAsStateWithLifecycle()
@@ -151,6 +153,8 @@ fun LibraryRoute(container: AppContainer, onOpenRecipe: (String) -> Unit) {
     LibraryScreen(
         state = state,
         onOpen = onOpenRecipe,
+        onAdd = onAdd,
+        onSettings = onSettings,
         onToggleFavorite = viewModel::toggleFavorite,
         notice = notice,
     )

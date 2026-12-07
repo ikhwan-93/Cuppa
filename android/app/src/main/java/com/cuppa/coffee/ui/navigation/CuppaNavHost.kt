@@ -2,6 +2,11 @@ package com.cuppa.coffee.ui.navigation
 
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.cuppa.coffee.ui.editor.EditorRoute
+import com.cuppa.coffee.ui.settings.SettingsRoute
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -25,29 +30,8 @@ import com.cuppa.coffee.ui.library.LibraryRoute
 import com.cuppa.coffee.ui.recipe.RecipeRoute
 import com.cuppa.coffee.ui.theme.CuppaTheme
 
-/**
- * The three destination bodies. Keeping them as a value lets each screen plan
- * replace one branch without touching the navigation graph.
- */
-data class CuppaDestinations(
-    val explore: @Composable (onOpenRecipe: (String) -> Unit) -> Unit,
-    val library: @Composable (onOpenRecipe: (String) -> Unit) -> Unit,
-    val recipe: @Composable (id: String, onBack: () -> Unit) -> Unit,
-)
-
-/**
- * The destinations the app wires. Every screen is real; each plan that replaces
- * one branch replaces it here and nowhere else.
- */
 @Composable
-fun cuppaDestinations(container: AppContainer): CuppaDestinations = CuppaDestinations(
-    explore = { onOpenRecipe -> ExplorerRoute(container, onOpenRecipe) },
-    library = { onOpenRecipe -> LibraryRoute(container, onOpenRecipe) },
-    recipe = { id, onBack -> RecipeRoute(container, id, onBack) },
-)
-
-@Composable
-private fun ExplorerRoute(container: AppContainer, onOpenRecipe: (String) -> Unit) {
+private fun ExplorerRoute(container: AppContainer, onOpenRecipe: (String) -> Unit, onSettings: () -> Unit) {
     val viewModel: ExplorerViewModel = viewModel(factory = container.viewModelFactory)
     val state by viewModel.state.collectAsStateWithLifecycle()
     val filters by viewModel.filters.collectAsStateWithLifecycle()
@@ -56,6 +40,7 @@ private fun ExplorerRoute(container: AppContainer, onOpenRecipe: (String) -> Uni
     ExplorerScreen(
         state = state,
         filters = filters,
+        onSettings = onSettings,
         onCategory = viewModel::setCategory,
         onTemperature = viewModel::setTemperature,
         onFavoritesOnly = viewModel::setFavoritesOnly,
@@ -74,11 +59,17 @@ private fun ExplorerRoute(container: AppContainer, onOpenRecipe: (String) -> Uni
 @Composable
 fun CuppaNavHost(
     navController: NavHostController,
-    destinations: CuppaDestinations,
+    container: AppContainer,
     modifier: Modifier = Modifier,
 ) {
     val openRecipe: (String) -> Unit = { id -> navController.navigate(Routes.recipe(id)) }
     val goBack: () -> Unit = { navController.popBackStack() }
+
+    val openSettings: () -> Unit = { navController.navigate(Routes.SETTINGS) { launchSingleTop = true } }
+    val saved: (String) -> Unit = { id ->
+        navController.popBackStack()
+        if (navController.currentBackStackEntry?.arguments?.getString(Routes.RECIPE_ID) != id) openRecipe(id)
+    }
 
     NavHost(
         navController = navController,
@@ -86,11 +77,23 @@ fun CuppaNavHost(
         modifier = modifier,
     ) {
         composable(Routes.EXPLORE) {
-            destinations.explore(openRecipe)
+            ExplorerRoute(container, openRecipe, openSettings)
         }
 
         composable(Routes.LIBRARY) {
-            destinations.library(openRecipe)
+            LibraryRoute(container, openRecipe, { navController.navigate(Routes.newRecipe()) }, openSettings)
+        }
+
+        composable(Routes.SETTINGS) { SettingsRoute(container) }
+        composable(Routes.NEW, arguments = listOf(navArgument("slug") { type = NavType.StringType; nullable = true; defaultValue = null })) { entry ->
+            val from = entry.arguments?.getString("slug")
+            if (from == null || Routes.isValidId(from)) EditorRoute(container, null, from, saved, goBack)
+            else NotFoundScreen(goBack)
+        }
+        composable(Routes.EDIT, arguments = listOf(navArgument(Routes.RECIPE_ID) { type = NavType.StringType })) { entry ->
+            val id = entry.arguments?.getString(Routes.RECIPE_ID).orEmpty()
+            if (Routes.isValidId(id)) EditorRoute(container, id, null, saved, goBack)
+            else NotFoundScreen(goBack)
         }
 
         composable(
@@ -99,7 +102,8 @@ fun CuppaNavHost(
         ) { entry ->
             val id = entry.arguments?.getString(Routes.RECIPE_ID).orEmpty()
             if (Routes.isValidId(id)) {
-                destinations.recipe(id, goBack)
+                RecipeRoute(container, id, goBack, { navController.navigate(Routes.edit(id)) },
+                    { navController.navigate(Routes.newRecipe(id)) }, openSettings)
             } else {
                 NotFoundScreen(onBack = goBack)
             }
@@ -115,7 +119,6 @@ fun CuppaNavHost(
 fun CuppaApp(
     container: AppContainer,
     navController: NavHostController = rememberNavController(),
-    destinations: CuppaDestinations = cuppaDestinations(container),
 ) {
     val settings by container.settings.settings.collectAsStateWithLifecycle(
         initialValue = Settings(ThemeSetting.SYSTEM, sound = true, haptics = true, backgroundCues = false),
@@ -140,17 +143,27 @@ fun CuppaApp(
         val backStackEntry by navController.currentBackStackEntryAsState()
         val currentRoute = backStackEntry?.destination?.route
 
-        Shell(
-            currentRoute = currentRoute,
-            onNavigate = { route ->
-                navController.navigate(route) {
-                    popUpTo(Routes.EXPLORE) { saveState = true }
-                    launchSingleTop = true
-                    restoreState = true
-                }
-            },
-        ) {
-            CuppaNavHost(navController = navController, destinations = destinations)
+        var pendingTab by rememberSaveable { mutableStateOf<String?>(null) }
+        fun navigateTab(route: String) {
+            navController.navigate(route) {
+                popUpTo(Routes.EXPLORE) { inclusive = false }
+                launchSingleTop = true
+            }
+        }
+        pendingTab?.let { target ->
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { pendingTab = null },
+                title = { androidx.compose.material3.Text("Discard changes?") },
+                text = { androidx.compose.material3.Text("Your unsaved recipe changes will be lost.") },
+                confirmButton = { com.cuppa.coffee.ui.components.CuppaButton("Discard", { pendingTab = null; navigateTab(target) }) },
+                dismissButton = { com.cuppa.coffee.ui.components.CuppaButton("Keep editing", { pendingTab = null }) },
+            )
+        }
+        Shell(currentRoute = currentRoute, onNavigate = { route ->
+            if (backStackEntry?.savedStateHandle?.get<Boolean>(Routes.EDITOR_DIRTY) == true) pendingTab = route
+            else navigateTab(route)
+        }) {
+            CuppaNavHost(navController = navController, container = container)
         }
     }
 }

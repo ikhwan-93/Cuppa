@@ -121,15 +121,12 @@ class LibraryScreenTest {
     }
 
     @Test
-    fun anEmptyLibraryShowsTheEmptyCopyAndNoCardsAndNoAddButton() {
+    fun anEmptyLibraryShowsTheEmptyCopyAndNoCardsAndAnAddButton() {
         launch(FakeLibrary())
 
         compose.onNodeWithText("No custom recipes yet").assertExists()
         assertEquals("no card may be rendered", 0, compose.onAllNodes(isAddToFavorites).fetchSemanticsNodes().size)
-        // The "Add recipe" call to action belongs to plan E.
-        compose.onAllNodesWithText("Add recipe").fetchSemanticsNodes().isEmpty().let {
-            assertTrue("no add call to action in this plan", it)
-        }
+        compose.onNodeWithText("Add recipe").assertExists()
     }
 
     @Test
@@ -236,6 +233,6 @@ class LibraryScreenTest {
         override suspend fun applyImport(preview: ImportPreview, expectedRevision: Long): Result<Long> =
             fail(emptyList())
 
-        override suspend fun resetLibrary(): Result<Long> = fail(emptyList())
+        override suspend fun resetLibrary(expectedRevision: Long): Result<Long> = fail(emptyList())
     }
 }

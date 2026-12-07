@@ -41,7 +41,7 @@ interface LibraryRepository {
     suspend fun applyImport(preview: ImportPreview, expectedRevision: Long): Result<Long>
 
     /** The only destructive path, for a confirmed storage reset. */
-    suspend fun resetLibrary(): Result<Long>
+    suspend fun resetLibrary(expectedRevision: Long): Result<Long>
 }
 
 class RoomLibraryRepository(
@@ -159,12 +159,19 @@ class RoomLibraryRepository(
         }
     }
 
-    override suspend fun resetLibrary(): Result<Long> = database.withTransaction {
+    override suspend fun resetLibrary(expectedRevision: Long): Result<Long> = database.withTransaction {
         dao.ensureMeta()
+        val current = dao.revision()
+        if (current != expectedRevision || current == Long.MAX_VALUE) {
+            return@withTransaction fail(listOf(issue("/library_meta/revision", IssueCode.STORAGE_FAILED)))
+        }
+        if (dao.recipes().none { it.toCustomRecipe() is Result.Fail }) {
+            return@withTransaction fail(listOf(issue("/recipes", IssueCode.STORAGE_FAILED)))
+        }
         dao.deleteAllRecipes()
         dao.deleteAllFavorites()
-        dao.setRevision(0)
-        ok(0L)
+        dao.setRevision(current + 1)
+        ok(current + 1)
     }
 
     /**
@@ -178,7 +185,7 @@ class RoomLibraryRepository(
     ): Result<Long> = database.withTransaction<Result<Long>> {
         dao.ensureMeta()
         val current = dao.revision()
-        if (current != expectedRevision) {
+        if (current != expectedRevision || current == Long.MAX_VALUE) {
             return@withTransaction fail(listOf(issue("/library_meta/revision", IssueCode.STORAGE_FAILED)))
         }
 

@@ -1,0 +1,118 @@
+package com.cuppa.coffee.ui.settings
+
+import android.content.ActivityNotFoundException
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.cuppa.coffee.AppContainer
+import com.cuppa.coffee.data.backup.BackupContracts
+import com.cuppa.coffee.data.preferences.ThemeSetting
+import com.cuppa.coffee.ui.components.Segmented
+import kotlinx.coroutines.launch
+import java.io.IOException
+
+@Composable
+fun SettingsRoute(container: AppContainer) {
+    val vm = viewModel<SettingsViewModel> { SettingsViewModel(container) }
+    val state by vm.state.collectAsStateWithLifecycle()
+    val health by vm.health.collectAsStateWithLifecycle()
+    val settings by container.settings.settings.collectAsStateWithLifecycle(null)
+    val resolver = LocalContext.current.applicationContext.contentResolver
+    val scope = rememberCoroutineScope()
+    var preferenceError by remember { mutableStateOf(false) }
+    fun save(change: suspend () -> Unit) {
+        scope.launch {
+            preferenceError = try { change(); false } catch (_: IOException) { true }
+        }
+    }
+    val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) vm.read { resolver.openInputStream(uri) }
+    }
+    val create = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(BackupContracts.createDocumentMime)) { uri ->
+        if (uri == null) vm.dismiss() else vm.write { resolver.openOutputStream(uri, "wt") }
+    }
+    LaunchedEffect(state.export, state.choosingDestination) {
+        val document = state.export ?: return@LaunchedEffect
+        if (!state.choosingDestination) {
+            vm.choosingDestination()
+            try { create.launch(document.fileName) } catch (_: ActivityNotFoundException) {
+                vm.dismiss("No document picker is available.")
+            }
+        }
+    }
+    var resetRevision by rememberSaveable { mutableStateOf<Long?>(null) }
+    val corrupt = health as? LibraryHealth.Corrupt
+    val enabled = health == LibraryHealth.Ready && !state.busy && state.export == null
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Settings", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
+        settings?.let { current ->
+            Heading("Appearance")
+            Text("Theme")
+            Segmented(ThemeSetting.entries, current.theme, { it.name.lowercase().replaceFirstChar(Char::uppercase) },
+                { save { container.settings.setTheme(it) } })
+            Heading("Brew cues")
+            PreferenceSwitch("Sound", current.sound) { save { container.settings.setSound(it) } }
+            PreferenceSwitch("Haptics", current.haptics) { save { container.settings.setHaptics(it) } }
+            Text("Background cues need an ongoing brew notification. This build does not yet deliver cues while the app is closed.")
+            PreferenceSwitch("Background brew cues", current.backgroundCues) { save { container.settings.setBackgroundCues(it) } }
+        }
+        if (preferenceError) Text("Could not save the preference. Try again.")
+        HorizontalDivider()
+        Heading("Manual backup")
+        Text("Backups include your custom recipe text and favorites. Nothing is uploaded by Cuppa. Clearing app data or uninstalling removes the local library; keep a manual backup to restore it.")
+        OutlinedButton(enabled = enabled, onClick = vm::prepareExport) { Text("Export backup") }
+        OutlinedButton(enabled = enabled, onClick = {
+            try { open.launch(BackupContracts.openDocument) } catch (_: ActivityNotFoundException) {
+                vm.dismiss("No document picker is available.")
+            }
+        }) { Text("Import backup") }
+        if (state.busy) LinearProgressIndicator()
+        state.message?.let { Text(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
+        if (corrupt != null || health == LibraryHealth.Unavailable) {
+            Heading("Library recovery")
+            Text("Couldn't load your saved data. Bundled recipes are still available. Your saved records have been left untouched.")
+            if (corrupt != null) OutlinedButton(enabled = !state.busy, onClick = { resetRevision = corrupt.revision }) { Text("Reset local library") }
+        }
+    }
+    state.preview?.let { p ->
+        Confirmation("Import preview", "Recipes to add: ${p.added.size}\nRecipes to replace: ${p.replaced.size}\nExisting recipes kept: ${p.kept.size}\nFavorites to add: ${p.favoritesAdded.size}\nUnknown favorites skipped: ${p.favoritesSkipped.size}",
+            "Confirm import", vm::confirmImport, { vm.dismiss() })
+    }
+    resetRevision?.takeIf { it == corrupt?.revision }?.let { expectedRevision ->
+        Confirmation("Reset local library?", "This permanently deletes all custom recipes and favorites, including unreadable records. Bundled recipes and preferences are kept.",
+            "Reset library", { resetRevision = null; vm.reset(expectedRevision) }, { resetRevision = null })
+    }
+}
+
+@Composable
+private fun Heading(text: String) = Text(text, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+
+@Composable
+private fun PreferenceSwitch(label: String, checked: Boolean, change: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(checked, role = Role.Switch, onValueChange = change),
+        verticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f))
+        Switch(checked, onCheckedChange = null)
+    }
+}
+
+@Composable
+private fun Confirmation(title: String, description: String, action: String, confirm: () -> Unit, cancel: () -> Unit) {
+    AlertDialog(onDismissRequest = cancel, title = { Text(title) }, text = { Text(description, Modifier.verticalScroll(rememberScrollState())) },
+        confirmButton = { TextButton(onClick = confirm) { Text(action) } },
+        dismissButton = { TextButton(onClick = cancel) { Text("Cancel") } })
+}

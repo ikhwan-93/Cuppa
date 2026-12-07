@@ -39,6 +39,7 @@
 
     <!-- Shared notices -->
     <string name="notice_save_failed">Could not save. Nothing was changed.</string>
+    <string name="notice_delete_failed">Could not delete this recipe. Try again.</string>
     <string name="notice_library_full">The library is full. Delete a recipe before adding another.</string>
 
     <!-- Explorer -->

@@ -109,6 +109,7 @@ object CuppaIcons {
         )
     }
     val Play by lazy { lucide("play", "M6 4v16l14-8Z") }
+    val Sliders by lazy { lucide("sliders", "M3 6h4m4 0h10M3 12h10m4 0h4M3 18h6m4 0h8", "M7 3v6m6 0v6m-4 0v6") }
     val Plus by lazy { lucide("plus", "M5 12h14", "M12 5v14") }
     val RotateCcw by lazy {
         lucide(

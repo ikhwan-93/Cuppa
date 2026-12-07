@@ -21,13 +21,9 @@ enum class StorageNoticeState { NONE, UNREADABLE }
 /**
  * The persistent storage notice. It only warns; it never destroys unreadable
  * bytes on its own, because recovery belongs to Settings.
- *
- * Copy follows doc 03. The "Open Settings" action is not offered yet: Settings
- * arrives with plan E, and a link to a route that does not exist would be a
- * dead control.
  */
 @Composable
-fun StorageNotice(state: StorageNoticeState, modifier: Modifier = Modifier) {
+fun StorageNotice(state: StorageNoticeState, modifier: Modifier = Modifier, onSettings: (() -> Unit)? = null) {
     if (state == StorageNoticeState.NONE) return
 
     val colors = CuppaTheme.colors
@@ -53,6 +49,7 @@ fun StorageNotice(state: StorageNoticeState, modifier: Modifier = Modifier) {
                     style = type.body,
                     color = colors.secondaryInk,
                 )
+                if (onSettings != null) CuppaButton("Open Settings", onSettings, variant = CuppaButtonVariant.NEUTRAL)
             }
         }
     }

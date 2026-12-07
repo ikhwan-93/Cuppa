@@ -12,6 +12,12 @@ object Routes {
     const val EXPLORE = "explore"
     const val LIBRARY = "library"
     const val RECIPE = "recipe/{id}"
+    const val SETTINGS = "settings"
+    const val NEW = "editor/new?from={slug}"
+    const val EDIT = "editor/edit/{id}"
+    const val EDITOR_DIRTY = "editorDirty"
+    fun newRecipe(from: String? = null) = if (from == null) "editor/new" else "editor/new?from=${android.net.Uri.encode(from)}"
+    fun edit(id: String) = "editor/edit/${android.net.Uri.encode(id)}"
     const val RECIPE_ID = "id"
 
     /**

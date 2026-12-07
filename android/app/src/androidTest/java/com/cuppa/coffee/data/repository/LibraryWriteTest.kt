@@ -274,15 +274,33 @@ class LibraryWriteTest {
     }
 
     @Test
-    fun resettingEmptiesBothTablesAndZeroesTheRevision() = runBlocking {
+    fun recoveryInvalidatesOlderPreviewsAndDuplicateConfirmations() = runBlocking {
         repository.upsertCustom(valid(id(1), "One", "2026-02-01T00:00:00.000Z"), 0)
+        val preview = (prepareImport(record(), incoming(emptyList(), listOf("latte")), curated) as Result.Ok).value
         repository.setFavorite("latte", true, 1)
-        assertEquals(2L, database.libraryDao().revision())
+        val dao = database.libraryDao()
+        val corrupt = dao.recipes().single().copy(recipeJson = "not json")
+        dao.upsertRecipes(listOf(corrupt))
+        assertEquals(Result.Fail(stale()), repository.resetLibrary(1))
+        assertEquals(listOf(corrupt), dao.recipes())
+        assertEquals(listOf("latte"), dao.favoriteIds())
 
-        assertEquals(Result.Ok(0L), repository.resetLibrary())
+        assertEquals(Result.Ok(3L), repository.resetLibrary(2))
         assertEquals(emptyList<CustomRecipeEntity>(), database.libraryDao().recipes())
         assertEquals(emptyList<String>(), database.libraryDao().favoriteIds())
-        assertEquals(0L, database.libraryDao().revision())
+        val restored = valid(id(2), "Restored", "2026-02-01T00:00:00.000Z")
+        assertEquals(Result.Ok(4L), repository.upsertCustom(restored, 3))
+        assertEquals(Result.Fail(stale()), repository.applyImport(preview, preview.merged.revision))
+        assertEquals(Result.Fail(stale()), repository.resetLibrary(2))
+        assertEquals(LibraryRecord(4, listOf(restored), emptyList()), record())
+    }
+
+    @Test
+    fun resetRefusesReadableLibraryEvenAtExpectedRevision() = runBlocking {
+        repository.setFavorite("latte", true, 0)
+        val before = record()
+        assertTrue(repository.resetLibrary(before.revision) is Result.Fail)
+        assertEquals(before, record())
     }
 
     private fun CustomRecipeEntity.toCustomRecipeTitle(): String {

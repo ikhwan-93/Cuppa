@@ -359,6 +359,6 @@ class ExplorerScreenTest {
         override suspend fun applyImport(preview: ImportPreview, expectedRevision: Long): Result<Long> =
             fail(emptyList())
 
-        override suspend fun resetLibrary(): Result<Long> = fail(emptyList())
+        override suspend fun resetLibrary(expectedRevision: Long): Result<Long> = fail(emptyList())
     }
 }

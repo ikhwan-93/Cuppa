@@ -1,0 +1,13 @@
+<resources>
+    <string name="editor_required">Fill in this field.</string>
+    <string name="editor_schedule">Start with a pour at zero. Increase times and pour targets, and finish at the hot water total.</string>
+    <string name="editor_range">Check the length or amount entered.</string>
+    <string name="editor_format">Check the value and format.</string>
+    <string name="editor_storage">Could not read or save the library. Check storage in Settings and try again.</string>
+    <string name="editor_missing">Recipe not found.</string>
+    <string name="editor_conflict">This recipe changed or was deleted. Reopen it before editing.</string>
+    <string name="editor_retry">The library changed during save. Try saving again.</string>
+    <string name="editor_invalid">Check the highlighted fields before saving.</string>
+    <string name="editor_save">Save and open</string>
+    <string name="editor_discard">Discard changes?</string>
+</resources>

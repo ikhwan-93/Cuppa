@@ -133,17 +133,19 @@ class RecipeDetailTest {
 
     private fun ready(): RecipeUiState.Ready = viewModel.state.value as RecipeUiState.Ready
 
-    private fun customRecipe(): CustomRecipe {
+    private fun customRecipe(pour: Boolean = false): CustomRecipe {
+        val method = if (pour) """{"brewer":"v60","hotWaterGrams":300,"waterTempCelsius":93,"grind":"medium","durationSeconds":180,"stages":[{"kind":"pour","atSeconds":0,"label":"Pour","instruction":"Pour all water.","cumulativeWaterGrams":300}]}"""
+            else """{"yieldGrams":36,"waterTempCelsius":93,"shotTargetSeconds":28}"""
         val json = CuppaJson.parseToJsonElement(
             """
             {
               "id": "custom-3f1c8a52-6b1e-4c3d-9a8b-2d4e6f708192",
               "title": "Bench test",
               "summary": "A short bench note.",
-              "category": "espresso",
+              "category": "${if (pour) "pour-over" else "espresso"}",
               "temperature": "hot",
               "doseGrams": 18,
-              "method": { "yieldGrams": 36, "waterTempCelsius": 93, "shotTargetSeconds": 28 },
+              "method": $method,
               "preparation": ["Prepare the cup."],
               "assembly": ["Serve."],
               "createdAt": "2026-01-02T03:04:05.006Z",
@@ -387,9 +389,47 @@ class RecipeDetailTest {
     }
 
     /** A library the test can move under the screen. */
+    @Test
+    fun editedRecipeResetsDoseWhileFavoriteChangeRetainsIt() {
+        val pour = customRecipe(pour = true)
+        library = FakeLibrary(listOf(pour))
+        launch(id = pour.wire.id)
+        compose.runOnIdle { viewModel.setDraft("40") }
+        compose.waitUntil { ready().scaled.doseTenths == 400 }
+        compose.runOnIdle { viewModel.toggleFavorite() }
+        compose.waitUntil { ready().isFavorite }
+        assertEquals(400, ready().scaled.doseTenths)
+        library.replaceRecipe(customRecipe())
+        compose.waitUntil { ready().revision == 2L }
+        assertEquals(180, ready().scaled.doseTenths)
+    }
+
+    @Test
+    fun failedDeleteKeepsRecipeAndReportsFailure() {
+        val custom = customRecipe()
+        library = FakeLibrary(listOf(custom), deleteError = android.database.sqlite.SQLiteDiskIOException())
+        launch(id = custom.wire.id)
+        compose.runOnIdle { viewModel.delete(ready().revision) { error("Unexpected navigation") } }
+        compose.waitUntil { viewModel.notice.value == RecipeNotice.DELETE_FAILED }
+        compose.onNodeWithText("Could not delete this recipe. Try again.").assertExists()
+        assertEquals(custom.wire.id, ready().recipe.id)
+    }
+
+    @Test
+    fun cancelledDeleteDoesNotReportFailureOrNavigate() {
+        val custom = customRecipe()
+        library = FakeLibrary(listOf(custom), deleteError = kotlinx.coroutines.CancellationException())
+        launch(id = custom.wire.id)
+        compose.runOnIdle { viewModel.delete(ready().revision) { error("Unexpected navigation") } }
+        compose.waitForIdle()
+        assertEquals(null, viewModel.notice.value)
+        assertEquals(custom.wire.id, ready().recipe.id)
+    }
+
     private class FakeLibrary(
-        private val recipes: List<CustomRecipe> = emptyList(),
+        private var recipes: List<CustomRecipe> = emptyList(),
         private val unreadable: List<String> = emptyList(),
+        private val deleteError: Exception? = null,
     ) : LibraryRepository {
 
         private var revision: Long = 0
@@ -414,11 +454,20 @@ class RecipeDetailTest {
         override suspend fun upsertCustom(recipe: CustomRecipe, expectedRevision: Long): Result<Long> =
             fail(emptyList())
 
-        override suspend fun deleteCustom(id: String, expectedRevision: Long): Result<Long> = fail(emptyList())
+        fun replaceRecipe(recipe: CustomRecipe) {
+            recipes = listOf(recipe)
+            revision++
+            snapshots.value = snapshot()
+        }
+
+        override suspend fun deleteCustom(id: String, expectedRevision: Long): Result<Long> {
+            deleteError?.let { throw it }
+            return fail(emptyList())
+        }
 
         override suspend fun applyImport(preview: ImportPreview, expectedRevision: Long): Result<Long> =
             fail(emptyList())
 
-        override suspend fun resetLibrary(): Result<Long> = fail(emptyList())
+        override suspend fun resetLibrary(expectedRevision: Long): Result<Long> = fail(emptyList())
     }
 }

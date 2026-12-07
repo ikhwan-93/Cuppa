@@ -14,6 +14,13 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
+import com.cuppa.coffee.core.model.Result
+import kotlinx.coroutines.runBlocking
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
@@ -87,6 +94,65 @@ class ShellTest {
     }
 
     private fun currentRoute(): String? = navController?.currentBackStackEntry?.destination?.route
+
+    private fun waitForText(text: String) {
+        compose.waitUntil(10_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private fun enter(label: String, value: String) {
+        compose.onNode(hasText(label) and hasSetTextAction()).performScrollTo().performTextReplacement(value)
+    }
+
+    private fun startRecipe() {
+        launch(widthDp = 400)
+        compose.onNodeWithText("My recipes").performClick()
+        waitForText("Add recipe")
+        compose.onNodeWithText("Add recipe").performClick()
+        waitForText("Title")
+    }
+
+    @Test
+    fun createSaveReopenAndConfirmDeletionThroughRoom() {
+        startRecipe()
+        val title = "Saturday espresso"
+        enter("Title", title)
+        enter("Summary", "A balanced morning shot.")
+        enter("Coffee dose (g)", "18")
+        compose.onNodeWithText("Espresso").performScrollTo().performClick()
+        enter("Yield grams", "36")
+        enter("Preparation 1", "Grind and tamp the coffee.")
+        enter("Assembly 1", "Pull the shot into the cup.")
+        compose.onNodeWithText("Save and open").performClick()
+        waitForText("Edit recipe")
+        val record = runBlocking { (container.library.readLibrary() as Result.Ok).value.recipes.single().wire }
+        assertEquals(title, record.title)
+
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        waitForText("Add recipe")
+        compose.onNodeWithText(title).performClick()
+        waitForText("Delete recipe")
+        compose.onNodeWithText("Delete recipe").performScrollTo().performClick()
+        compose.onNodeWithText("Cancel").performClick()
+        assertEquals(1, runBlocking { (container.library.readLibrary() as Result.Ok).value.recipes.size })
+        compose.onNodeWithText("Delete recipe").performClick()
+        compose.onNodeWithText("Delete").performClick()
+        waitForText("No custom recipes yet")
+        assertTrue(runBlocking { (container.library.readLibrary() as Result.Ok).value.recipes.isEmpty() })
+    }
+
+    @Test
+    fun leavingADirtyEditorRequiresExplicitDiscard() {
+        startRecipe()
+        enter("Title", "Unsaved shot")
+        compose.onNodeWithText("Settings").performClick()
+        compose.onNodeWithText("Keep editing").performClick()
+        compose.onNodeWithText("Unsaved shot").assertExists()
+        compose.onNodeWithText("Settings").performClick()
+        compose.onNodeWithText("Discard").performClick()
+        compose.waitForIdle()
+        assertEquals(Routes.SETTINGS, currentRoute())
+        assertTrue(runBlocking { (container.library.readLibrary() as Result.Ok).value.recipes.isEmpty() })
+    }
 
     @Test
     fun atCompactWidthThePrimaryNavigationIsABottomBar() {
