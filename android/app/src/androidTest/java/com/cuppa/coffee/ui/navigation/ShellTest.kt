@@ -170,11 +170,12 @@ class ShellTest {
         launch(width, Routes.newRecipe())
         waitForText("Title")
         enter("Title", "Unsaved shot")
-        requests.trySend(Unit)
+        // Match MainActivity.onNewIntent: deliver on main after the edit has composed.
+        compose.runOnIdle { requests.trySend(Unit) }
         waitForText("Keep editing")
         compose.onNodeWithText("Keep editing").performClick()
         compose.onNodeWithText("Unsaved shot").assertExists()
-        requests.trySend(Unit)
+        compose.runOnIdle { requests.trySend(Unit) }
         waitForText("Discard")
         compose.onNodeWithText("Discard").performClick()
         compose.waitForIdle()
