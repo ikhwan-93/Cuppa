@@ -3,6 +3,7 @@ import Observation
 
 struct BrewSnapshot: Codable, Sendable {
     var version = 1
+    var sessionId = UUID().uuidString
     let recipe: Recipe
     let doseTenths: Int
     var elapsed: Double = 0
@@ -17,6 +18,9 @@ struct BrewSnapshot: Codable, Sendable {
     private(set) var displayedSecond = 0
     private var anchor: ContinuousClock.Instant?
     private let clock = ContinuousClock()
+    private let notifications = BrewNotifications()
+    private let feedback = BrewFeedback()
+    private var lastBoundary = 0
     private let file: URL?
 
     init(fileURL: URL? = nil) {
@@ -48,8 +52,12 @@ struct BrewSnapshot: Codable, Sendable {
         anchor = nil
         presented = true
     }
-    func reconcile() {
+    func reconcile(cues: Bool = false) {
         displayedSecond = Int(elapsed)
+        let boundary = snapshot?.recipe.method.stages?.lastIndex(where: { $0.atSeconds <= displayedSecond }) ?? 0
+        let finished = snapshot?.state == "running" && elapsed >= duration
+        if cues, snapshot?.state == "running", finished || boundary > lastBoundary { feedback.play(finished: finished) }
+        lastBoundary = boundary
         if snapshot?.state == "running", elapsed >= duration {
             snapshot?.elapsed = duration
             snapshot?.state = "finished"
@@ -58,6 +66,7 @@ struct BrewSnapshot: Codable, Sendable {
         }
     }
     func startOrPause() {
+        feedback.stop()
         reconcile()
         guard let state = snapshot?.state, state != "finished" else { return }
         if state == "running" {
@@ -77,12 +86,15 @@ struct BrewSnapshot: Codable, Sendable {
         persist()
     }
     func reset() {
+        feedback.stop()
+        lastBoundary = 0
         snapshot?.elapsed = 0
         snapshot?.state = "idle"
         anchor = nil
         persist()
     }
     func persist() {
+        reconcileNotifications()
         guard let file else { errorMessage = "Session storage unavailable."; return }
         do {
             guard var saved = snapshot, saved.state != "idle" else {
@@ -93,5 +105,12 @@ struct BrewSnapshot: Codable, Sendable {
             saved.savedAt = Date()
             try JSONEncoder().encode(saved).write(to: file, options: .atomic)
         } catch { errorMessage = "Couldn't save brew. Recovery may be unavailable." }
+    }
+    func reconcileNotifications() {
+        let current = snapshot
+        let elapsed = elapsed
+        let enabled = UserDefaults.standard.bool(forKey: "cuppa.backgroundCues.v1")
+        let sound = UserDefaults.standard.object(forKey: "cuppa.sound.v1") as? Bool ?? true
+        Task { await notifications.reconcile(snapshot: current, elapsed: elapsed, enabled: enabled, sound: sound) }
     }
 }

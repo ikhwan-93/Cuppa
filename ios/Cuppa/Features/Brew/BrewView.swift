@@ -35,7 +35,7 @@ struct BrewView: View {
                                 Button("Reset", role: .destructive) { confirmingReset = true }
                             }
                         }
-                        Text("Watch your scale. Background cues are unavailable in this build.").font(.footnote)
+                        Text("Notifications may be delayed or silenced. Watch your scale.").font(.footnote)
                         if let error = brew.errorMessage { Text(error).foregroundStyle(.red) }
                     }.padding()
                 } else { ContentUnavailableView("No active brew", systemImage: "cup.and.saucer") }
@@ -47,7 +47,7 @@ struct BrewView: View {
             }
             .task {
                 while !Task.isCancelled {
-                    brew.reconcile()
+                    brew.reconcile(cues: true)
                     do { try await Task.sleep(for: .seconds(1)) } catch { return }
                 }
             }

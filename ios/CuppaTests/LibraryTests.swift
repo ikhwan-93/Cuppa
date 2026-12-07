@@ -2,6 +2,25 @@ import XCTest
 @testable import Cuppa
 
 final class LibraryTests: XCTestCase {
+    @MainActor func testReopenPersistentLibrary() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent("library.store")
+        var recipe = try XCTUnwrap(Catalog.bundled().first)
+        recipe.id = "custom-" + UUID().uuidString.lowercased()
+        recipe.provenance = nil
+        do {
+            let store = LibraryStore(storeURL: url)
+            XCTAssertTrue(store.available)
+            try store.save(recipe, expectedUpdatedAt: nil)
+            store.toggleFavorite(recipe.id)
+        }
+        let reopened = LibraryStore(storeURL: url)
+        XCTAssertTrue(reopened.available)
+        XCTAssertEqual(reopened.recipes.first?.id, recipe.id)
+        XCTAssertTrue(reopened.favorites.contains(recipe.id))
+    }
     @MainActor func testBackupMergeIsIdempotentAndRejectsStalePreview() throws {
         let store = LibraryStore(inMemory: true)
         var recipe = try XCTUnwrap(Catalog.bundled().first)

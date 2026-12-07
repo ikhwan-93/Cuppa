@@ -31,18 +31,26 @@ enum CuppaMigrationPlan: SchemaMigrationPlan {
     var errorMessage: String?
     private var container: ModelContainer?
 
-    init(inMemory: Bool = false) {
+    init(inMemory: Bool = false, storeURL: URL? = nil) {
         do {
             let schema = Schema(versionedSchema: CuppaSchemaV1.self)
-            let configuration = ModelConfiguration("CuppaLibrary", schema: schema,
-                isStoredInMemoryOnly: inMemory, cloudKitDatabase: .none)
+            let configuration: ModelConfiguration
+            if let storeURL {
+                configuration = ModelConfiguration("CuppaLibrary", schema: schema, url: storeURL, cloudKitDatabase: .none)
+            } else {
+                configuration = ModelConfiguration("CuppaLibrary", schema: schema,
+                    isStoredInMemoryOnly: inMemory, cloudKitDatabase: .none)
+            }
             let store = try ModelContainer(for: schema, migrationPlan: CuppaMigrationPlan.self,
                                            configurations: [configuration])
             let context = ModelContext(store)
             context.autosaveEnabled = false
             favorites = Set(try context.fetch(FetchDescriptor<CuppaSchemaV1.FavoriteEntity>()).map(\.recipeId))
             recipes = try context.fetch(FetchDescriptor<CuppaSchemaV1.CustomRecipeEntity>()).map {
-                try JSONDecoder().decode(Recipe.self, from: $0.recipeJSON)
+                let recipe = try JSONDecoder().decode(Recipe.self, from: $0.recipeJSON)
+                try Validation.customFields(recipe)
+                guard recipe.id == $0.id else { throw ValidationError(code: "invalid_field", path: "/id") }
+                return recipe
             }.sorted { ($0.updatedAt ?? "") > ($1.updatedAt ?? "") }
             container = store
             available = true
@@ -70,6 +78,10 @@ enum CuppaMigrationPlan: SchemaMigrationPlan {
             recipe.createdAt = previous?.createdAt ?? timestamp
             recipe.updatedAt = timestamp
             recipe.provenance = nil
+            recipe.title = recipe.title.trimmingCharacters(in: .whitespacesAndNewlines).precomposedStringWithCanonicalMapping
+            recipe.summary = recipe.summary.trimmingCharacters(in: .whitespacesAndNewlines).precomposedStringWithCanonicalMapping
+            recipe.preparation = recipe.preparation.map { $0.trimmingCharacters(in: .whitespacesAndNewlines).precomposedStringWithCanonicalMapping }
+            recipe.assembly = recipe.assembly.map { $0.trimmingCharacters(in: .whitespacesAndNewlines).precomposedStringWithCanonicalMapping }
             let bytes = try JSONEncoder().encode(recipe)
             if let row { row.recipeJSON = bytes }
             else { context.insert(CuppaSchemaV1.CustomRecipeEntity(id: recipe.id, recipeJSON: bytes)) }

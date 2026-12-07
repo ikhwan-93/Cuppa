@@ -1,5 +1,6 @@
 import SwiftUI
 import UniformTypeIdentifiers
+import UserNotifications
 
 struct BackupDocument: FileDocument {
     static var readableContentTypes: [UTType] { [.json] }
@@ -11,6 +12,10 @@ struct BackupDocument: FileDocument {
 
 struct SettingsView: View {
     @Environment(LibraryStore.self) private var library
+    @Environment(BrewStore.self) private var brew
+    @AppStorage("cuppa.backgroundCues.v1") private var backgroundCues = false
+    @AppStorage("cuppa.sound.v1") private var sound = true
+    @AppStorage("cuppa.haptics.v1") private var haptics = true
     @AppStorage("cuppa.theme.v1") private var theme = "System"
     @State private var exporting = false
     @State private var document: BackupDocument?
@@ -49,11 +54,25 @@ struct SettingsView: View {
                 Text("Backups include custom recipes and favorites. Settings and brew sessions are excluded. Nothing is uploaded.")
             }
             Section("Brew cues") {
-                Text("This build uses foreground visual guidance. Sound, haptics and background notifications are not yet available.")
+                Toggle("Sound", isOn: $sound)
+                Toggle("Haptics", isOn: $haptics)
+                Toggle("Background notifications", isOn: $backgroundCues)
+                    .onChange(of: backgroundCues) { _, enabled in
+                        Task {
+                            if enabled {
+                                let granted = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
+                                if !granted { backgroundCues = false; error = "Notifications denied. Enable notifications in iOS Settings for background cues." }
+                            }
+                            brew.reconcileNotifications()
+                        }
+                    }
+                Link("Open iOS Settings", destination: URL(string: UIApplication.openSettingsURLString)!)
+                Text("Notifications may be delayed or silenced. Watch your scale. Background haptics are controlled by iOS.")
             }
             if let error { Text(error).foregroundStyle(.red) }
         }
         .navigationTitle("Settings")
+        .onChange(of: sound) { brew.reconcileNotifications() }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
             guard case .success(let url) = result else { return }
             reading = true

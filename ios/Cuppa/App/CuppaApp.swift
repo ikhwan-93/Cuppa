@@ -1,6 +1,7 @@
 import SwiftUI
 
 @main struct CuppaApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     var body: some Scene { WindowGroup { RootView() } }
 }
 
@@ -35,8 +36,9 @@ struct RootView: View {
         }
         .sheet(isPresented: $brew.presented) { BrewView().environment(brew) }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { brew.reconcile() } else { brew.persist() }
+            if phase == .active { brew.reconcile(); brew.reconcileNotifications() } else { brew.persist() }
         }
+        .onReceive(NotificationCenter.default.publisher(for: .init("CuppaOpenBrew"))) { _ in brew.presented = true }
         .alert("Saved data", isPresented: Binding(get: { library.errorMessage != nil }, set: { if !$0 { library.errorMessage = nil } })) {
             Button("OK") { library.errorMessage = nil }
         } message: { Text(library.errorMessage ?? "") }
