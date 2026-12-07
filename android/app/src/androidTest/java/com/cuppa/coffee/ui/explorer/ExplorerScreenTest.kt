@@ -220,7 +220,7 @@ class ExplorerScreenTest {
      */
     @Test
     fun aStaleRevisionWritesNothingAndLeavesTheControlUnchecked() {
-        launch()
+        launch(widthDp = 320)
         val recipe = content().results.first()
         val toggle = compose.onNode(hasContentDescription("Add ${recipe.title} to favorites"))
         scrollTo(hasContentDescription("Add ${recipe.title} to favorites"))
