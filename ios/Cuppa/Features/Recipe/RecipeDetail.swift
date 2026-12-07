@@ -2,6 +2,7 @@ import SwiftUI
 
 struct RecipeDetail: View {
     @State private var duplicating = false
+    @Environment(BrewStore.self) private var brew
     let recipe: Recipe
     @State private var dose: Int
     init(recipe: Recipe) {
@@ -90,5 +91,8 @@ struct RecipeDetail: View {
         }.navigationTitle("Recipe").navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Duplicate") { duplicating = true } }
             .sheet(isPresented: $duplicating) { RecipeEditor(recipe: recipe, duplicate: true) }
+            .safeAreaInset(edge: .bottom) {
+                Button(brew.active ? "Return to brew" : "Start guided brew") { brew.prepare(recipe, dose: dose) }.padding()
+            }
     }
 }

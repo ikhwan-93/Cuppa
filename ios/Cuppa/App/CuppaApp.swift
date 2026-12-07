@@ -6,6 +6,8 @@ import SwiftUI
 
 struct RootView: View {
     @State private var library = LibraryStore()
+    @State private var brew = BrewStore()
+    @Environment(\.scenePhase) private var scenePhase
     @State private var catalog: [Recipe]?
     @State private var failed = false
     @AppStorage("cuppa.theme.v1") private var theme = "System"
@@ -23,12 +25,18 @@ struct RootView: View {
                 LibraryView()
             }.tabItem { Label("My recipes", systemImage: "books.vertical") }
             NavigationStack {
-                Form { Picker("Appearance", selection: $theme) {
-                    ForEach(["System", "Light", "Dark"], id: \.self) { Text($0) }
-                } }.navigationTitle("Settings")
+                SettingsView()
             }.tabItem { Label("Settings", systemImage: "gearshape") }
         }
         .environment(library)
+        .environment(brew)
+        .safeAreaInset(edge: .bottom) {
+            if brew.active { Button("Return to brew") { brew.presented = true }.padding(8) }
+        }
+        .sheet(isPresented: $brew.presented) { BrewView().environment(brew) }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { brew.reconcile() } else { brew.persist() }
+        }
         .alert("Saved data", isPresented: Binding(get: { library.errorMessage != nil }, set: { if !$0 { library.errorMessage = nil } })) {
             Button("OK") { library.errorMessage = nil }
         } message: { Text(library.errorMessage ?? "") }

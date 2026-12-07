@@ -34,6 +34,7 @@ struct RecipeEditor: View {
     @State private var error: String?
     @State private var discard = false
     @State private var dirty = false
+    @State private var doseText: String
     private let expectedUpdatedAt: String?
 
     init(recipe: Recipe, duplicate: Bool) {
@@ -46,6 +47,7 @@ struct RecipeEditor: View {
         }
         expectedUpdatedAt = copy.updatedAt
         _draft = State(initialValue: copy)
+        _doseText = State(initialValue: String(copy.doseGrams))
     }
 
     var body: some View {
@@ -53,6 +55,7 @@ struct RecipeEditor: View {
             Form {
                 TextField("Title", text: $draft.title)
                 TextField("Summary", text: $draft.summary, axis: .vertical)
+                TextField("Coffee dose (g)", text: $doseText).keyboardType(.decimalPad)
                 Section("Preparation") {
                     ForEach(draft.preparation.indices, id: \.self) { index in
                         TextField("Instruction", text: $draft.preparation[index], axis: .vertical)
@@ -66,6 +69,7 @@ struct RecipeEditor: View {
                 if let error { Text(error).foregroundStyle(.red) }
             }
             .onChange(of: draft.title) { dirty = true }
+            .onChange(of: doseText) { dirty = true }
             .onChange(of: draft.summary) { dirty = true }
             .onChange(of: draft.preparation) { dirty = true }
             .onChange(of: draft.assembly) { dirty = true }
@@ -74,6 +78,14 @@ struct RecipeEditor: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { if dirty { discard = true } else { dismiss() } } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
+                        let doseInput = doseText.trimmingCharacters(in: .whitespacesAndNewlines)
+                        guard doseInput.range(of: "^[0-9]+(?:[.,][0-9])?$", options: .regularExpression) != nil,
+                              let dose = Double(doseInput.replacingOccurrences(of: ",", with: ".")),
+                              (5...(draft.category == .espresso ? 30.0 : 100.0)).contains(dose) else {
+                            error = "Enter coffee dose between 5 and \(draft.category == .espresso ? 30 : 100) g, with at most one decimal place."
+                            return
+                        }
+                        draft.doseGrams = dose
                         guard (1...80).contains(draft.title.trimmingCharacters(in: .whitespacesAndNewlines).unicodeScalars.count),
                               (1...180).contains(draft.summary.trimmingCharacters(in: .whitespacesAndNewlines).unicodeScalars.count),
                               (draft.preparation + draft.assembly).allSatisfy({ (1...280).contains($0.trimmingCharacters(in: .whitespacesAndNewlines).unicodeScalars.count) }) else {
