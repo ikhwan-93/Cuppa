@@ -236,11 +236,11 @@ class ScaleTest {
     @Test
     fun milkVolumeScalesButMilkTemperatureDoesNot() {
         val latte = Fixtures.recipe("latte").toDomain() as EspressoRecipe
-        assertEquals(60, latte.milkTempCelsius)
+        assertEquals(68, latte.milkTempCelsius)
 
         val scaled = scaleRecipe(latte, 200)
         assertEquals(2_000, scaled.milkMlTenths)
-        assertEquals(60, scaled.milkTempCelsius)
+        assertEquals(68, scaled.milkTempCelsius)
     }
 
     private fun pourOver(hotWaterGrams: Double, iceGrams: Double?, doseGrams: Double): PourOverRecipe =

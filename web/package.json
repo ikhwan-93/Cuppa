@@ -12,6 +12,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "audit:recipes": "node scripts/audit-recipes.mjs",
     "test:e2e": "playwright test"
   },
   "dependencies": {

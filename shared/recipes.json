@@ -51,7 +51,7 @@
       ]},
       "preparation": ["Rinse the Wave filter, discard the water, add the grounds and tare the scale."],
       "assembly": ["Remove the dripper once the bed has drained."],
-      "provenance": {"kind": "adaptation", "note": "Stumptown supplies the dose, water, bloom, second target and final time range. Cuppa groups the finishing pulses into one stage and supplies a guide temperature.", "sources": [{"title": "Brew Guide: Kalita Wave", "publisher": "Stumptown Coffee Roasters", "url": "https://www.stumptowncoffee.com/pages/brew-guide-kalita-wave"}]}
+      "provenance": {"kind": "adaptation", "note": "Stumptown supplies the dose, water, bloom, second target and final time range, and suggests water just off the boil (about 205 °F). Cuppa groups the finishing pulses into one stage and uses a lower 94 °C guide temperature.", "sources": [{"title": "Brew Guide: Kalita Wave", "publisher": "Stumptown Coffee Roasters", "url": "https://www.stumptowncoffee.com/pages/brew-guide-kalita-wave"}]}
     },
     {
       "id": "stumptown-chemex", "title": "Stumptown Chemex", "summary": "A batch brew with three generous pours through thick paper.",
@@ -63,7 +63,7 @@
       ]},
       "preparation": ["Use an eight-cup Chemex and a bonded paper filter with its thick fold against the spout.", "Rinse the filter, discard the water, add the grounds and tare the scale."],
       "assembly": ["Check the drawdown at the final cue. Remove the filter, swirl the carafe and serve."],
-      "provenance": {"kind": "published-baseline", "note": "Stumptown publishes the input weights, pour starts and four-minute check. The guide temperature is Cuppa’s starting point.", "sources": [{"title": "Brew Guide: Chemex", "publisher": "Stumptown Coffee Roasters", "url": "https://www.stumptowncoffee.com/pages/brew-guide-chemex"}]}
+      "provenance": {"kind": "published-baseline", "note": "Stumptown publishes the input weights, pour starts and four-minute check, and suggests water just off the boil (about 205 °F). Cuppa uses a lower 94 °C guide temperature as its starting point.", "sources": [{"title": "Brew Guide: Chemex", "publisher": "Stumptown Coffee Roasters", "url": "https://www.stumptowncoffee.com/pages/brew-guide-chemex"}]}
     },
     {
       "id": "philocoffea-iced-v60", "title": "Japanese Iced V60", "summary": "Five small pours flash-chill onto weighed ice.",
@@ -99,7 +99,7 @@
       ]},
       "preparation": ["Rinse and drain a reusable metal cone filter.", "Weigh the ice into the Chemex, add filter and grounds, and tare the assembly."],
       "assembly": ["Gently stir once drained, then serve without adding unmeasured ice."],
-      "provenance": {"kind": "adaptation", "note": "CoffeeGeek gives a 35 g dose, 250 g ice, roughly 250 g hot water, a 70 g bloom over about 20 seconds and a 30-second pause. The end cue is Cuppa’s; 205 °F rounds to 96 °C.", "sources": [{"title": "Japanese Iced Coffee How To", "publisher": "CoffeeGeek", "url": "https://coffeegeek.com/guides/howtos/japanese-iced-coffee-how-to/"}]}
+      "provenance": {"kind": "adaptation", "note": "CoffeeGeek gives a 35 g dose, 250 g ice, about 250 ml of hot water, a 70 g bloom over about 20 seconds and a 30-second pause. Cuppa weighs the water at 250 g, about 4 % more than 250 ml; the end cue is Cuppa’s; 205 °F rounds to 96 °C.", "sources": [{"title": "Japanese Iced Coffee How To", "publisher": "CoffeeGeek", "url": "https://coffeegeek.com/guides/howtos/japanese-iced-coffee-how-to/"}]}
     },
     {
       "id": "double-espresso", "title": "Double Espresso", "summary": "A scale-first 1:2 double shot.", "category": "espresso", "temperature": "hot", "doseGrams": 20,
@@ -121,9 +121,9 @@
     },
     {
       "id": "flat-white", "title": "Flat White", "summary": "Silky microfoam over a double shot.", "category": "espresso", "temperature": "hot", "doseGrams": 18,
-      "method": {"yieldGrams": 36, "waterTempCelsius": 93, "shotTargetSeconds": 28, "milkMl": 120, "milkTempCelsius": 60},
+      "method": {"yieldGrams": 36, "waterTempCelsius": 93, "shotTargetSeconds": 28, "milkMl": 120, "milkTempCelsius": 66},
       "preparation": ["Preheat the machine and cup. Prepare and tamp a double basket, then tare the cup."], "assembly": ["Steam until glossy with minimal foam.", "Pour close to the surface into a small warm cup."],
-      "provenance": {"kind": "adaptation", "note": "The reference uses four US fl oz of steamed milk. Cuppa rounds to a 120 mL input measure and sets its own weighed shot.", "sources": [{"title": "Flat White: What It Is & How to Make It", "publisher": "A Couple Cooks", "url": "https://www.acouplecooks.com/flat-white/"}]}
+      "provenance": {"kind": "adaptation", "note": "The reference uses four US fl oz of steamed milk and steams it to about 150 °F. Cuppa rounds to a 120 mL input measure, records 66 °C and sets its own weighed shot.", "sources": [{"title": "Flat White: What It Is & How to Make It", "publisher": "A Couple Cooks", "url": "https://www.acouplecooks.com/flat-white/"}]}
     },
     {
       "id": "cappuccino", "title": "Cappuccino", "summary": "A compact cup with an airy, defined foam cap.", "category": "espresso", "temperature": "hot", "doseGrams": 18,
@@ -133,21 +133,21 @@
     },
     {
       "id": "latte", "title": "Caffè Latte", "summary": "A milk-forward espresso with a thin foam cap.", "category": "espresso", "temperature": "hot", "doseGrams": 18,
-      "method": {"yieldGrams": 36, "waterTempCelsius": 93, "shotTargetSeconds": 28, "milkMl": 180, "milkTempCelsius": 60},
+      "method": {"yieldGrams": 36, "waterTempCelsius": 93, "shotTargetSeconds": 28, "milkMl": 180, "milkTempCelsius": 68},
       "preparation": ["Preheat the machine and cup. Prepare and tamp a double basket, then tare the cup."], "assembly": ["Steam with a little air, then roll the milk until glossy.", "Pour into the espresso, finishing with a thin foam cap."],
-      "provenance": {"kind": "adaptation", "note": "The guide describes several sizes. This is Cuppa’s larger milk-forward preset with a separately weighed double.", "sources": [{"title": "How to Make a Latte at Home", "publisher": "A Couple Cooks", "url": "https://www.acouplecooks.com/how-to-make-a-latte/"}]}
+      "provenance": {"kind": "adaptation", "note": "The guide describes several sizes and warms the milk to 150-160 °F. This is Cuppa’s larger milk-forward preset with a separately weighed double, and 68 °C is the midpoint of that range.", "sources": [{"title": "How to Make a Latte at Home", "publisher": "A Couple Cooks", "url": "https://www.acouplecooks.com/how-to-make-a-latte/"}]}
     },
     {
       "id": "iced-latte", "title": "Iced Latte", "summary": "Cold milk and a double over ice.", "category": "espresso", "temperature": "iced", "doseGrams": 18,
       "method": {"yieldGrams": 36, "waterTempCelsius": 93, "shotTargetSeconds": 28, "milkMl": 120, "iceGrams": 100},
       "preparation": ["Heat the machine. Prepare and tamp a double basket, then tare a separate espresso cup."], "assembly": ["Add weighed ice and cold milk to a glass.", "Pour the shot over the milk and stir."],
-      "provenance": {"kind": "adaptation", "note": "The reference supplies the cold milk range and assembly. Cuppa sets a milk measure, weighed shot and weighed ice, and omits added sweetener.", "sources": [{"title": "Easy Iced Latte", "publisher": "A Couple Cooks", "url": "https://www.acouplecooks.com/iced-latte/"}]}
+      "provenance": {"kind": "adaptation", "note": "The reference supplies the cold milk range and builds the drink by adding espresso to the ice, then milk. Cuppa sets a milk measure, weighed shot and weighed ice, omits added sweetener, and pours the shot over the milk instead.", "sources": [{"title": "Easy Iced Latte", "publisher": "A Couple Cooks", "url": "https://www.acouplecooks.com/iced-latte/"}]}
     },
     {
       "id": "iced-spanish-latte", "title": "Iced Spanish Latte", "summary": "Condensed milk softens a double shot over ice.", "category": "espresso", "temperature": "iced", "doseGrams": 18,
       "method": {"yieldGrams": 36, "waterTempCelsius": 93, "shotTargetSeconds": 28, "milkMl": 120, "iceGrams": 100, "condensedMilkGrams": 20},
       "preparation": ["Heat the machine. Prepare and tamp a double basket, then tare a separate espresso cup."], "assembly": ["Stir the condensed milk into the fresh shot until dissolved.", "Add weighed ice and cold milk to the glass, then add the sweetened shot and stir."],
-      "provenance": {"kind": "adaptation", "note": "The source describes an iced variation with condensed milk. Cuppa supplies the weighed shot, milk, ice and condensed milk quantities.", "sources": [{"title": "Spanish Latte (condensed milk coffee)", "publisher": "Little Sugar Snaps", "url": "https://www.littlesugarsnaps.com/spanish-latte/"}]}
+      "provenance": {"kind": "adaptation", "note": "The source describes an iced variation with condensed milk and states a 1:1 coffee-to-milk ratio (90 ml each), built over ice with the milk on top. Cuppa supplies the weighed shot, milk, ice and condensed milk quantities, departs from that ratio with 120 mL of milk, and adds the milk before the shot.", "sources": [{"title": "Spanish Latte (condensed milk coffee)", "publisher": "Little Sugar Snaps", "url": "https://www.littlesugarsnaps.com/spanish-latte/"}]}
     },
     {
       "id": "espresso-tonic", "title": "Espresso Tonic", "summary": "Crisp tonic and a double shot over ice.", "category": "espresso", "temperature": "iced", "doseGrams": 18,
@@ -159,7 +159,7 @@
       "id": "iced-americano", "title": "Iced Americano", "summary": "A double shot lengthened with chilled water.", "category": "espresso", "temperature": "iced", "doseGrams": 18,
       "method": {"yieldGrams": 36, "waterTempCelsius": 93, "shotTargetSeconds": 28, "dilutionWaterMl": 100, "iceGrams": 100},
       "preparation": ["Heat the machine. Prepare and tamp a double basket, then tare a separate espresso cup."], "assembly": ["Put weighed ice and cold water in the glass.", "Add the shot and stir once."],
-      "provenance": {"kind": "house", "note": "The drink reference documents the cold water and ice build. Cuppa chooses a more diluted serving with a weighed double.", "sources": [{"title": "Iced Americano", "publisher": "A Couple Cooks", "url": "https://www.acouplecooks.com/iced-americano/"}]}
+      "provenance": {"kind": "house", "note": "The drink reference documents the cold water and ice build: its cold water is 2 tablespoons (30 mL) and optional, and it prefers no dilution at all. Cuppa keeps a more diluted 100 mL serving with a weighed double.", "sources": [{"title": "Iced Americano", "publisher": "A Couple Cooks", "url": "https://www.acouplecooks.com/iced-americano/"}]}
     }
   ]
 }
