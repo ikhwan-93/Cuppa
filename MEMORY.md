@@ -285,10 +285,26 @@ $env:Path = "$env:ANDROID_HOME\platform-tools;$env:Path"
 ### Web Phase 1 (merged to `main` as `511fe38`)
 - Phase 1 gates: lint 0, typecheck 0, `npm test` 16 files / 336 tests, `npm run build`
   27 static pages, Playwright 386 passed / 1 skipped.
-- `mobile-and-wake-lock`: 4 commits (`75a46c7` ... `ada47a5`), **never pushed**. Wake lock
-  only while a brew runs or is paused, and only for the owner.
-- Not done: Vercel deploy, user's visual review, screen-reader pass, text size/forced
-  colours, logo decision. Real Safari/Firefox are covered by the e2e suite.
+- `mobile-and-wake-lock`: merged as `b0fa18d` (PR #5). Wake lock only while a brew runs or
+  is paused; safe-area insets; pull-to-refresh contained mid-brew.
+- Not done: user's visual review, screen-reader pass, text size/forced colours.
+
+### Web deploy (Vercel, live 2026-12-09)
+- Project `ikhwan5/cuppa` (`prj_ShhjwYSjUdTwXqMqtB31Xd4f1A13`), framework Next.js,
+  **root directory `web`**, production branch `main`, Node 26.x.
+- Live: **https://cuppa-nine.vercel.app** (also `cuppa-ikhwan5.vercel.app`,
+  `cuppa-git-main-ikhwan5.vercel.app`). No custom domain; `cuppa.vercel.app` is taken.
+- The Vercel GitHub app is installed and posts a commit status, so a push to `main` deploys
+  automatically. Verified `Vercel -> success` at `a8ec95c`.
+- Deployed **without** `NEXT_PUBLIC_*` values on purpose. Doc 06 production gate checked in
+  a real browser on the live URL: `/`, `/recipes/flat-white` and `/settings` all return 200;
+  the Account section says "Accounts are not configured in this build.", there is no email
+  field and no sign-in button, and there are zero console errors.
+- Gotcha: `vercel deploy` run from `web/` uploads local files and conflicts with a
+  `rootDirectory` of `web` ("The specified Root Directory does not exist"). Use the Git
+  integration (a push) or the v13 deployments API with `gitSource` instead.
+- Turning accounts on: set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in
+  the project's Environment Variables, then redeploy.
 
 ### Web sync (merged to `main` as `538c577`, PR #4)
 - Branch cut from `phase-1-release-gates` (`a27d640`) in `.worktrees/web-sync`; the catalog
@@ -432,9 +448,10 @@ $env:Path = "$env:ANDROID_HOME\platform-tools;$env:Path"
    Android icon (needs a background decision, the master has no transparency) and a social
    card; plus the doc 06 copy and visual judgement passes.
 3. Git author identity.
-4. ~~Merge the Phase 1 PR, push `mobile-and-wake-lock`, deploy to Vercel.~~ Phase 1 PR is
-   merged (`511fe38`, PR #1) and `mobile-and-wake-lock` is pushed and merged (`b0fa18d`,
-   PR #5). Still open: Vercel deploy.
+4. ~~Merge the Phase 1 PR, push `mobile-and-wake-lock`, deploy to Vercel.~~ **All done:** Phase
+   1 PR merged (`511fe38`), `mobile-and-wake-lock` merged (`b0fa18d`), and the site is live at
+   https://cuppa-nine.vercel.app (see "Web deploy" above). Remaining user choices: a custom
+   domain, and whether to switch accounts on for the deployed build.
 5. Apple developer account for signed iOS builds.
 
 ## 6. Next actions
