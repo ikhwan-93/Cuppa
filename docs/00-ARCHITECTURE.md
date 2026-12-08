@@ -1,6 +1,6 @@
 # 00 — Cuppa implementation blueprint
 
-**Audience:** DeepSeek 4 Pro. Implement against these contracts, not against screen mockups alone. This handoff ships specifications and an immutable seed catalog, not an application. V1 is local-first, English (UI strings centralized for future localization), metric, no accounts or sync. Only espresso-based drinks and hot/flash-chilled pour-over; no cold brew, immersion, moka, equipment marketplace, telemetry or subscriptions. Espresso-based drinks may be dairy-free or have no milk. Do not add a third category.
+**Audience:** DeepSeek 4 Pro. Implement against these contracts, not against screen mockups alone. This handoff ships specifications and an immutable seed catalog, not an application. V1 is local-first, English (UI strings centralized for future localization), metric. Accounts and sync are optional on every platform and follow `docs/superpowers/specs/2026-12-07-accounts-and-sync.md`: a device that never signs in keeps working with no account. Only espresso-based drinks and hot/flash-chilled pour-over; no cold brew, immersion, moka, equipment marketplace, telemetry or subscriptions. Espresso-based drinks may be dairy-free or have no milk. Do not add a third category.
 
 ## Repository map (target at implementation)
 

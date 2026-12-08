@@ -15,6 +15,8 @@ import { createBrowserClock } from '@/platform/clock';
 import { createLibraryStore, type LibraryStore, type LibraryStoreState } from '@/platform/library-store';
 import { getLockManager } from '@/platform/locks';
 import { createSettingsStore, type SettingsState, type SettingsStore } from '@/platform/settings-store';
+import { browserTransport } from '@/platform/sync/fetch-transport';
+import { createAccountStore, type AccountState, type AccountStore } from '@/platform/sync/account-store';
 import { getBrowserStore } from '@/platform/storage';
 import { emptyLibrary } from '@/core/library';
 
@@ -22,6 +24,7 @@ export interface AppStores {
   library: LibraryStore;
   brew: BrewStore;
   settings: SettingsStore;
+  account: AccountStore;
   audio: CuePlayer;
   announcer: Announcer;
   curatedIds: readonly string[];
@@ -42,6 +45,15 @@ const SERVER_SETTINGS_STATE: SettingsState = {
   resolvedTheme: 'light',
   status: 'ready',
   corruptRaw: null,
+};
+
+const SERVER_ACCOUNT_STATE: AccountState = {
+  configured: false,
+  session: null,
+  status: 'unavailable',
+  busy: false,
+  message: null,
+  statusText: 'Your recipes stay on this device.',
 };
 
 const SERVER_BREW_STATE: BrewState = {
@@ -80,7 +92,24 @@ export function AppProviders({
     const announcer = createAnnouncer();
     const settings = createSettingsStore({ store });
     const audio = createCuePlayer({ enabled: settings.getState().settings.sound });
-    const library = createLibraryStore({ store, locks, curatedIds });
+    // The account store is created after the library it writes through, and the
+    // library reports each local edit back to it. The hook reads the variable at
+    // call time, so it is never stale and never undefined when invoked.
+    let account: AccountStore | null = null;
+    const library = createLibraryStore({
+      store,
+      locks,
+      curatedIds,
+      onLocalWrite: () => {
+        void account?.pushAfterLocalWrite();
+      },
+    });
+    account = createAccountStore({
+      store,
+      transport: browserTransport(),
+      library,
+      curatedIds: () => curatedIds,
+    });
     const brew = createBrewStore({
       store,
       locks,
@@ -89,11 +118,11 @@ export function AppProviders({
       announce: (event) => announcer.say(announcementText(event)),
       newSessionId: () => crypto.randomUUID(),
     });
-    return { library, brew, settings, audio, announcer, curatedIds };
+    return { library, brew, settings, account, audio, announcer, curatedIds };
   }, [curatedIds]);
 
   useEffect(() => {
-    const { library, brew, settings, audio } = stores;
+    const { library, brew, settings, account, audio } = stores;
 
     const unsubscribeSettings = settings.subscribe(() => {
       audio.setEnabled(settings.getState().settings.sound);
@@ -121,6 +150,10 @@ export function AppProviders({
     window.addEventListener('storage', onStorage);
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('pagehide', onPageHide);
+
+    // App start: one quiet pull and merge when a session is stored. It never
+    // blocks the first paint and never writes when signed out.
+    void account.refresh();
 
     // Abortable tick loop aligned to the next displayed second. The store only
     // publishes when the visible second, stage or state changes.
@@ -196,6 +229,11 @@ export function useSettings(): SettingsState {
 export function useBrew(): BrewState {
   const { brew } = useStores();
   return useSyncExternalStore(brew.subscribe, brew.getState, () => SERVER_BREW_STATE);
+}
+
+export function useAccount(): AccountState {
+  const { account } = useStores();
+  return useSyncExternalStore(account.subscribe, account.getState, () => SERVER_ACCOUNT_STATE);
 }
 
 export function useAnnouncement(): string {

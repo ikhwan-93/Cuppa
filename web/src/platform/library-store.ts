@@ -30,6 +30,12 @@ export interface LibraryStoreDeps {
   locks: LockManagerLike | null;
   curatedIds: readonly string[];
   now?: () => Date;
+  /**
+   * Called after a save, delete or favorite change succeeds, so sync can push
+   * it. Never called for an import or a refused write: those are not local
+   * edits the device is responsible for sending.
+   */
+  onLocalWrite?: () => void;
 }
 
 export interface LibraryStore {
@@ -98,7 +104,7 @@ export function createLibraryStore(deps: LibraryStoreDeps): LibraryStore {
 
   const refuse = (reason: WriteRefusal): StoreWriteResult => ({ ok: false, reason });
 
-  const mutate = async (mutation: Mutation): Promise<StoreWriteResult> => {
+  const mutate = async (mutation: Mutation, localWrite = false): Promise<StoreWriteResult> => {
     if (deps.store === null) return refuse('unavailable');
     if (deps.locks === null) return refuse('locks_unsupported');
 
@@ -127,7 +133,10 @@ export function createLibraryStore(deps: LibraryStoreDeps): LibraryStore {
       return refuse(locked.reason === 'unsupported' ? 'locks_unsupported' : 'storage_failed');
     }
 
-    if (locked.value.ok) setState(compute());
+    if (locked.value.ok) {
+      setState(compute());
+      if (localWrite && locked.value.ok) deps.onLocalWrite?.();
+    }
     return locked.value;
   };
 
@@ -146,7 +155,7 @@ export function createLibraryStore(deps: LibraryStoreDeps): LibraryStore {
     },
 
     toggleFavorite(id: string): Promise<StoreWriteResult> {
-      return mutate((current) => ({ ok: true, value: toggleFavorite(current, id) }));
+      return mutate((current) => ({ ok: true, value: toggleFavorite(current, id) }), true);
     },
 
     saveCustom(recipe: CustomRecipe, options: { baseUpdatedAt: string | null }): Promise<StoreWriteResult> {
@@ -161,11 +170,11 @@ export function createLibraryStore(deps: LibraryStoreDeps): LibraryStore {
           return refuse('conflict');
         }
         return { ok: true, value: upsertCustom(current, recipe) };
-      });
+      }, true);
     },
 
     deleteCustom(id: string): Promise<StoreWriteResult> {
-      return mutate((current) => ({ ok: true, value: deleteCustom(current, id) }));
+      return mutate((current) => ({ ok: true, value: deleteCustom(current, id) }), true);
     },
 
     commitImport(preview: ImportPreview, expectedRevision: number): Promise<StoreWriteResult> {

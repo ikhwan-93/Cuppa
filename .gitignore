@@ -16,6 +16,8 @@ coverage/
 # local env / secrets
 .env
 .env.*
+# the empty template is the only env file that is tracked
+!.env.example
 *.pem
 *.p12
 *.mobileprovision

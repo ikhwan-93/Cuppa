@@ -1,11 +1,12 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import { useSettings, useStores } from '@/components/providers/AppProviders';
+import { useAccount, useSettings, useStores } from '@/components/providers/AppProviders';
 import { StorageNotice } from '@/components/shell/StorageNotice';
 import { Button } from '@/components/ui/Button';
 import { Segmented } from '@/components/ui/Segmented';
 import type { Settings } from '@/platform/storage';
+import { AccountSection } from './AccountSection';
 import { BackupSection } from './BackupSection';
 
 type ThemeChoice = Settings['theme'];
@@ -13,6 +14,7 @@ type ThemeChoice = Settings['theme'];
 export function SettingsScreen(): ReactNode {
   const { settings, audio } = useStores();
   const state = useSettings();
+  const account = useAccount();
   const [message, setMessage] = useState<string | null>(null);
 
   const setTheme = (theme: ThemeChoice): void => {
@@ -94,14 +96,20 @@ export function SettingsScreen(): ReactNode {
 
       <BackupSection />
 
+      <AccountSection />
+
       <section aria-labelledby="limits-heading" className="mt-10">
         <h2 id="limits-heading" className="type-section">
           Where your data lives
         </h2>
         <ul className="mt-4 flex flex-col gap-3 text-secondaryInk">
-          <li>Custom recipes, favorites and settings are stored in this browser only.</li>
+          <li>Custom recipes, favorites and settings are stored in this browser.</li>
           <li>Clearing site data, or using a private window, removes them. Export a backup to keep a copy.</li>
-          <li>Backups contain your custom recipe text and favorites. Nothing is uploaded anywhere.</li>
+          <li>
+            {account.session === null
+              ? 'Nothing is uploaded while you are signed out.'
+              : 'While you are signed in, your custom recipes and favorites are copied to your account so another device can pick them up.'}
+          </li>
           <li>
             Without Web Locks this browser can still read, scale, time and export, but saving and import are
             disabled and a running brew is not shared with other tabs.
