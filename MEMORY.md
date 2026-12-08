@@ -298,8 +298,14 @@ $env:Path = "$env:ANDROID_HOME\platform-tools;$env:Path"
   so 339 across chromium/firefox/webkit. New e2e test proves an unconfigured build says so
   and makes no request to `/auth/v1/` or `/rest/v1/`.
 - No hosted workflow runs on this branch (only `android.yml` exists, on `android-phase-2`),
-  so the local gates above are the verification. Not done: a live signed-in check in a
-  browser, and opening the PR.
+  so the local gates above are the verification.
+- **Live signed-in check done 2026-12-08** (`4cb1094`, the opt-in
+  `web/tests/e2e/sync-live.spec.ts`): built with both real values in the environment only,
+  signed in as the test account in a real Chromium, saw the silent merge resolve to "in step
+  with the account", then signed out and the recipes stayed. The spec is skipped unless
+  `CUPPA_TEST_EMAIL`/`CUPPA_TEST_PASSWORD` and the two values are present, so CI never
+  reaches the network; the build was then re-run with no values and is clean.
+- Not done: opening the PR.
 
 ### Android (`android-phase-2`, pushed)
 - Plans A-D complete; Plan E (editor/settings/backup) and Plan F (guided brew) implemented;
