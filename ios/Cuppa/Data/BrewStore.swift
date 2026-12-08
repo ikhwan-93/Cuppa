@@ -70,18 +70,12 @@ struct BrewSnapshot: Codable, Sendable {
     }
     func prepare(_ recipe: Recipe, dose: Int) {
         guard !active else { presented = true; return }
-        // A fresh start takes ownership of the existing snapshot: the system
-        // can suspend the app between this call and Start, so a waiting
-        // snapshot survives, but the new session ID invalidates any tap that
-        // was scheduled for the previous one.
-        if var current = snapshot {
-            current.sessionId = UUID().uuidString
-            current.recipe = recipe
-            current.doseTenths = dose
-            snapshot = current
-        } else {
-            snapshot = BrewSnapshot(recipe: recipe, doseTenths: dose)
-        }
+        // A new session always starts from a clean snapshot. The fresh session
+        // ID invalidates any tap that was queued for the previous session, and
+        // an ended or reset session must never carry its elapsed time or its
+        // state into the new one - reusing it left the snapshot `finished`, so
+        // Start did nothing and the brew screen showed the ended session.
+        snapshot = BrewSnapshot(recipe: recipe, doseTenths: dose)
         anchor = nil
         displayedSecond = 0
         lastBoundary = 0

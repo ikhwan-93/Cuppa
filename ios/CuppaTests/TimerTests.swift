@@ -70,12 +70,15 @@ final class TimerTests: XCTestCase {
         brew.startOrPause()
         let staleId = try XCTUnwrap(brew.snapshot?.sessionId)
         brew.finish()
-        brew.presented = false
         // Starting again after the old session ended must issue a new ID.
         brew.prepare(recipe, dose: 250)
+        XCTAssertEqual(brew.snapshot?.state, "idle", "An ended session must not carry its state into the new one")
         brew.startOrPause()
         let currentId = try XCTUnwrap(brew.snapshot?.sessionId)
         XCTAssertNotEqual(staleId, currentId)
+        // `prepare` presents the brew screen, so the baseline has to be cleared
+        // after it: these assertions are about what a tap does, nothing else.
+        brew.presented = false
         XCTAssertFalse(brew.openFromNotification(identifier: "cuppa.\(staleId).2"))
         XCTAssertFalse(brew.presented, "A tap for a replaced session must not present the new one")
         XCTAssertFalse(brew.openFromNotification(identifier: "not-a-cuppa-notification"))

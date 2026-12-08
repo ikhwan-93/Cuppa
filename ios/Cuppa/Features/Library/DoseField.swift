@@ -22,13 +22,16 @@ enum DoseField {
     }
     /// At most one `.`/`,` separator and at most one fraction digit; every
     /// digit before the separator is kept, because whole numbers of any length
-    /// are legal input.
+    /// are legal input. Surrounding whitespace is never part of a dose, so a
+    /// legal dose comes back trimmed rather than with the spaces it was typed
+    /// or pasted with.
     static func clamp(_ text: String) -> String {
-        if isValid(text) { return text }
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if isValid(trimmed) { return trimmed }
         var result = ""
         var separatorSeen = false
         var fractionSeen = false
-        for character in text {
+        for character in trimmed {
             if character.isASCII, character.isNumber {
                 if separatorSeen {
                     guard !fractionSeen else { continue }
