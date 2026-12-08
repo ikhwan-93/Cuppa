@@ -296,15 +296,21 @@ $env:Path = "$env:ANDROID_HOME\platform-tools;$env:Path"
   `cuppa-git-main-ikhwan5.vercel.app`). No custom domain; `cuppa.vercel.app` is taken.
 - The Vercel GitHub app is installed and posts a commit status, so a push to `main` deploys
   automatically. Verified `Vercel -> success` at `a8ec95c`.
-- Deployed **without** `NEXT_PUBLIC_*` values on purpose. Doc 06 production gate checked in
-  a real browser on the live URL: `/`, `/recipes/flat-white` and `/settings` all return 200;
-  the Account section says "Accounts are not configured in this build.", there is no email
-  field and no sign-in button, and there are zero console errors.
+- **Accounts are now on** for the deployed site (2026-12-09). `NEXT_PUBLIC_SUPABASE_URL` and
+  `NEXT_PUBLIC_SUPABASE_ANON_KEY` are set in the project's Environment Variables for
+  production, preview and development, and the site was rebuilt. The anon key is public by
+  design (the Android and iOS builds ship it too); the service key is not used anywhere.
+- Live sign-in verified in a real browser on https://cuppa-nine.vercel.app: the email field
+  and Sign in button are present, signing in with the test account reaches "in step with the
+  account", signing out says the recipes stay on the device, and there are zero console
+  errors. The no-values gate was also checked earlier on an unconfigured build.
 - Gotcha: `vercel deploy` run from `web/` uploads local files and conflicts with a
   `rootDirectory` of `web` ("The specified Root Directory does not exist"). Use the Git
   integration (a push) or the v13 deployments API with `gitSource` instead.
-- Turning accounts on: set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in
-  the project's Environment Variables, then redeploy.
+- Note: the Android instrumented test `AccountSectionTest` uses `brew@example.com` with the
+  same password string as the real test account. It is a device test that never reaches
+  Supabase, but the password and email should be changed together if the repo is ever made
+  public.
 
 ### Web sync (merged to `main` as `538c577`, PR #4)
 - Branch cut from `phase-1-release-gates` (`a27d640`) in `.worktrees/web-sync`; the catalog
