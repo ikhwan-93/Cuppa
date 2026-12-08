@@ -141,11 +141,16 @@ works: with the account row deleted, "Sync now" on `emulator-5554` recreated the
 `POST` with **no `user_id` in the body**, RLS passed, and `user_id` came back as
 `600d1fa0-d7c0-48a8-b2d4-7147da14525f`.
 
-Two follow-ups the user has not decided:
+Two follow-ups, both done 2026-12-08:
 
-1. Add that `alter` to `supabase/schema.sql` so a re-run repairs an existing table.
-2. Optionally have the Android client send `user_id` explicitly from the session, so a
-   missing server default cannot break sync again. RLS still enforces ownership.
+1. `supabase/schema.sql` now carries the same `alter` after the `create table`, so a
+   re-run repairs a table that already exists.
+2. The Android client sends `user_id` from the session on `POST`, so a missing server
+   default cannot refuse the first push. `PATCH` is unchanged. RLS still decides ownership.
+   Test first: `LibrarySyncTest.theInsertNamesItsOwnerSoAMissingServerDefaultCannotRefuseIt`
+   failed on the body, then passed. Gate: **240 unit tests / 0 failures**, lint 0 errors /
+   17 warnings, `assembleDebug` green. Seen live: with the account row deleted, the new APK
+   recreated it on start at `revision=2` with the right `user_id`.
 
 ### Deletion propagation - seen live 2026-12-08
 
