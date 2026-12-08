@@ -1,0 +1,279 @@
+package com.cuppa.coffee.ui.navigation
+
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
+import com.cuppa.coffee.core.model.Result
+import com.cuppa.coffee.core.model.CustomRecipe
+import com.cuppa.coffee.core.model.toDomain
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.runBlocking
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.rememberNavController
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.cuppa.coffee.AppContainer
+import com.cuppa.coffee.CuppaApplication
+import com.cuppa.coffee.data.room.CuppaDatabase
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * The shell and the routes. Doc 01 chooses the navigation shape from the
+ * available width, never the device name, so both shapes are exercised here at
+ * two explicit widths inside a constrained container.
+ */
+@RunWith(AndroidJUnit4::class)
+class ShellTest {
+
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private lateinit var database: CuppaDatabase
+    private lateinit var container: AppContainer
+    private var navController: NavHostController? = null
+    private val requests = Channel<Unit>(Channel.CONFLATED)
+    private val brewRequests = requests.receiveAsFlow()
+
+    @Before
+    fun open() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        // The process already holds one SettingsStore and one SessionStore on
+        // their real files, and DataStore refuses a second live instance, so the
+        // test container reuses them and only swaps in an in-memory database.
+        val application = ApplicationProvider.getApplicationContext<CuppaApplication>()
+        database = CuppaDatabase.inMemory(context)
+        container = AppContainer(
+            context = context,
+            database = database,
+            settings = application.container.settings,
+            session = application.container.session,
+        )
+    }
+
+    @After
+    fun close() {
+        database.close()
+    }
+
+    private fun launch(widthDp: Int, thenNavigateTo: String? = null) {
+        compose.setContent {
+            val controller = rememberNavController()
+            navController = controller
+            // A horizontally scrollable row gives the shell an unbounded width,
+            // so the test can ask for a width the screen does not have while the
+            // content still starts at the leading edge.
+            Row(Modifier.horizontalScroll(rememberScrollState())) {
+                Box(Modifier.requiredWidth(widthDp.dp)) {
+                    CuppaApp(container = container, navController = controller, brewRequests = brewRequests)
+                }
+            }
+        }
+        compose.waitForIdle()
+        if (thenNavigateTo != null) {
+            compose.runOnUiThread { navController!!.navigate(thenNavigateTo) }
+            compose.waitForIdle()
+        }
+    }
+
+    private fun currentRoute(): String? = navController?.currentBackStackEntry?.destination?.route
+
+    private fun waitForText(text: String) {
+        compose.waitUntil(10_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private fun enter(label: String, value: String) {
+        compose.onNode(hasText(label) and hasSetTextAction()).performScrollTo().performTextReplacement(value)
+    }
+
+    private fun startRecipe() {
+        launch(widthDp = 400)
+        compose.onNodeWithText("My recipes").performClick()
+        waitForText("Add recipe")
+        compose.onNodeWithText("Add recipe").performClick()
+        waitForText("Title")
+    }
+
+    @Test
+    fun createSaveReopenAndConfirmDeletionThroughRoom() {
+        startRecipe()
+        val title = "Saturday espresso"
+        enter("Title", title)
+        enter("Summary", "A balanced morning shot.")
+        enter("Coffee dose (g)", "18")
+        compose.onNodeWithText("Espresso").performScrollTo().performClick()
+        enter("Yield grams", "36")
+        enter("Preparation 1", "Grind and tamp the coffee.")
+        enter("Assembly 1", "Pull the shot into the cup.")
+        compose.onNodeWithText("Save and open").performClick()
+        waitForText("Edit recipe")
+        val record = runBlocking { (container.library.readLibrary() as Result.Ok).value.recipes.single().wire }
+        assertEquals(title, record.title)
+
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        waitForText("Add recipe")
+        compose.onNodeWithText(title).performClick()
+        waitForText("Delete recipe")
+        compose.onNodeWithText("Delete recipe").performScrollTo().performClick()
+        compose.onNodeWithText("Cancel").performClick()
+        assertEquals(1, runBlocking { (container.library.readLibrary() as Result.Ok).value.recipes.size })
+        compose.onNodeWithText("Delete recipe").performClick()
+        compose.onNodeWithText("Delete").performClick()
+        waitForText("No custom recipes yet")
+        assertTrue(runBlocking { (container.library.readLibrary() as Result.Ok).value.recipes.isEmpty() })
+    }
+
+    @Test
+    fun leavingADirtyEditorRequiresExplicitDiscard() {
+        startRecipe()
+        enter("Title", "Unsaved shot")
+        compose.onNodeWithText("Settings").performClick()
+        compose.onNodeWithText("Keep editing").performClick()
+        compose.onNodeWithText("Unsaved shot").assertExists()
+        compose.onNodeWithText("Settings").performClick()
+        compose.onNodeWithText("Discard").performClick()
+        compose.waitForIdle()
+        assertEquals(Routes.SETTINGS, currentRoute())
+        assertTrue(runBlocking { (container.library.readLibrary() as Result.Ok).value.recipes.isEmpty() })
+    }
+
+    @Test
+    fun notificationRequestGuardsCompactDraft() = verifyBrewRequestGuard(400)
+
+    @Test
+    fun notificationRequestGuardsExpandedDraft() = verifyBrewRequestGuard(1000)
+
+    private fun verifyBrewRequestGuard(width: Int) {
+        launch(width, Routes.newRecipe())
+        waitForText("Title")
+        enter("Title", "Unsaved shot")
+        // Match MainActivity.onNewIntent: deliver on main after the edit has composed.
+        compose.runOnIdle { requests.trySend(Unit) }
+        waitForText("Keep editing")
+        compose.onNodeWithText("Keep editing").performClick()
+        compose.onNodeWithText("Unsaved shot").assertExists()
+        compose.runOnIdle { requests.trySend(Unit) }
+        waitForText("Discard")
+        compose.onNodeWithText("Discard").performClick()
+        compose.waitForIdle()
+        assertEquals("brew", currentRoute())
+        compose.runOnIdle { assertEquals(Routes.EXPLORE, navController!!.previousBackStackEntry?.destination?.route) }
+    }
+
+    @Test
+    fun deletingOriginalKeepsFrozenFinishedBrewUntilStartOver() {
+        val stamp = "2026-01-01T00:00:00.000Z"
+        val original = runBlocking { (container.catalog.catalog() as Result.Ok).value.recipes.first() }.copy(
+            id = "custom-00000000-0000-4000-8000-000000000001", createdAt = stamp, updatedAt = stamp, provenance = null,
+        )
+        val revision = runBlocking { (container.library.upsertCustom(CustomRecipe(original), 0) as Result.Ok).value }
+        launch(400, "brew")
+        container.brew.prepare(original.toDomain(), 150)
+        waitForText("Start")
+        compose.onNodeWithText("Start").performScrollTo().performClick()
+        compose.onNodeWithText("Pause").performScrollTo().performClick()
+        val finish = if (original.method.shotTargetSeconds != null) "Stop shot" else "Finish brew"
+        compose.onNodeWithText(finish).performScrollTo().performClick()
+        waitForText("Back to recipe")
+        assertTrue(runBlocking { container.library.deleteCustom(original.id, revision) } is Result.Ok)
+        compose.waitUntil(10000) { compose.onAllNodesWithText("Back to recipe").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithText(original.title).assertExists()
+        compose.onNodeWithText("Start over").performScrollTo().performClick()
+        waitForText("Start")
+    }
+
+    @Test
+    fun atCompactWidthThePrimaryNavigationIsABottomBar() {
+        launch(widthDp = 400)
+
+        compose.onNodeWithText("Explore").assertIsDisplayed()
+        compose.onNodeWithText("My recipes").assertIsDisplayed()
+        compose.onNodeWithTag("primary-nav-bar").assertExists()
+        compose.onNodeWithTag("primary-nav-rail").assertDoesNotExist()
+    }
+
+    /**
+     * Doc 04 puts the rail at 960 and above, so a medium-width window keeps the
+     * bottom bar even though doc 01 gives it the two-column grid.
+     */
+    @Test
+    fun atMediumWidthThePrimaryNavigationIsStillABottomBar() {
+        launch(widthDp = 700)
+
+        compose.onNodeWithTag("primary-nav-bar").assertExists()
+        compose.onNodeWithTag("primary-nav-rail").assertDoesNotExist()
+    }
+
+    @Test
+    fun atExpandedWidthThePrimaryNavigationIsARail() {
+        launch(widthDp = 1000)
+
+        compose.onNodeWithTag("primary-nav-bar").assertDoesNotExist()
+        compose.onNodeWithText("Explore").assertIsDisplayed()
+        compose.onNodeWithText("My recipes").assertIsDisplayed()
+
+        val rail = compose.onNodeWithTag("primary-nav-rail").getUnclippedBoundsInRoot()
+        assertEquals("the rail must start at the shell's leading edge", 0.dp, rail.left)
+        assertTrue("the rail must have width, was $rail", rail.right > rail.left)
+    }
+
+    @Test
+    fun theHeaderAlwaysShowsTheWordmark() {
+        launch(widthDp = 400)
+        compose.onNodeWithText("Cuppa").assertIsDisplayed()
+    }
+
+    @Test
+    fun tappingMyRecipesNavigatesToTheLibraryRoute() {
+        launch(widthDp = 400)
+        assertEquals(Routes.EXPLORE, currentRoute())
+
+        compose.onNodeWithText("My recipes").performClick()
+        compose.waitForIdle()
+
+        assertEquals(Routes.LIBRARY, currentRoute())
+    }
+
+    @Test
+    fun systemBackFromARecipeReturnsToExplore() {
+        launch(widthDp = 400, thenNavigateTo = Routes.recipe("hoffmann-ultimate-v60"))
+        assertEquals(Routes.RECIPE, currentRoute())
+
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+
+        assertEquals(Routes.EXPLORE, currentRoute())
+    }
+
+    /** A route id that cannot name a recipe must show copy, never crash. */
+    @Test
+    fun aMalformedRouteIdShowsTheNotFoundCopy() {
+        launch(widthDp = 400, thenNavigateTo = "recipe/%zz")
+
+        compose.onNodeWithText("Recipe not found").assertIsDisplayed()
+        compose.onNodeWithText("Back to Explore").assertIsDisplayed()
+    }
+}
