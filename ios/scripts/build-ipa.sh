@@ -6,6 +6,21 @@ out="$PWD/build"
 project="$PWD/Cuppa.xcodeproj"
 if [[ "$mode" == generate ]]; then
   xcodebuild -version
+  # A local build carries the account endpoint. The values come from the
+  # repo-root .env.local, the same keys the Android build reads, and land in a
+  # git-ignored companion config. CI checks out no .env.local, so its build
+  # keeps the empty defaults and the app reports accounts as unavailable.
+  env_file="../.env.local"
+  if [[ -f "$env_file" ]]; then
+    mkdir -p Config
+    value() { { grep -m1 "^$1=" "$env_file" || true; } | cut -d= -f2- | tr -d '\r' | sed -e "s/^['\"]//" -e "s/['\"]\$//"; }
+    url="$(value CUPPA_SUPABASE_URL)"
+    key="$(value CUPPA_SUPABASE_ANON_KEY)"
+    # Xcode reads `//` as a comment start, so the URL is written with an empty
+    # `$()` expansion between its two slashes.
+    printf 'CUPPA_SUPABASE_URL = %s\n' "$(printf '%s' "$url" | sed 's|//|/$()/|')" > Config/Supabase.local.xcconfig
+    printf 'CUPPA_SUPABASE_ANON_KEY = %s\n' "$key" >> Config/Supabase.local.xcconfig
+  fi
   xcodegen_ver=2.44.1
   tool_dir="$(mktemp -d)"
   trap 'rm -rf "$tool_dir"' EXIT

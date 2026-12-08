@@ -1,0 +1,14 @@
+// Account endpoints for the Cuppa app.
+//
+// Empty by default so a build without secrets still compiles: the app then
+// shows no Accounts section and every sync call returns `unavailable`.
+//
+// Local builds fill in the git-ignored companion file below. `generate` in
+// scripts/build-ipa.sh writes it from the repo-root .env.local when present:
+//   CUPPA_SUPABASE_URL = https:/$()/your-project.supabase.co
+//   CUPPA_SUPABASE_ANON_KEY = <publishable key>
+// Xcode reads `//` as a comment start, so a URL is written with `$()` between
+// the two slashes; the empty expansion leaves the real `https://` in place.
+CUPPA_SUPABASE_URL =
+CUPPA_SUPABASE_ANON_KEY =
+#include? "Supabase.local.xcconfig"
