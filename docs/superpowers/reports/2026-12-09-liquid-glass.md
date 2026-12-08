@@ -3,10 +3,16 @@
 Branch `hallmark-glass`. Built on top of `main` @ `5a36754` (PR #6 merged), after the
 doc 06 accessibility pass (`4b56fc1`). Production build served on `:4313`.
 
+**Revision, same day.** The first cut used the warm brew-ledger glass. The owner asked
+for Apple's cold blue, so the web palette was replaced with the cool Liquid Glass set:
+near-white cool canvas, `#0066CC` / `#0A84FF` blue accent, blue-lit ambient, no paper
+texture. Serif display face and brewer art kept. Doc 01 carries the override table.
+Android and iOS stay warm.
+
 ## Hallmark · v2.0.0 (Picks block)
 
 - **Shape** · Featured-spread Explorer, from the existing brew ledger · genre editorial · job: choose a recipe, then brew it
-- **Theme** · liquid-glass, by request (warm tone-on-tone, not Apple's cold blue) · fills `.68`/`.84` light, `.62`/`.82` dark · blur 18px, saturate 140%
+- **Theme** · liquid-glass, by request, cool Apple set · fills `.62`/`.80` light, `.56`/`.78` dark · blur 24px, saturate 180% · blue ambient pools
 - **Chrome** · nav: the wordmark and a glass pill · footer: sticky glass brew bar with the primary Start/Next action
 - **Hero** · the featured recipe: title left on columns 1–5, monochrome brewer right on 6–12; no eyebrow (removed for Floor 9)
 - **Signature** · the brewer's rule under the title, kept at three engraved ticks; the glass fills are the second signature
@@ -23,18 +29,18 @@ few craft defects, so polish mode — the direction is the existing brand, not a
 Direction (derived from the product, not from a trend):
 
 - **Product** · a specialty coffee recipe book and bench-side guide for home brewers who weigh what they pour
-- **Character** · precise, warm, unhurried
-- **World** · a bright home kitchen counter: oat linen, brushed brass, filter paper, glass carafes, morning light
+- **Character** · precise, cool, unhurried
+- **World** · a bright kitchen counter with a glass carafe and cold morning light; the coffee itself supplies the warmth
 - **Moments** · the featured recipe spread with its line-drawn brewer; the live brew figure in large mono numerals
-- **Signature** · the brewer's rule — a brass hairline with three engraved ticks at its right end
+- **Signature** · the brewer's rule — a blue hairline with three engraved ticks at its right end
 
 | Sign | Where | Fix | Status |
 |---|---|---|---|
 | Two primary actions on one screen | My recipes empty state: header Add recipe + in-card Add recipe | header action appears only when a list exists; the single empty-state action is primary | fixed |
 | Eyebrow above a heading | FeaturedSpread: small "Featured recipe" above the title | removed; the card's position and scale carry it | fixed |
 | Dead band above the headline | FeaturedSpread after the eyebrow removal (text was vertically centred against a 540px visual) | grid `items-start`, so the title and visual share a top line | fixed |
-| Glass card = white inner highlight + coloured shadow | `.glass-*` specular top + `shadowInk` shadow | kept: this is the requested Liquid Glass material; the shadow is the palette's own `shadowInk`, not a hue glow, and the specular is a 1px hairline | waived (direction) |
-| Radial colour washes behind content | `--ambient` two accent pools behind the canvas | kept at ≤7%, tone-on-tone in the palette; they are the substrate the glass refracts, not chrome decoration | waived (direction) |
+| Glass card = white inner highlight + coloured shadow | `.glass-*` specular top + `shadowInk` shadow | kept: this is the requested Apple Liquid Glass; the shadow is the palette's own `shadowInk`, not a hue glow, and the specular is the bright 1px rim the material is known for | waived (direction) |
+| Radial colour washes behind content | `--ambient` two cool light pools behind the canvas | kept at ≤.22, iOS blue and cyan; they are the light the glass refracts, and the only way clear glass reads as glass on a flat UI | waived (direction) |
 | Hairline edge plus wide soft shadow | `.glass-*` | answered: edge and diffuse are the two parts of the material; the edge holds the shape on light, the shadow separates it on dark | answered |
 | Dark surface sets no text colour | `.glass-*` | added `color: var(--color-ink)` to the base and both fallback blocks | fixed |
 | Long clickable label | BrewScreen "Reload to try taking ownership" | "Reload"; the sentence above explains ownership | fixed |
@@ -71,7 +77,7 @@ Same harness as the doc 06 pass: 6 routes × 5 viewports (320/390/768/1024/1440)
 - `prefers-reduced-motion: reduce`: no positional motion; the glass keeps its material
   (transparency is not motion).
 - Composited contrast on glass over the hottest ambient pool (sRGB blend, worst case):
-  primary 14.4 light / 13.9 dark; muted 6.1 light / 6.8 dark. Every functional pair ≥ AA.
+  primary 16.4 light / 15.7 dark; muted 4.7 light / 6.4 dark. Every functional pair ≥ AA.
 
 ## Cross-engine caveat
 
