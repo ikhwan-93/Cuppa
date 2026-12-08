@@ -2,7 +2,9 @@ name: iOS simulator and unsigned IPA
 on:
   workflow_dispatch:
   push:
-    branches: [ios]
+    # `ios` builds every commit; `main` only when iOS or catalog code lands, so a
+    # merge re-verifies iOS without spending macOS minutes on unrelated pushes.
+    branches: [ios, main]
     paths: ['ios/**', 'shared/**', '.github/workflows/ios-build.yml']
   pull_request:
     paths: ['ios/**', 'shared/**', '.github/workflows/ios-build.yml']
