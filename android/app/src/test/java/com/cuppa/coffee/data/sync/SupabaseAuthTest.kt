@@ -117,4 +117,31 @@ class SupabaseAuthTest {
         val transport = FakeTransport().reply(500, """{"message":"server exploded"}""")
         assertEquals(AuthOutcome.Failed(500), auth(transport).signIn("brew@example.com", "correct horse"))
     }
+
+    @Test
+    fun aRateLimitedSignUpIsItsOwnOutcome() = runBlocking {
+        val transport = FakeTransport().reply(
+            429,
+            errorBody("For security purposes, you can only request this after 5 seconds.", "over_email_send_rate_limit"),
+        )
+        assertEquals(AuthOutcome.RateLimited, auth(transport).signUp("brew@example.com", "correct horse"))
+    }
+
+    @Test
+    fun aRateLimitedSignInIsItsOwnOutcome() = runBlocking {
+        val transport = FakeTransport().reply(
+            429,
+            errorBody("Too many requests", "over_request_rate_limit"),
+        )
+        assertEquals(AuthOutcome.RateLimited, auth(transport).signIn("brew@example.com", "correct horse"))
+    }
+
+    @Test
+    fun aRateLimitedRefreshIsItsOwnOutcomeRatherThanExpired() = runBlocking {
+        val transport = FakeTransport().reply(
+            429,
+            errorBody("Too many requests", "over_request_rate_limit"),
+        )
+        assertEquals(AuthOutcome.RateLimited, auth(transport).refresh("refresh-token"))
+    }
 }

@@ -8,6 +8,7 @@ enum class AccountError {
     UNCONFIRMED,
     DUPLICATE,
     OFFLINE,
+    RATE_LIMITED,
     SERVER,
 }
 

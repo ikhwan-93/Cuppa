@@ -201,6 +201,26 @@ class LibrarySyncTest {
     }
 
     @Test
+    fun aRateLimitedRefreshKeepsTheSessionAndLeavesTheLibraryAlone() = runBlocking {
+        val mine = recipe(id(10), "2026-05-01T00:00:00.000Z")
+        val transport = FakeTransport()
+            .reply(401, """{"message":"JWT expired"}""")
+            .reply(
+                429,
+                """{"code":429,"error_code":"over_request_rate_limit","msg":"Too many requests"}""",
+            )
+        val h = harness(
+            transport,
+            FakeLibrary(records = mutableListOf(mine)),
+            session = AccountSession("user-1", "brew@example.com", "stale", "refresh", 0),
+        )
+
+        assertEquals(SyncStatus.OFFLINE, h.sync.syncOnArrival())
+        assertEquals("a wait is not a refusal, so the session must survive", "stale", h.sessions.current?.accessToken)
+        assertEquals(listOf(mine), h.repository.recipes)
+    }
+
+    @Test
     fun aSignedOutDeviceNeverCallsTheNetwork() = runBlocking {
         val h = harness(session = null)
         assertEquals(SyncStatus.SIGNED_OUT, h.sync.syncOnArrival())

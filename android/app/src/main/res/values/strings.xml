@@ -148,6 +148,8 @@
     <string name="account_err_unconfirmed">Confirm your email first, then sign in.</string>
     <string name="account_err_duplicate">That email already has an account. Sign in instead.</string>
     <string name="account_err_offline">No connection. Nothing was changed.</string>
+
+    <string name="account_err_rate_limited">Too many attempts. Wait a few seconds and try again.</string>
     <string name="account_err_server">The account service refused the request. Try again.</string>
     <string name="sync_synced">Your recipes are on the account.</string>
     <string name="sync_offline">Offline. Your changes will sync later.</string>

@@ -13,6 +13,12 @@
   key must still compile and must show sign-in as unavailable, so hosted CI stays green.
 - Never log or display the key, the password or the session token.
 - All network work off the main thread. Failures never touch the local library.
+- The manifest declares `android.permission.INTERNET`. Without it Android refuses the socket
+  before any connection attempt: DNS resolution throws `SecurityException`, which is not an
+  `IOException`, so the transport must map it to offline instead of letting it escape and
+  kill the process. This was missed on the first implementation and crashed sign-up.
+- A `429` is a wait, not a refusal: it gets its own outcome and its own sentence, and a
+  rate-limited token refresh must never sign the device out.
 
 ## Android tasks
 

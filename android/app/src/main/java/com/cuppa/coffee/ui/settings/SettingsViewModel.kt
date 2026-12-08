@@ -93,6 +93,9 @@ internal class SettingsViewModel(private val container: AppContainer) : ViewMode
                 com.cuppa.coffee.data.sync.AuthOutcome.Offline ->
                     accountMutable.value = AccountState.Refused(AccountError.OFFLINE)
 
+                com.cuppa.coffee.data.sync.AuthOutcome.RateLimited ->
+                    accountMutable.value = AccountState.Refused(AccountError.RATE_LIMITED)
+
                 com.cuppa.coffee.data.sync.AuthOutcome.Expired ->
                     accountMutable.value = AccountState.Refused(AccountError.SERVER)
             }

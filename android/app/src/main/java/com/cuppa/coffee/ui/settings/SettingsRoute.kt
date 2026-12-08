@@ -192,6 +192,7 @@ private fun AccountSection(vm: SettingsViewModel) {
             AccountError.UNCONFIRMED -> com.cuppa.coffee.R.string.account_err_unconfirmed
             AccountError.DUPLICATE -> com.cuppa.coffee.R.string.account_err_duplicate
             AccountError.OFFLINE -> com.cuppa.coffee.R.string.account_err_offline
+            AccountError.RATE_LIMITED -> com.cuppa.coffee.R.string.account_err_rate_limited
             AccountError.SERVER -> com.cuppa.coffee.R.string.account_err_server
         }
 

@@ -297,6 +297,9 @@ class LibrarySync(
                 }
             }
 
+            // A rate limit is a wait, not a refusal: keep the session and try again later.
+            AuthOutcome.RateLimited -> Outcome.Offline
+
             else -> {
                 sessions.clear()
                 Outcome.Unauthorized

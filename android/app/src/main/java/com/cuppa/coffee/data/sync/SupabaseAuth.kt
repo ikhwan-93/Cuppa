@@ -26,6 +26,9 @@ sealed interface AuthOutcome {
     data object DuplicateSignUp : AuthOutcome
     data object Offline : AuthOutcome
     data object Expired : AuthOutcome
+
+    /** The server is asking us to wait. Not a refusal: nothing is wrong with the input. */
+    data object RateLimited : AuthOutcome
     data class Failed(val status: Int) : AuthOutcome
 }
 
@@ -63,6 +66,7 @@ class SupabaseAuth(
 
                 isDuplicate(reply.body) -> AuthOutcome.DuplicateSignUp
                 errorCode(reply.body) == "email_not_confirmed" -> AuthOutcome.UnconfirmedEmail
+                reply.status == 429 -> AuthOutcome.RateLimited
                 reply.status == 400 && errorCode(reply.body) == "invalid_credentials" ->
                     AuthOutcome.Failed(reply.status)
 
@@ -90,6 +94,7 @@ class SupabaseAuth(
                     ?: AuthOutcome.Failed(reply.status)
 
                 errorCode(reply.body) == "email_not_confirmed" -> AuthOutcome.UnconfirmedEmail
+                reply.status == 429 -> AuthOutcome.RateLimited
                 reply.status == 400 || reply.status == 401 -> AuthOutcome.WrongPassword
                 else -> AuthOutcome.Failed(reply.status)
             }
@@ -111,6 +116,7 @@ class SupabaseAuth(
             reply.status in 200..299 -> sessionOf(reply.body)?.let { AuthOutcome.SignedIn(it) }
                 ?: AuthOutcome.Expired
 
+            reply.status == 429 -> AuthOutcome.RateLimited
             reply.status == 400 || reply.status == 401 -> AuthOutcome.Expired
             else -> AuthOutcome.Failed(reply.status)
         }
