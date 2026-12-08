@@ -179,10 +179,18 @@ describe('syncOnArrival', () => {
     const push = harness.transport.requests[1];
     expect(push?.method).toBe('POST');
     expect(push?.url).toBe('https://example.test/rest/v1/cuppa_library');
-    const body = JSON.parse(push?.body ?? '{}') as { user_id?: string; revision: number };
+    const body = JSON.parse(push?.body ?? '{}') as {
+      user_id?: string;
+      revision: number;
+      library: { recipes: { id: string }[] };
+    };
     expect(body.user_id).toBe(USER_ID);
     expect(body.revision).toBe(1);
-    expect(harness.applied.at(-1)?.recipes.map((r) => r.id)).toEqual([A]);
+    expect(body.library.recipes.map((r) => r.id)).toEqual([A]);
+    // The merge equals the device copy, so no write happened: the revision did
+    // not churn before the push.
+    expect(harness.applied).toHaveLength(0);
+    expect(harness.library.revision).toBe(1);
   });
 
   test('a stale revision pulls again and retries once', async () => {

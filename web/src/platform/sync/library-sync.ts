@@ -22,8 +22,11 @@ export interface LibrarySyncDeps {
   replaceSession: (session: AccountSession | null) => void;
   /** The device library as it stands. */
   readLibrary: () => LibraryRecord;
-  /** Writes a merge result through the revision-guarded store; false refuses. */
-  applyMerge: (merged: LibraryRecord) => boolean;
+  /**
+   * Writes a merge result through the revision-guarded store. `expectedRevision`
+   * is the device revision the merge was built on; false refuses.
+   */
+  applyMerge: (merged: LibraryRecord, expectedRevision: number) => Promise<boolean> | boolean;
   readState: () => SyncState;
   writeState: (state: SyncState) => void;
   /** The bundled catalog ids, so a stock favorite survives a merge. */
@@ -76,7 +79,7 @@ export class LibrarySync {
     let pulled = first.remote;
 
     for (let attempt = 0; attempt < 2; attempt += 1) {
-      const merged = this.mergeAndWrite(pulled);
+      const merged = await this.mergeAndWrite(pulled);
       if (merged === null) return this.lastStatus;
 
       const pushed = await this.push(session, pulled, merged);
@@ -180,12 +183,18 @@ export class LibrarySync {
 
   // ---- merge --------------------------------------------------------------
 
-  private mergeAndWrite(pulled: Remote): LibraryRecord | null {
+  private async mergeAndWrite(pulled: Remote): Promise<LibraryRecord | null> {
     const local = this.deps.readLibrary();
     const stored = this.deps.readState();
     const merged = mergeForArrival(local, pulled.record, new Set(stored.syncedIds), this.deps.curatedIds());
-    if (!merged.ok) return null;
-    if (!this.deps.applyMerge(merged.value.preview.merged)) {
+    if (!merged.ok) {
+      this.lastStatus = 'notOnAccount';
+      return null;
+    }
+    // An unchanged merge is not a write: a pull that changes nothing must not
+    // churn the device revision, so the next push still carries the same guard.
+    if (sameContent(local, merged.value.preview.merged)) return local;
+    if (!(await this.deps.applyMerge(merged.value.preview.merged, local.revision))) {
       this.lastStatus = 'notOnAccount';
       return null;
     }
@@ -280,6 +289,18 @@ export class LibrarySync {
     this.lastStatus = 'notOnAccount';
     return this.lastStatus;
   }
+}
+
+/** True when two records hold the same recipes and favorites, order aside. */
+function sameContent(a: LibraryRecord, b: LibraryRecord): boolean {
+  if (a.favoriteIds.length !== b.favoriteIds.length) return false;
+  if (a.recipes.length !== b.recipes.length) return false;
+  for (let i = 0; i < a.favoriteIds.length; i += 1) {
+    if (a.favoriteIds[i] !== b.favoriteIds[i]) return false;
+  }
+  const byId = (record: LibraryRecord): string =>
+    JSON.stringify([...record.recipes].sort((left, right) => (left.id < right.id ? -1 : left.id > right.id ? 1 : 0)));
+  return byId(a) === byId(b);
 }
 
 /** The `library` column value, with the canonical record shape. */
