@@ -29,6 +29,7 @@ android/app/schemas/.tmp/
 ios/*.xcodeproj/
 ios/build/
 ios/DerivedData/
+ios/Config/Supabase.local.xcconfig
 *.ipa
 *.dSYM/
 
