@@ -123,13 +123,20 @@ Open for Android sync:
 3. The user must re-run `supabase/schema.sql` (owner default). **Done 2026-12-08,
    self-reported; the `column_default` check above has not been run yet.**
 4. The arrival summary is intentionally absent.
-5. **A 429 from Supabase shows the generic "account service refused" copy.**
-   `over_email_send_rate_limit` ("only request this after 5 seconds") is a wait, not a
-   refusal. Not fixed; needs a decision on copy.
-6. **Doc drift:** `docs/04-ANDROID-SPEC.md` line 79 lists the manifest permissions without
-   `INTERNET`, and `docs/superpowers/plans/2026-12-07-accounts-and-sync.md` never mentions
-   it. That omission is why the bug shipped. Neither file has been edited; the user has not
-   decided.
+
+### Rate limits and doc drift - done 2026-12-08
+
+- **A 429 is its own outcome.** `AuthOutcome.RateLimited` in sign-up, sign-in and refresh;
+  `AccountError.RATE_LIMITED` and `account_err_rate_limited` ("Too many attempts. Wait a few
+  seconds and try again."). It used to fall through to "The account service refused the
+  request", which reads as though the credentials are wrong.
+- **A rate-limited refresh no longer signs the device out.** `LibrarySync` keeps the session
+  and reports offline; the library is untouched. Covered by a test.
+- **Docs corrected.** `docs/04-ANDROID-SPEC.md` now lists `INTERNET` in the manifest
+  permissions, and the sync plan records both the permission and the rate-limit rule.
+- **Seen on a device:** two "Create account" taps on `emulator-5554` show "Too many
+  attempts. Wait a few seconds and try again." where the old build said the service
+  refused the request.
 
 ### Live attempt 2026-12-08 - the app could not reach the network (fixed)
 
@@ -146,8 +153,8 @@ Sign-up on `emulator-5554` **crashed the app**. Root cause, two defects stacked:
 Fix, test first: `SupabaseTransportTest` (2 tests) failed to compile against the missing
 seam, then `SupabaseTransport` gained an `open: (String) -> URLConnection` seam and a
 `catch (_: SecurityException)`; the manifest gained `INTERNET`. Gate after the fix:
-`:app:lintDebug :app:testDebugUnitTest :app:assembleDebug` green, **235 unit tests /
-0 failures** (was 233), lint 0 errors. APK reinstalled on both emulators.
+`:app:lintDebug :app:testDebugUnitTest :app:assembleDebug` green, **239 unit tests /
+0 failures** (was 233), lint 0 errors / 17 warnings. APK reinstalled on both emulators.
 
 Proof the network path now works: sign-up no longer crashes and reaches Supabase; a direct
 replay of the same request returned **200**, and a password sign-in returned **400
