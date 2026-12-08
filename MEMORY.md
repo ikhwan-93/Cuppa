@@ -306,7 +306,36 @@ $env:Path = "$env:ANDROID_HOME\platform-tools;$env:Path"
   was folded in; `RecipeCopy.swift` went one step further than `d6b5dbf` (a
   `Bundle(for:)` indirection) and was not needed. Original diffs are patches in the approved
   temp folder: `ios-dose-wip-2026-12-08.patch` and `ios-kept-wip-2026-12-08.patch`.
-- No sync code on iOS. Signed builds and TestFlight need the user's Apple team and certs.
+- **iOS sync landed 2026-12-08 (`37cc946` config seam, `734a259` sync lane, `c8e2874` test
+  fixes); hosted run #25 at `c8e2874` is green** - 40 tests, 0 failures, `TEST SUCCEEDED`,
+  test-count gate passed, unsigned IPA built. Run #24 at `734a259` failed only in
+  `SyncTests.swift`: three mechanical errors (`SyncState(hasAccountCopy:remoteRevision:)`
+  argument order, its cascade into `.synced`, and `requests[3].url?.contains` on a
+  non-optional `String`). The app target compiled cleanly on that run, which is the
+  evidence that the Swift 6 strict-concurrency work holds.
+- What the lane is: `Cuppa/Sync/` holds `SyncContracts` (request/reply/transport/status,
+  `LibraryRecord`, `LibrarySnapshot`, `SyncWire`), `SupabaseAuth`, `ArrivalMerge`,
+  `LibrarySync`, `AccountFile`, `AccountStore`; `CuppaTests/SyncTests.swift` has 18 tests
+  against a fake transport, so no test reaches Supabase. `LibraryStore` gained `snapshot`
+  and `applyArrival`. Shapes deliberately mirror Android `LibrarySync.kt` and `Merge.kt`:
+  pull -> merge -> write -> push, the `?revision=eq.N` guard with
+  `Prefer: return=representation`, an empty array means refused, one retry after a fresh
+  pull, 401 refreshes once, a 429 on refresh is `.offline` with the session kept, any other
+  refresh failure signs out and never touches the device library.
+- Wiring: `RootView` owns `AccountStore`, sets `curatedIds` from the loaded catalog, refreshes
+  on launch and on `scenePhase == .active`; `LibraryView` (delete), `RecipeEditor` (save) and
+  `Explorer` (favorite) push after the local write. Settings has sign in, create account,
+  sync now and sign out with a confirmation, one status sentence, and one sentence per
+  refusal.
+- Config seam: `ios/Config/Supabase.xcconfig` is committed with empty defaults and
+  `#include? "Supabase.local.xcconfig"`; `scripts/build-ipa.sh generate` writes that ignored
+  companion from repo-root `.env.local` (`//` becomes `/$()/` because xcconfig treats `//`
+  as a comment), and `Info.plist` exposes `CuppaSupabaseURL`/`CuppaSupabaseAnonKey`. The
+  worktree has no `.env.local`, so a hosted run builds unconfigured and the app reports
+  accounts as unavailable - verified: no secret is in any tracked file.
+- Still open on iOS: no simulator or device run of the signed-in path (this PC has no Xcode),
+  so the first real sign-in has to be checked on a Mac or in TestFlight. Signed builds and
+  TestFlight need the user's Apple team and certs.
 
 ## 5. Open user decisions
 
@@ -349,14 +378,14 @@ Checked against GitHub and the working trees on 2026-12-08.
 4. ~~Push `android-phase-2`.~~ **Done 2026-12-08: hosted run #10 for `bf55ac9` green in
    7m 4s**, covering `375cfb1`, `894a14d`, `d093fba`, `7c63bc7`, `695b12d`, `274e26d` and
    `bf55ac9`.
-5. ~~**iOS**: fix the red simulator step and carry the catalog onto `ios`.**~~ **Done
-   2026-12-08: run #23 at `d3faef0` is green** (22 tests, 0 failures, unsigned IPA). The
-   next iOS step is **iPhone sync to the same spec as Android**: Supabase sign-in, the shared
-   `cuppa_library` contract, silent pull on open and push on save or delete, using the
-   Android commits `375cfb1` (permission plus `Offline` outcome), `894a14d` (a `RateLimited`
-   outcome that never signs the device out), `7c63bc7` (owner-named insert) and the plan
-   `docs/superpowers/plans/2026-12-07-accounts-and-sync.md` as the reference.
-6. **Then web sync** on a new branch off the phase-1 work, updating docs 00/03/06.
+5. ~~**iOS**: fix the red simulator step and carry the catalog onto `ios`.~~ **Done
+   2026-12-08: run #23 at `d3faef0` is green; the sync lane followed in `734a259` and is
+   green at run #25 (`c8e2874`), 40 tests.** Remaining iOS work: one manual sign-in check on
+   a Mac or TestFlight, because no simulator runs here.
+6. **Web sync** on a new branch off the phase-1 work, updating docs 00/03/06. This is the
+   next lane. The spec's Platforms paragraph is the contract; it reverses doc 03's
+   "no runtime network, no env vars" and doc 00's "no accounts or sync", and both plus the
+   QA checklist must say so.
 7. **Then** real-device checks with the Redmi, plus the deferred visual/accessibility passes.
 8. ~~Recipe fidelity work.~~ **Done 2026-12-08 on `android-phase-2`.** F1 temperatures and
    the F2/F3/F4/F5/F7 notes are in `shared/recipes.json`; `web/scripts/audit-recipes.mjs`
@@ -365,9 +394,9 @@ Checked against GitHub and the working trees on 2026-12-08.
    Evidence: audit 0 errors / 1 warning (stumptown-kalita 9.33 g/s, prescribed by its
    source); `npx vitest run` 16 files / 355 tests; typecheck and lint clean; Android
    `:app:testDebugUnitTest` 233 tests / 0 failures, `lintDebug` + `assembleDebug` green.
-   Follow-ups: `phase-1-release-gates` and `ios` each carry their own catalog copy and
-   still have 60 C milk, so both need this commit; `check-source-links.mjs` exists only on
-   `phase-1-release-gates`.
+   Follow-ups: `phase-1-release-gates` carries its own catalog copy and still has 60 C
+   milk, so it needs this commit; `ios` already has it (`55773bc`).
+   `check-source-links.mjs` exists only on `phase-1-release-gates`.
 
 One lane at a time. The user found three parallel sync jobs hard to follow.
 
