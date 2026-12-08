@@ -277,26 +277,35 @@ $env:Path = "$env:ANDROID_HOME\platform-tools;$env:Path"
 - Simulator-verified browsing at `f9ad1c4`, hosted macOS green, unsigned IPA built.
 - Later commits added duplicate-from-My-recipes, stale notification fixes, per-field editor
   errors, localized copy, a CI test-count assertion and brew identity fixes.
-- **CI was red from run #15 to #20** (every commit from `552b6aep` to `8d39a93`); the last
-  green run was #14 at `5a8ce2b`.
-- **Red cause found and fixed 2026-12-08 (`d6b5dbf`).** `CopyTests` unwrapped
+- **CI was red from run #15 to #22** (every commit from `552b6ae` to `55773bc`); the last
+  green run before that was #14 at `5a8ce2b`.
+- **Green again 2026-12-08: run #23 at `d3faef0`** - 22 tests executed, 0 failures,
+  `TEST SUCCEEDED`, test-count gate passed, unsigned IPA built.
+- **Red cause, first half (`d6b5dbf`).** `CopyTests` unwrapped
   `Bundle.main.url(forResource: "RecipeCopy", withExtension: "xcstrings")`, but the resources
   phase compiles a string catalog into `<lang>.lproj/RecipeCopy.strings`, so the unwrap
-  failed and `xcodebuild test` exited 65 - which also skipped the test-count assertion and
-  the unsigned IPA. The test now reads the compiled table from the bundle's `.lproj` and
-  falls back to a copied source catalog. The lookup also passed `table: nil`, which means
-  `Localizable` and never reaches this catalog; it now passes `table: "RecipeCopy"`, so the
-  assertions mean something and a translation can resolve.
+  failed. The test now reads the compiled table from the bundle's `.lproj` and falls back to
+  a copied source catalog. The lookup also passed `table: nil`, which means `Localizable` and
+  never reaches this catalog; it now passes `table: "RecipeCopy"`.
+- **Red cause, second half (`d3faef0`).** With the catalog fixed, the hosted log (downloaded
+  with the stored git credential; the API logs endpoint needs auth) showed three real
+  failures. `BrewStore.prepare()` reused the previous snapshot and only replaced the session
+  id, recipe and dose, so an ended session kept `finished` and its elapsed time: a new brew
+  opened finished, Start did nothing, and a tap for the live session was refused. It now
+  always builds a clean snapshot. `DoseField.clamp()` returned raw text when `isValid`
+  passed, and `isValid` ignores surrounding whitespace, so a pasted `" 18"` kept its spaces;
+  it now trims first, matching `parse`. `testNotificationTapForStaleSessionDoesNotPresent`
+  cleared `presented` before `prepare()` (which presents), so its baseline was already true;
+  the baseline moved after prepare and Start.
 - **Catalog carried onto `ios` (`55773bc`).** `shared/recipes.json` here was byte-identical
   to the pre-change catalog, so it still steamed flat white and latte to 60 C. It now takes
   the corrected file and the matching `ScaleTest` expectation from `24543ac`.
-- Runs #21 (`d6b5dbf`) and #22 (`55773bc`) are the verification. **Not checked yet.**
-- The worktree is clean. The four uncommitted files it carried were judged and removed:
-  `DoseField.swift` + `CopyTests.swift` (a dose-whitespace behaviour change, unrelated to
-  this lane) and `RecipeCopy.swift` + `TimerTests.swift` (a bundle indirection that is
-  unnecessary because `CuppaTests` is app-hosted with `TEST_HOST`, plus stricter timer
-  assertions). Both diffs are kept as patches in the approved temp folder:
-  `ios-dose-wip-2026-12-08.patch` and `ios-kept-wip-2026-12-08.patch`.
+- The worktree is clean. The four uncommitted files it carried were judged: `DoseField.swift`
+  and `CopyTests.swift` were a real dose-whitespace change, not noise, and were re-applied
+  properly in `d3faef0`; `TimerTests.swift` held the same `presented`-ordering diagnosis and
+  was folded in; `RecipeCopy.swift` went one step further than `d6b5dbf` (a
+  `Bundle(for:)` indirection) and was not needed. Original diffs are patches in the approved
+  temp folder: `ios-dose-wip-2026-12-08.patch` and `ios-kept-wip-2026-12-08.patch`.
 - No sync code on iOS. Signed builds and TestFlight need the user's Apple team and certs.
 
 ## 5. Open user decisions
@@ -340,10 +349,13 @@ Checked against GitHub and the working trees on 2026-12-08.
 4. ~~Push `android-phase-2`.~~ **Done 2026-12-08: hosted run #10 for `bf55ac9` green in
    7m 4s**, covering `375cfb1`, `894a14d`, `d093fba`, `7c63bc7`, `695b12d`, `274e26d` and
    `bf55ac9`.
-5. **iOS**: the red simulator step is fixed and pushed (`d6b5dbf`), and the catalog is
-   carried onto `ios` (`55773bc`). **Check runs #21 and #22 before anything else.** If they
-   are green, implement iOS sync to the same spec; if not, read the annotation and iterate.
-   The worktree is clean and the discarded work-in-progress is kept as two patches.
+5. ~~**iOS**: fix the red simulator step and carry the catalog onto `ios`.**~~ **Done
+   2026-12-08: run #23 at `d3faef0` is green** (22 tests, 0 failures, unsigned IPA). The
+   next iOS step is **iPhone sync to the same spec as Android**: Supabase sign-in, the shared
+   `cuppa_library` contract, silent pull on open and push on save or delete, using the
+   Android commits `375cfb1` (permission plus `Offline` outcome), `894a14d` (a `RateLimited`
+   outcome that never signs the device out), `7c63bc7` (owner-named insert) and the plan
+   `docs/superpowers/plans/2026-12-07-accounts-and-sync.md` as the reference.
 6. **Then web sync** on a new branch off the phase-1 work, updating docs 00/03/06.
 7. **Then** real-device checks with the Redmi, plus the deferred visual/accessibility passes.
 8. ~~Recipe fidelity work.~~ **Done 2026-12-08 on `android-phase-2`.** F1 temperatures and
