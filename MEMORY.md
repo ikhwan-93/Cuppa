@@ -56,8 +56,31 @@ Plan: `docs/superpowers/plans/2026-12-07-accounts-and-sync.md`. Schema:
 
 Server state: the user created `public.cuppa_library` and ran the first paste. Signed-out
 reads are refused (401), which is correct. `cuppa_ping` is absent (404), harmless.
-**`user_id` now has `default auth.uid()`; the user must re-run `schema.sql`** or every
-client insert fails for want of a primary key.
+`user_id` has `default auth.uid()`. **The user re-ran `supabase/schema.sql` on 2026-12-08
+(self-reported, not yet verified).** Verify in the SQL editor with:
+
+```sql
+select column_default from information_schema.columns
+where table_name = 'cuppa_library' and column_name = 'user_id';
+```
+
+Expect `auth.uid()`. Without it every client insert fails for want of a primary key.
+
+### Email confirmation - how to get one confirmed account
+
+Supabase's built-in email sender only delivers to addresses that are members of the
+project's organization team, and only 2 messages per hour. Any other address fails with
+`email_address_not_authorized`. Three ways to get a confirmed account:
+
+1. **Dashboard, no email needed (simplest for the test):** Authentication > Users > Add user
+   > Create new user, tick **Auto Confirm User**, set the password.
+2. **Confirm an existing unconfirmed user in the SQL editor:**
+   `update auth.users set email_confirmed_at = now(), confirmed_at = now() where email = 'x';`
+3. **Real confirmation link:** sign up with an address that is on the Supabase team, then
+   click the link in the inbox (mind the 2-per-hour limit).
+
+Confirm email stays ON - the user decided that. Turning it off would also break
+forgot-password for non-team addresses.
 
 ### Android sync - committed and green (`3bbe679`, `fa68249`, `42aab67`)
 
@@ -65,10 +88,9 @@ Verified on `fa68249`: `:app:lintDebug :app:testDebugUnitTest :app:assembleDebug
 -> **233 unit tests, 0 failures**, lint **0 errors / 17 warnings**.
 `:app:connectedDebugAndroidTest` -> **104/104 on API 24** and **104/104 on API 36.1**.
 
-Hosted CI for `fa68249` was running at handoff
-(run 47828185269: https://github.com/ikhwan-93/Cuppa/actions/runs/47828185269).
-Last known green hosted run is `686089d`, which predates sync. If the new run is red,
-read the failing job's step before touching code.
+Hosted CI for `fa68249` is **green** (run 47828185269, completed success, 2026-12-07).
+Branch head is now `ae78788`, two doc-only commits later, so the head itself has no
+hosted run. Last green run before sync was `686089d`.
 
 What exists, still unverified against the real server:
 
@@ -97,7 +119,8 @@ Open for Android sync:
 
 1. No instrumented test of the Account UI; unit tests cover auth, merge and sync only.
 2. No live end-to-end run; needs a confirmed account.
-3. The user must re-run `supabase/schema.sql` (owner default).
+3. The user must re-run `supabase/schema.sql` (owner default). **Done 2026-12-08,
+   self-reported; the `column_default` check above has not been run yet.**
 4. The arrival summary is intentionally absent.
 
 ## 3. Verification cheat sheet
@@ -130,20 +153,21 @@ $env:Path = "$env:ANDROID_HOME\platform-tools;$env:Path"
 
 ## 4. What is done, with evidence
 
-### Web (`phase-1-release-gates`, pushed, PR open, unmerged)
+### Web (`phase-1-release-gates`, pushed, **no PR exists** - GitHub shows 0 open or closed)
 - Phase 1 gates: lint 0, typecheck 0, `npm test` 16 files / 336 tests, `npm run build`
   27 static pages, Playwright 386 passed / 1 skipped.
 - `mobile-and-wake-lock`: 4 commits (`75a46c7` ... `ada47a5`), **never pushed**. Wake lock
   only while a brew runs or is paused, and only for the owner.
-- Not done: PR merge, Vercel deploy, user's visual review, real Safari/Firefox,
-  screen-reader pass, text size/forced colours, logo decision.
+- Not done: open the PR and merge it, Vercel deploy, user's visual review, real
+  Safari/Firefox, screen-reader pass, text size/forced colours, logo decision.
 
 ### Android (`android-phase-2`, pushed)
 - Plans A-D complete; Plan E (editor/settings/backup) and Plan F (guided brew) implemented;
   Plan G is a checklist plus CI.
-- Local gate on `584666c`: 104/104 on both APIs. Full suite now 104/104 again on `fa68249`.
-- Hosted CI green at `686089d` (run 47746005082). Hosted run for `fa68249` pending.
-- Open: fresh hosted run, real-device checks, two medium findings from the branch review
+- Local gate on `584666c`: 104/104 on both APIs. Full suite 104/104 again on `fa68249`.
+- Hosted CI green at `fa68249` (run 47828185269). No hosted run for the head `ae78788`,
+  which is doc-only commits since.
+- Open: real-device checks, two medium findings from the branch review
   recorded in `docs/verification/android-branch-review.md` (deleted-original brew flow and
   dirty-editor notification routing, both fixed in `8c351ec` and now covered by the
   teardown fix in `584666c`), and hard-coded English left in `SettingsRoute`/`BrewScreen`.
@@ -152,33 +176,61 @@ $env:Path = "$env:ANDROID_HOME\platform-tools;$env:Path"
 - Simulator-verified browsing at `f9ad1c4`, hosted macOS green, unsigned IPA built.
 - Later commits added duplicate-from-My-recipes, stale notification fixes, per-field editor
   errors, localized copy, a CI test-count assertion and brew identity fixes.
-- **CI currently red** at `84d4b2d` and later: the simulator test step fails, so the
-  test-count assertion and the unsigned IPA are skipped. Branch head `33ed5f9`, clean.
+- **CI currently red** at head `8d39a93` (run 47815592813, failure), and red at every
+  commit since `84d4b2d`: the simulator test step fails, so the test-count assertion and
+  the unsigned IPA are skipped.
+- The `ios` worktree is **not clean**: `ios/Cuppa/Core/RecipeCopy.swift`,
+  `ios/Cuppa/Features/Library/DoseField.swift`, `ios/CuppaTests/CopyTests.swift` and
+  `ios/CuppaTests/TimerTests.swift` are modified and uncommitted. Work in progress by the
+  user or another agent - do not touch, revert or commit them. Ask before editing iOS.
 - No sync code on iOS. Signed builds and TestFlight need the user's Apple team and certs.
 
 ## 5. Open user decisions
 
-1. Two brew-affecting recipe findings, still uncommitted in the catalog: **F1** milk
-   temperature 60 C vs the sources' 150-160 F; **F2** iced Americano 100 mL dilution vs the
-   source's optional 30 mL and stated preference for none. Report:
+1. **Recipe findings - decided and implemented 2026-12-08.** Report:
    `docs/superpowers/reports/2026-12-07-recipe-fidelity.md` (never commit).
+   - **F1 milk temperature: adopt the sources.** `flat-white` -> 66 C ("about 150 F"),
+     `latte` -> 68 C (midpoint of 150-160 F). `cortado` and `cappuccino` stay at 60 C -
+     their sources give no temperature.
+   - **F2 iced Americano: keep 100 mL**, and correct the note to state the source's
+     30 mL optional and its stated preference for none.
+   - **F3, F4, F5, F7: fix the notes only** - numbers stay, the notes stop implying the
+     source is silent or identical where it is not.
+   - **Audit script: commit it** as `web/scripts/audit-recipes.mjs` next to
+     `check-source-links.mjs`, so ratio and prose-versus-data checks run on catalog change.
+   - Still open: someone must watch the Hedrick 1-2-1 video before its note counts as
+     verified.
 2. Logo decision; copy and visual judgement passes (doc 06).
 3. Git author identity.
-4. Merge the Phase 1 PR, push `mobile-and-wake-lock`, deploy to Vercel.
+4. Merge the Phase 1 PR, push `mobile-and-wake-lock`, deploy to Vercel. **No PR exists
+   on GitHub yet** (0 open or closed) - it has to be opened first.
 5. Apple developer account for signed iOS builds.
 
 ## 6. Next actions
 
-1. **Confirm the hosted Android run for `fa68249`.** If red, fix the failing step, re-run,
-   and only then call Android sync verified.
-2. **Live end-to-end check.** User re-runs `supabase/schema.sql` (owner default), then
-   confirm one account's email. Sign in on the emulator, save a recipe, see the row in
-   `cuppa_library`, then sign in on the second emulator and confirm the recipe arrives with
-   no summary screen. Record the evidence in MEMORY.
+Checked against GitHub and the working trees on 2026-12-08.
+
+1. ~~Confirm the hosted Android run for `fa68249`.~~ **Done: green** (run 47828185269).
+   Android sync is verified on hosted CI. Nothing to do here.
+2. **Live end-to-end check.** Schema is re-run (2026-12-08). Still needed: one confirmed
+   account (see "Email confirmation" above - the dashboard's Auto Confirm User is the
+   quickest). Sign in on the emulator, save a recipe, see the row in `cuppa_library`, then
+   sign in on the second emulator and confirm the recipe arrives with no summary screen.
+   Record the evidence in MEMORY.
 3. **Add one instrumented test for the Account section** (sign-in refusal copy and the sync
    line). The UI is currently covered only by unit tests.
 4. **Then iOS**: fix the red simulator step, then implement iOS sync to the same spec.
 5. **Then web sync** on a new branch off the phase-1 work, updating docs 00/03/06.
 6. **Then** real-device checks with the Redmi, plus the deferred visual/accessibility passes.
+7. ~~Recipe fidelity work.~~ **Done 2026-12-08 on `android-phase-2`.** F1 temperatures and
+   the F2/F3/F4/F5/F7 notes are in `shared/recipes.json`; `web/scripts/audit-recipes.mjs`
+   (with `audit-recipes.d.mts`, `web/tests/unit/audit-recipes.test.ts` and
+   `npm run audit:recipes`) checks every figure a note claims about its own recipe.
+   Evidence: audit 0 errors / 1 warning (stumptown-kalita 9.33 g/s, prescribed by its
+   source); `npx vitest run` 16 files / 355 tests; typecheck and lint clean; Android
+   `:app:testDebugUnitTest` 233 tests / 0 failures, `lintDebug` + `assembleDebug` green.
+   Follow-ups: `phase-1-release-gates` and `ios` each carry their own catalog copy and
+   still have 60 C milk, so both need this commit; `check-source-links.mjs` exists only on
+   `phase-1-release-gates`.
 
 One lane at a time. The user found three parallel sync jobs hard to follow.
