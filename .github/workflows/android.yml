@@ -23,7 +23,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '17.0.12+7'
-      - uses: android-actions/setup-android@v3
+      # v4 clears the `tools` package from its defaults; Google stopped serving
+      # it, so @v3 fails every run at `sdkmanager tools`. See setup-android
+      # v4.0.2, "Fix for removed tools package".
+      - uses: android-actions/setup-android@v4
         with:
           packages: 'platform-tools platforms;android-36 build-tools;35.0.0'
       - uses: gradle/actions/setup-gradle@v4
