@@ -31,6 +31,8 @@ fun SettingsRoute(container: AppContainer) {
     val vm = viewModel<SettingsViewModel> { SettingsViewModel(container) }
     val state by vm.state.collectAsStateWithLifecycle()
     val health by vm.health.collectAsStateWithLifecycle()
+    val account by vm.account.collectAsStateWithLifecycle()
+    val sync by vm.syncLine.collectAsStateWithLifecycle()
     val settings by container.settings.settings.collectAsStateWithLifecycle(null)
     val resolver = LocalContext.current.applicationContext.contentResolver
     val scope = rememberCoroutineScope()
@@ -84,7 +86,14 @@ fun SettingsRoute(container: AppContainer) {
         }
         if (preferenceError) Text("Could not save the preference. Try again.")
         HorizontalDivider()
-        AccountSection(vm)
+        AccountSection(
+            account = account,
+            sync = sync,
+            onSignIn = vm::signIn,
+            onCreate = vm::createAccount,
+            onSyncNow = vm::syncNow,
+            onSignOut = vm::signOut,
+        )
         HorizontalDivider()
         Heading("Manual backup")
         Text("Backups include your custom recipe text and favorites. Nothing is uploaded by Cuppa. Clearing app data or uninstalling removes the local library; keep a manual backup to restore it.")
@@ -118,15 +127,23 @@ private fun Heading(text: String) = Text(text, Modifier.semantics { heading() },
 /**
  * Sign in, the one sync line, and sign out. Nothing is written until the
  * account answers; the merge itself is silent, as the spec requires.
+ *
+ * The section renders from state and reports through callbacks, so an
+ * instrumented test can show every state without a network or a real session.
  */
 @Composable
-private fun AccountSection(vm: SettingsViewModel) {
-    val account by vm.account.collectAsStateWithLifecycle()
-    val sync by vm.syncLine.collectAsStateWithLifecycle()
+internal fun AccountSection(
+    account: AccountState,
+    sync: com.cuppa.coffee.data.sync.SyncStatus?,
+    onSignIn: (String, String) -> Unit,
+    onCreate: (String, String) -> Unit,
+    onSyncNow: () -> Unit,
+    onSignOut: () -> Unit,
+    configured: Boolean = com.cuppa.coffee.BuildConfig.SUPABASE_URL.isNotBlank() &&
+        com.cuppa.coffee.BuildConfig.SUPABASE_ANON_KEY.isNotBlank(),
+) {
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
-    val configured = com.cuppa.coffee.BuildConfig.SUPABASE_URL.isNotBlank() &&
-        com.cuppa.coffee.BuildConfig.SUPABASE_ANON_KEY.isNotBlank()
 
     Heading(stringResource(com.cuppa.coffee.R.string.account_heading))
     Text(stringResource(com.cuppa.coffee.R.string.account_body))
@@ -141,13 +158,13 @@ private fun AccountSection(vm: SettingsViewModel) {
             Text(
                 text = stringResource(
                     com.cuppa.coffee.R.string.account_signed_in,
-                    (account as AccountState.SignedIn).email,
+                    account.email,
                 ),
             )
-            OutlinedButton(onClick = vm::syncNow) {
+            OutlinedButton(onClick = onSyncNow) {
                 Text(stringResource(com.cuppa.coffee.R.string.account_sync_now))
             }
-            OutlinedButton(onClick = vm::signOut) {
+            OutlinedButton(onClick = onSignOut) {
                 Text(stringResource(com.cuppa.coffee.R.string.account_sign_out))
             }
         }
@@ -175,10 +192,10 @@ private fun AccountSection(vm: SettingsViewModel) {
                 modifier = Modifier.fillMaxWidth().testTag("account-password"),
             )
             val enabled = account !is AccountState.Busy
-            OutlinedButton(onClick = { vm.signIn(email, password) }, enabled = enabled) {
+            OutlinedButton(onClick = { onSignIn(email, password) }, enabled = enabled) {
                 Text(stringResource(com.cuppa.coffee.R.string.account_sign_in))
             }
-            OutlinedButton(onClick = { vm.createAccount(email, password) }, enabled = enabled) {
+            OutlinedButton(onClick = { onCreate(email, password) }, enabled = enabled) {
                 Text(stringResource(com.cuppa.coffee.R.string.account_create))
             }
         }

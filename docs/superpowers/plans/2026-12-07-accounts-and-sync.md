@@ -40,6 +40,9 @@
       Copy is in string resources.
 - [ ] **Tests.** Instrumented: sign-in error copy, silent merge on sign-in, push after
       save. Fake transport only, no network.
+      `AccountSectionTest` (androidTest) covers the error copy, the confirmation sentence,
+      every sync line and both actions, rendered from state alone: no network, no real
+      session. `AccountSection` takes state and callbacks for exactly this reason.
 
 ## iOS tasks
 
