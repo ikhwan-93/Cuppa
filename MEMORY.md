@@ -254,15 +254,37 @@ $env:Path = "$env:ANDROID_HOME\platform-tools;$env:Path"
 
 ## 4. What is done, with evidence
 
-### Web (`phase-1-release-gates`, pushed, **no PR exists** - GitHub shows 0 open or closed)
+### Merged to `main` 2026-12-09 (all four PRs)
+- `main` head is `538c577`. Merge order and merge commits:
+  1. PR #1 `phase-1-release-gates` -> `511fe38` (plus the web CI workflow, `1d49d09`).
+  2. PR #2 `android-phase-2` -> `74031b5` (includes `afa4abd`, the setup-android v4 fix).
+  3. PR #3 `ios` -> `1d36f35` (includes the clean `android-phase-2` merge, `8a78f64`,
+     which brought the two Explorer-test fixes onto `ios`).
+  4. PR #4 `web-sync` -> `538c577`.
+- Proven before merging: a scratch worktree merged all four in that order with zero
+  conflicts, then ran web gates on the merged tree (23 files / 420 tests, typecheck, lint,
+  build, Playwright 113 passed / 1 skipped).
+- CI on `main`: **Android verification success** and **Web verification success** at
+  `74031b5`, and **Web verification success** at `538c577`.
+- Two upstream CI breaks found and fixed on the way (not our code):
+  - `android-actions/setup-android@v3` calls `sdkmanager tools`, which Google stopped
+    serving, so every Android job died in ~20 s. Fixed by moving to `@v4` (`afa4abd`) on
+    both `android-phase-2` and `ios`.
+  - One macOS job was cancelled with "The job was not acquired by Runner of type hosted";
+    GitHub macOS capacity, not the code. The same commit had already passed.
+- `.github/workflows/web-ci.yml` added (`cf83b70` on `web-sync`, `1d49d09` on
+  `phase-1-release-gates`): npm ci, lint, typecheck, unit tests, recipe audit when present,
+  and a build with no account values.
+
+### Web Phase 1 (merged to `main` as `511fe38`)
 - Phase 1 gates: lint 0, typecheck 0, `npm test` 16 files / 336 tests, `npm run build`
   27 static pages, Playwright 386 passed / 1 skipped.
 - `mobile-and-wake-lock`: 4 commits (`75a46c7` ... `ada47a5`), **never pushed**. Wake lock
   only while a brew runs or is paused, and only for the owner.
-- Not done: open the PR and merge it, Vercel deploy, user's visual review, real
-  Safari/Firefox, screen-reader pass, text size/forced colours, logo decision.
+- Not done: Vercel deploy, user's visual review, screen-reader pass, text size/forced
+  colours, logo decision. Real Safari/Firefox are covered by the e2e suite.
 
-### Web sync (`web-sync`, pushed 2026-12-08, **no PR opened yet**)
+### Web sync (merged to `main` as `538c577`, PR #4)
 - Branch cut from `phase-1-release-gates` (`a27d640`) in `.worktrees/web-sync`; the catalog
   fidelity commit was cherry-picked on (`4e1b620`).
 - Commits: `4f619a7` merge, `d5074ae` auth, `f96ecb1` library sync, `6c291da` account file,
@@ -297,15 +319,17 @@ $env:Path = "$env:ANDROID_HOME\platform-tools;$env:Path"
   `npm run lint` clean; `npm run build` 27 static pages; Playwright 113 passed per browser,
   so 339 across chromium/firefox/webkit. New e2e test proves an unconfigured build says so
   and makes no request to `/auth/v1/` or `/rest/v1/`.
-- No hosted workflow runs on this branch (only `android.yml` exists, on `android-phase-2`),
-  so the local gates above are the verification.
+- Hosted CI now exists: `web-ci.yml` runs npm ci, lint, typecheck, tests, the recipe audit
+  when present, and a build with no values. It was green on `web-sync`, on
+  `phase-1-release-gates`, and on `main` at `538c577`.
 - **Live signed-in check done 2026-12-08** (`4cb1094`, the opt-in
   `web/tests/e2e/sync-live.spec.ts`): built with both real values in the environment only,
   signed in as the test account in a real Chromium, saw the silent merge resolve to "in step
   with the account", then signed out and the recipes stayed. The spec is skipped unless
   `CUPPA_TEST_EMAIL`/`CUPPA_TEST_PASSWORD` and the two values are present, so CI never
   reaches the network; the build was then re-run with no values and is clean.
-- Not done: opening the PR.
+- Not done: a live signed-in check on the merged `main` (the check above ran on the branch,
+  before merging).
 
 ### Android (`android-phase-2`, pushed)
 - Plans A-D complete; Plan E (editor/settings/backup) and Plan F (guided brew) implemented;
@@ -399,8 +423,9 @@ $env:Path = "$env:ANDROID_HOME\platform-tools;$env:Path"
      verified.
 2. Logo decision; copy and visual judgement passes (doc 06).
 3. Git author identity.
-4. Merge the Phase 1 PR, push `mobile-and-wake-lock`, deploy to Vercel. **No PR exists
-   on GitHub yet** (0 open or closed) - it has to be opened first.
+4. ~~Merge the Phase 1 PR, push `mobile-and-wake-lock`, deploy to Vercel.~~ Phase 1 PR is
+   merged (`511fe38`, PR #1). Still open: `mobile-and-wake-lock` (4 commits, never pushed);
+   Vercel deploy.
 5. Apple developer account for signed iOS builds.
 
 ## 6. Next actions
@@ -430,10 +455,14 @@ Checked against GitHub and the working trees on 2026-12-08.
 6. **Web sync** on a new branch off the phase-1 work, updating docs 00/03/06. This is the
    next lane. The spec's Platforms paragraph is the contract; it reverses doc 03's
    "no runtime network, no env vars" and doc 00's "no accounts or sync", and both plus the
-   QA checklist must say so. **Done 2026-12-08 on `web-sync` (pushed).** See section 4,
-   "Web sync", for commits and evidence; no PR opened and no live signed-in browser check
-   yet.
+   QA checklist must say so. **Done 2026-12-08 on `web-sync` (pushed); merged to `main` as
+   `538c577` 2026-12-09 (PR #4).** See section 4, "Web sync", for commits and evidence.
 7. **Then** real-device checks with the Redmi, plus the deferred visual/accessibility passes.
+8. **Open the four PRs and merge in order.** **Done 2026-12-09:** PR #1 -> `511fe38`,
+   PR #2 -> `74031b5`, PR #3 -> `1d36f35`, PR #4 -> `538c577`; all on `main`. CI on `main`
+   green (Android verification success, Web verification success). Still open: the
+   iOS-workflow macOS job does not run on `main` (its `push:` is `branches: [ios]` only), so
+   iOS is verified only on its branch and at the PR, not on merged `main`.
 8. ~~Recipe fidelity work.~~ **Done 2026-12-08 on `android-phase-2`.** F1 temperatures and
    the F2/F3/F4/F5/F7 notes are in `shared/recipes.json`; `web/scripts/audit-recipes.mjs`
    (with `audit-recipes.d.mts`, `web/tests/unit/audit-recipes.test.ts` and
