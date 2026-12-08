@@ -63,29 +63,15 @@ export function createAccountStore(deps: AccountStoreDeps): AccountStore {
   let status: SyncStatus = session === null ? 'signedOut' : 'offline';
   let busy = false;
   let message: string | null = null;
-  /** Distinguishes the first visit (never signed in) from a deliberate sign-out. */
-  let signedOutHere = false;
+  /** True once a session has existed in this visit, so a sign-out can say so. */
+  let wasSignedIn = session !== null;
 
-  const notify = (): void => {
-    for (const listener of listeners) listener();
-  };
-
-  const setStatus = (next: SyncStatus): void => {
-    status = next;
-    message = null;
-    notify();
-  };
-
-  const setStatusText = (next: SyncStatus, text: string | null): void => {
-    status = next;
-    message = text;
-    notify();
-  };
+  const signedOutHere = (): boolean => session === null && wasSignedIn;
 
   const statusLine = (): string => {
     if (!configured) return 'Accounts are not configured in this build.';
     if (session === null) {
-      return signedOutHere ? 'Signed out. Your recipes stay on this device.' : 'Your recipes stay on this device.';
+      return signedOutHere() ? 'Signed out. Your recipes stay on this device.' : 'Your recipes stay on this device.';
     }
     switch (status) {
       case 'synced':
@@ -101,7 +87,7 @@ export function createAccountStore(deps: AccountStoreDeps): AccountStore {
     }
   };
 
-  const state = (): AccountState => ({
+  const build = (): AccountState => ({
     configured,
     session,
     status,
@@ -109,6 +95,27 @@ export function createAccountStore(deps: AccountStoreDeps): AccountStore {
     message,
     statusText: busy ? 'Syncing...' : (message ?? statusLine()),
   });
+
+  // `useSyncExternalStore` compares snapshots by reference, so the same state
+  // must be the same object until something actually changes.
+  let snapshot = build();
+
+  const notify = (): void => {
+    snapshot = build();
+    for (const listener of listeners) listener();
+  };
+
+  const setStatus = (next: SyncStatus): void => {
+    status = next;
+    message = null;
+    notify();
+  };
+
+  const setStatusText = (next: SyncStatus, text: string | null): void => {
+    status = next;
+    message = text;
+    notify();
+  };
 
   const sync = (): LibrarySync =>
     new LibrarySync({
@@ -154,7 +161,7 @@ export function createAccountStore(deps: AccountStoreDeps): AccountStore {
   };
 
   const store: AccountStore = {
-    getState: () => state(),
+    getState: () => snapshot,
 
     subscribe(listener: () => void): () => void {
       listeners.add(listener);
@@ -171,7 +178,7 @@ export function createAccountStore(deps: AccountStoreDeps): AccountStore {
         return outcome;
       }
       session = outcome.session;
-      signedOutHere = false;
+      wasSignedIn = true;
       file.replace(outcome.session);
       await arrive(() => sync().syncOnArrival());
       return outcome;
@@ -185,6 +192,7 @@ export function createAccountStore(deps: AccountStoreDeps): AccountStore {
         return outcome;
       }
       session = outcome.session;
+      wasSignedIn = true;
       file.replace(outcome.session);
       await arrive(() => sync().syncOnArrival());
       return outcome;
@@ -193,7 +201,6 @@ export function createAccountStore(deps: AccountStoreDeps): AccountStore {
     async signOut(): Promise<void> {
       const current = session;
       session = null;
-      signedOutHere = true;
       file.clear();
       setStatusText('signedOut', null);
       if (configured && current !== null) await auth.signOut(current.accessToken);

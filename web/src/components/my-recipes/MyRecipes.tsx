@@ -86,7 +86,7 @@ export function MyRecipes(): ReactNode {
         <div className="paper-card mt-8 p-6">
           <p className="text-secondaryInk">No custom recipes yet</p>
           <p className="type-meta mt-2 text-mutedInk">
-            Recipes you add or duplicate are stored in this browser only.
+            Recipes you add or duplicate are stored in this browser.
           </p>
           <div className="mt-4">
             <ButtonLink

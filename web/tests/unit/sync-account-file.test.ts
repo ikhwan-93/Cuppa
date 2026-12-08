@@ -8,7 +8,7 @@ import type { KeyValueStore } from '@/platform/storage';
 import type { AccountSession, SyncState } from '@/platform/sync/contracts';
 
 class MemoryStore implements KeyValueStore {
-  readonly values = new Map<string, string>();
+  values = new Map<string, string>();
   getItem(key: string): string | null {
     return this.values.get(key) ?? null;
   }

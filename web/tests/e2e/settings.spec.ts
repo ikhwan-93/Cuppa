@@ -148,4 +148,19 @@ test.describe('settings', () => {
     await expect(page.getByRole('button', { name: 'Export backup' })).toBeEnabled();
     await expect(page.getByText(/Import is disabled because this browser cannot lock storage/)).toBeVisible();
   });
+
+  test('a build without account values says so instead of offering sign-in', async ({ page }) => {
+    const requests: string[] = [];
+    page.on('request', (request) => {
+      const url = request.url();
+      if (url.includes('/auth/v1/') || url.includes('/rest/v1/')) requests.push(url);
+    });
+    await page.goto('/settings');
+    await expect(page.getByRole('heading', { name: 'Account' })).toBeVisible();
+    await expect(page.getByText('Accounts are not configured in this build.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Sign in' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Create account' })).toHaveCount(0);
+    // Nothing reached the account server, on load or when Settings opened.
+    expect(requests).toEqual([]);
+  });
 });

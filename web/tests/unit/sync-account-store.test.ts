@@ -84,6 +84,17 @@ describe('account store state', () => {
     const { account } = makeStore();
     expect(account.getState().statusText).toBe('Your recipes stay on this device.');
   });
+
+  test('the state snapshot is the same object until something changes', async () => {
+    const { account, transport } = makeStore();
+    const first = account.getState();
+    expect(account.getState()).toBe(first);
+    transport.reply(200, SESSION_BODY);
+    transport.reply(200, '[]');
+    transport.reply(201, '[{"revision":1}]');
+    await account.signIn('someone@example.com', 'longenough');
+    expect(account.getState()).not.toBe(first);
+  });
 });
 
 describe('sign in', () => {
