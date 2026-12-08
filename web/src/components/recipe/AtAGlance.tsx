@@ -18,10 +18,15 @@ function RowList({ rows }: { rows: readonly Row[] }): ReactNode {
     <dl className="divide-y divide-hairline">
       {rows.map((row) => (
         <div key={row.label} className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-3">
-          <div>
-            <dt className="text-secondaryInk">{row.label}</dt>
-            {row.note !== undefined ? <p className="type-meta text-mutedInk">{row.note}</p> : null}
-          </div>
+          {/* dt/dd must be direct children of the dl (or of a div that is a
+              direct child). The note lives inside the dt as block-level span
+              so the group needs no extra wrapper. */}
+          <dt className="text-secondaryInk">
+            {row.label}
+            {row.note !== undefined ? (
+              <span className="type-meta block text-mutedInk">{row.note}</span>
+            ) : null}
+          </dt>
           <dd className="text-right">
             <Figure value={row.value} unit={row.unit} speech={row.speech} className="type-figure" />
           </dd>
