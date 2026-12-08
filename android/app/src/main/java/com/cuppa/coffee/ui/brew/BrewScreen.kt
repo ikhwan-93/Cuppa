@@ -12,14 +12,20 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.cuppa.coffee.core.model.EspressoRecipe
 import com.cuppa.coffee.core.scaling.scaleRecipe
 import com.cuppa.coffee.core.timer.TimerStatus
-import com.cuppa.coffee.service.BrewController
+import com.cuppa.coffee.AppContainer
+import com.cuppa.coffee.core.model.Result
+import com.cuppa.coffee.core.validation.isCustomId
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import com.cuppa.coffee.ui.components.CuppaButton
 import com.cuppa.coffee.ui.recipe.AssemblyList
 import com.cuppa.coffee.ui.recipe.PourSchedule
 import com.cuppa.coffee.ui.theme.CuppaTheme
 
 @Composable
-fun BrewScreen(controller: BrewController, openRecipe: (String) -> Unit) {
+fun BrewScreen(container: AppContainer, openRecipe: (String) -> Unit) {
+    val controller = container.brew
     val state by controller.state.collectAsStateWithLifecycle()
     val timer = state.timer
     val recipe = state.recipe
@@ -48,7 +54,19 @@ fun BrewScreen(controller: BrewController, openRecipe: (String) -> Unit) {
                 Text(if (recipe is EspressoRecipe) "Time check — stop at target weight" else "Check drawdown")
                 AssemblyList(recipe.assembly)
                 CuppaButton("Start over", { act("Reset") })
-                CuppaButton("Back to recipe", { act("Reset"); openRecipe(recipe.id) })
+                key(recipe.id) {
+                    val availability = remember(container, recipe.id) {
+                        if (isCustomId(recipe.id)) container.library.observeLibrary().map { snapshot ->
+                            snapshot.recipes.any { it.wire.id == recipe.id }
+                        } else flow {
+                            val catalog = container.catalog.catalog() as? Result.Ok
+                            emit(catalog?.value?.recipes?.any { it.id == recipe.id } == true)
+                        }
+                    }
+                    val originalExists by remember(availability) { availability.catch { emit(false) } }
+                        .collectAsStateWithLifecycle(false)
+                    if (originalExists) CuppaButton("Back to recipe", { act("Reset"); openRecipe(recipe.id) })
+                }
             }
         }
         if (state.active) {

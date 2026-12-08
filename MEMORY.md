@@ -1,0 +1,454 @@
+# MEMORY - read this before anything else
+
+You are an OpenCode agent continuing the **Cuppa** project (a coffee brewing app) on the
+user's Windows PC. This file is the handoff. Read it fully, then act on
+[Next actions](#next-actions) in order. Do not re-plan from scratch; the plan is settled
+and the user has approved it. Do not ask questions already answered here.
+
+The user speaks English. They want short, direct answers, no filler, and no approval
+requests for work they already approved. They want a phone notification (`notify_phone`)
+when something finishes or a decision is genuinely needed.
+
+Write this file in ASCII only. Earlier attempts used arrows and em dashes and turned into
+mojibake under PowerShell; use `->` and `-`.
+
+---
+
+## 1. Product and hard rules
+
+- **Cuppa** brews coffee: web app (`web/`, Next.js), Android (`android/`), iOS (`ios/`
+  branch in a worktree at `C:\Users\Ikhwan\.local\share\opencode\worktree\6b85ee\ios`).
+- The **shared catalog** is `shared/recipes.json`, 18 recipes, single source of truth.
+- Specs: `docs/00-ARCHITECTURE.md` through `docs/06-UNSLOP-QA-CHECKLIST.md`.
+- **Never** change a recipe's weights, times or source labels. Flag problems with
+  evidence instead (two findings still open, see section 5).
+- Android: pinned exact dependency versions, no DI framework, TDD (failing test first),
+  no new Gradle dependencies without the user's approval.
+- **Never** stage or commit: `.env.local` (Supabase key), `docs/superpowers/reports/2026-12-07-recipe-fidelity.md`
+  (user's report, untracked by design), `android/.kotlin/`, `.github/workflows/ios-build.yml`
+  (a stray copy in this checkout; the real one belongs to the `ios` branch).
+- Leave `docs/superpowers/plans/2026-12-07-android-storage.md` alone; its changes are the user's.
+- Git author is repo-local `ikhwan-93`, derived from the URL, never confirmed. Open item.
+- **One writer per tree.** Two agents editing Android concurrently destroyed an hour of
+  work; the file mtimes changed under me. If a file changes unexpectedly, stop and find
+  out who is writing.
+
+## 2. Accounts and sync
+
+Supabase project `https://lxjpmaymlugefhiakbwj.supabase.co`. The publishable key is in
+repo-root `.env.local` as `CUPPA_SUPABASE_ANON_KEY` (git-ignored, `sb_publishable_...`,
+verified not `service_role`). Never print, copy or commit it.
+
+User's decisions, all final:
+
+| Question | Decision |
+| --- | --- |
+| Sign-in | Email + password |
+| What syncs | Custom recipes and their favourites only |
+| Two devices edit one recipe | Later `updatedAt` wins; exact tie keeps the device copy |
+| First sign-in on a new device | Quiet merge. **No arrival summary screen, no Accept step** (user rejected it) |
+| Email confirmation | Required; leave it that way |
+| Web too? | Yes. This deliberately reverses doc 03's "no runtime network, no env vars" and doc 00's "no accounts or sync"; docs 00/03/06 must record it |
+
+Design: `docs/superpowers/specs/2026-12-07-accounts-and-sync.md` (committed, `e7fe37a`).
+Plan: `docs/superpowers/plans/2026-12-07-accounts-and-sync.md`. Schema:
+`supabase/schema.sql`.
+
+Server state: the user created `public.cuppa_library` and ran the first paste. Signed-out
+reads are refused (401), which is correct. `cuppa_ping` exists (200). **The live table has no
+`default auth.uid()` on `user_id`** - see "The insert default is missing" below. The user
+re-ran `supabase/schema.sql` on 2026-12-08, which could not have fixed that. Verify with:
+
+```sql
+select column_default from information_schema.columns
+where table_name = 'cuppa_library' and column_name = 'user_id';
+```
+
+Expect `auth.uid()`. Without it every client insert is refused by RLS, not by a missing key.
+
+### Email confirmation - how to get one confirmed account
+
+Supabase's built-in email sender only delivers to addresses that are members of the
+project's organization team, and only 2 messages per hour. Any other address fails with
+`email_address_not_authorized`. Three ways to get a confirmed account:
+
+1. **Dashboard, no email needed (simplest for the test):** Authentication > Users > Add user
+   > Create new user, tick **Auto Confirm User**, set the password.
+2. **Confirm an existing unconfirmed user in the SQL editor:**
+   `update auth.users set email_confirmed_at = now(), confirmed_at = now() where email = 'x';`
+3. **Real confirmation link:** sign up with an address that is on the Supabase team, then
+   click the link in the inbox (mind the 2-per-hour limit).
+
+Confirm email stays ON - the user decided that. Turning it off would also break
+forgot-password for non-team addresses.
+
+### Android sync - committed and green (`3bbe679`, `fa68249`, `42aab67`)
+
+Verified on `fa68249`: `:app:lintDebug :app:testDebugUnitTest :app:assembleDebug`
+-> **233 unit tests, 0 failures**, lint **0 errors / 17 warnings**.
+`:app:connectedDebugAndroidTest` -> **104/104 on API 24** and **104/104 on API 36.1**.
+
+Hosted CI for `fa68249` is **green** (run 47828185269, completed success, 2026-12-07).
+Branch head is now `ae78788`, two doc-only commits later, so the head itself has no
+hosted run. Last green run before sync was `686089d`.
+
+What exists, still unverified against the real server:
+
+- `core/sync/Merge.kt` + `MergeTest` - silent merge; later `updatedAt` wins, tie keeps
+  the device copy, additions only, favourite union limited to resolvable ids, deletions
+  honoured only for ids in `lastSyncedIds`.
+- `data/sync/SupabaseAuth.kt` + `SupabaseAuthTest` - sign-up, sign-in, refresh, sign-out,
+  one distinct outcome per refusal. A confirmation-only sign-up returns a bare user and is
+  reported as `UnconfirmedEmail`.
+- `data/sync/LibrarySync.kt` + `LibrarySyncTest` - pull, merge, write, push with a
+  revision guard and one re-pull retry; 401 refreshes once then signs out; a failure never
+  touches the device library; an unconfigured build returns `UNAVAILABLE` with no request.
+- `data/sync/AccountStore.kt` - tokens, synced ids and remote revision in their own
+  DataStore `cuppa_account`, shared per process via `CuppaApplication.account`. Necessary:
+  DataStore refuses two live instances on one file and tests build several containers.
+- `data/repository/SyncingLibraryRepository.kt` - local write first, fire-and-forget push.
+- `AppContainer` - builds transport, auth, sync; exposes `account`, `auth`, `sync` and a
+  `library` wrapped by the syncing decorator; syncs once on construction.
+- Settings **Account** section: email + password, sign in, create account, sync now, sign
+  out, and one non-blocking sync line. Copy in `strings.xml` (`account_*`, `sync_*`).
+  `AccountSection` takes state and callbacks, not the ViewModel, so a test can render every
+  state without a network or a session.
+- `build.gradle.kts` reads repo-root `.env.local` into `BuildConfig.SUPABASE_URL` and
+  `SUPABASE_ANON_KEY`; a build without that file compiles and Settings says accounts are
+  not configured.
+
+Open for Android sync: nothing blocking. The Account UI has an instrumented test, the live
+end-to-end run is done on two emulators, and the owner default is fixed and proven by the
+app's own insert. The arrival summary is intentionally absent.
+
+### The insert default was missing - fixed 2026-12-08
+
+The live `public.cuppa_library` had **no `default auth.uid()` on `user_id`**, so the app's
+first push on a fresh account was refused. Evidence, all with the signed-in user's token:
+
+- `POST /rest/v1/rpc/cuppa_ping` -> `200` (so the schema paste did run).
+- `POST /rest/v1/cuppa_library` **without** `user_id` -> `403`
+  `42501 new row violates row-level security policy for table "cuppa_library"`.
+- `POST` **with** `user_id` -> `201`.
+
+`create table if not exists` cannot add a default to a table that already exists, so
+re-running `supabase/schema.sql` never fixed it. The user ran
+`alter table public.cuppa_library alter column user_id set default auth.uid();` and it now
+works: with the account row deleted, "Sync now" on `emulator-5554` recreated the row by
+`POST` with **no `user_id` in the body**, RLS passed, and `user_id` came back as
+`600d1fa0-d7c0-48a8-b2d4-7147da14525f`.
+
+Two follow-ups, both done 2026-12-08:
+
+1. `supabase/schema.sql` now carries the same `alter` after the `create table`, so a
+   re-run repairs a table that already exists.
+2. The Android client sends `user_id` from the session on `POST`, so a missing server
+   default cannot refuse the first push. `PATCH` is unchanged. RLS still decides ownership.
+   Test first: `LibrarySyncTest.theInsertNamesItsOwnerSoAMissingServerDefaultCannotRefuseIt`
+   failed on the body, then passed. Gate: **240 unit tests / 0 failures**, lint 0 errors /
+   17 warnings, `assembleDebug` green. Seen live: with the account row deleted, the new APK
+   recreated it on start at `revision=2` with the right `user_id`.
+
+### Deletion propagation - seen live 2026-12-08
+
+Deleting the account row while both devices were signed in removed the recipe on both:
+`emulator-5554` dropped it locally and pushed an empty library at `revision=2`, and
+`emulator-5590` showed "No custom recipes yet" after its next sync. No summary screen on
+either device. This is the designed rule: a deletion is honoured for ids in `lastSyncedIds`.
+
+### Account section instrumented test - done 2026-12-08
+
+`AccountSection` in `SettingsRoute.kt` now takes state and callbacks (`account`, `sync`,
+`onSignIn`, `onCreate`, `onSyncNow`, `onSignOut`, `configured`) instead of the ViewModel;
+`SettingsRoute` collects the two flows and passes `vm::signIn` and the rest. Behaviour is
+unchanged.
+
+`AccountSectionTest` (androidTest, 9 cases) renders it from state alone - no network, no real
+session: the signed-out form with both actions enabled, the typed credentials reaching the
+caller for both actions, both actions disabled while a request is in flight, the signed-in
+state with sync and sign out, all eight refusals with a distinct sentence each, the rate-limit
+sentence reading as a wait, the confirmation sentence naming the address, every sync line, and
+the unconfigured build.
+
+Red first: the test failed to compile against the private, ViewModel-shaped composable. After
+the seam, 4 cases failed for a real reason - the test rendered the section in a `Box`, so the
+controls overlapped and a click landed on the wrong node; a `Column`, as Settings stacks it,
+fixed it. Gate: **113 instrumented tests / 0 failures** on `Cuppa_API_24`,
+`AccountSectionTest` **9/9** on `Medium_Phone_API_36.1`, **240 unit tests / 0 failures**,
+lint 0 errors / 17 warnings, `assembleDebug` green.
+
+### Rate limits and doc drift - done 2026-12-08
+
+- **A 429 is its own outcome.** `AuthOutcome.RateLimited` in sign-up, sign-in and refresh;
+  `AccountError.RATE_LIMITED` and `account_err_rate_limited` ("Too many attempts. Wait a few
+  seconds and try again."). It used to fall through to "The account service refused the
+  request", which reads as though the credentials are wrong.
+- **A rate-limited refresh no longer signs the device out.** `LibrarySync` keeps the session
+  and reports offline; the library is untouched. Covered by a test.
+- **Docs corrected.** `docs/04-ANDROID-SPEC.md` now lists `INTERNET` in the manifest
+  permissions, and the sync plan records both the permission and the rate-limit rule.
+- **Seen on a device:** two "Create account" taps on `emulator-5554` show "Too many
+  attempts. Wait a few seconds and try again." where the old build said the service
+  refused the request.
+
+### Live attempt 2026-12-08 - the app could not reach the network (fixed)
+
+Sign-up on `emulator-5554` **crashed the app**. Root cause, two defects stacked:
+
+1. `android/app/src/main/AndroidManifest.xml` never declared
+   `android.permission.INTERNET`, so DNS resolution threw
+   `SecurityException: Permission denied (missing INTERNET permission?)`.
+2. `SupabaseTransport` caught only `IOException`. `SecurityException` is a
+   `RuntimeException`, so it escaped `withContext(Dispatchers.IO)` and killed the process -
+   breaking the class's own promise that a network it cannot use is `HttpOutcome.Offline`
+   and never an exception.
+
+Fix, test first: `SupabaseTransportTest` (2 tests) failed to compile against the missing
+seam, then `SupabaseTransport` gained an `open: (String) -> URLConnection` seam and a
+`catch (_: SecurityException)`; the manifest gained `INTERNET`. Gate after the fix:
+`:app:lintDebug :app:testDebugUnitTest :app:assembleDebug` green, **239 unit tests /
+0 failures** (was 233), lint 0 errors / 17 warnings. APK reinstalled on both emulators.
+
+Proof the network path now works: sign-up no longer crashes and reaches Supabase; a direct
+replay of the same request returned **200**, and a password sign-in returned **400
+`email_not_confirmed`** - so the account the user nominated
+(`mohamadikhwannul@yahoo.com`) **exists but is unconfirmed**. Its password is deliberately
+not written here, because this file is committed; reset it in the dashboard if it is lost.
+The user must confirm the account:
+
+```sql
+update auth.users set email_confirmed_at = now(), confirmed_at = now()
+where email = 'mohamadikhwannul@yahoo.com';
+```
+
+Then: sign in on `emulator-5554`, save a recipe, check the `cuppa_library` row, sign in on
+`emulator-5590`, confirm the recipe arrives with no summary screen.
+
+## 3. Verification cheat sheet
+
+From `C:\Users\Ikhwan\Downloads\Projects\Coffee\android` (PowerShell):
+
+```powershell
+$env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
+$env:Path = "$env:ANDROID_HOME\platform-tools;$env:Path"
+.\gradlew.bat :app:lintDebug :app:testDebugUnitTest :app:assembleDebug --console=plain
+.\gradlew.bat :app:connectedDebugAndroidTest --console=plain
+```
+
+- Emulators: `Cuppa_API_24` (`emulator-5554`, usually running) and
+  `Medium_Phone_API_36.1` (start with `emulator.exe -avd Medium_Phone_API_36.1 -port 5590
+  -read-only -no-window -no-audio -no-snapshot -gpu swiftshader_indirect`). Set
+  `ANDROID_SERIAL` per run.
+- **ADB trap:** `C:\adb\adb.exe` (1.0.32) shadows the SDK's 1.0.41 and resets the server
+  mid-run. Put `$env:LOCALAPPDATA\Android\Sdk\platform-tools` first on `PATH`.
+- User's phone: **Redmi Note 9S, Android 15 (API 35), LineageOS**, serial `2fab58ef`, USB.
+  Real-device checks only; the suite runs on emulators.
+- Instrumented results live in
+  `app/build/reports/androidTests/connected/debug/<fqcn>.html`; strip tags to read them.
+- PowerShell: `git`/`npm` stderr arrives as `NativeCommandError`; filter with
+  `Select-String`. `Invoke-WebRequest` prompts in NonInteractive mode; use
+  `Invoke-RestMethod`. `Modifier.height` is coerced to the parent, `requiredHeight` is not.
+- **Encoding trap:** never rewrite a Markdown file with `Set-Content` after reading it as
+  `-Raw`; non-ASCII turned into mojibake and had to be rewritten. Prefer the `write` tool
+  with ASCII text.
+
+## 4. What is done, with evidence
+
+### Web (`phase-1-release-gates`, pushed, **no PR exists** - GitHub shows 0 open or closed)
+- Phase 1 gates: lint 0, typecheck 0, `npm test` 16 files / 336 tests, `npm run build`
+  27 static pages, Playwright 386 passed / 1 skipped.
+- `mobile-and-wake-lock`: 4 commits (`75a46c7` ... `ada47a5`), **never pushed**. Wake lock
+  only while a brew runs or is paused, and only for the owner.
+- Not done: open the PR and merge it, Vercel deploy, user's visual review, real
+  Safari/Firefox, screen-reader pass, text size/forced colours, logo decision.
+
+### Web sync (`web-sync`, pushed 2026-12-08, **no PR opened yet**)
+- Branch cut from `phase-1-release-gates` (`a27d640`) in `.worktrees/web-sync`; the catalog
+  fidelity commit was cherry-picked on (`4e1b620`).
+- Commits: `4f619a7` merge, `d5074ae` auth, `f96ecb1` library sync, `6c291da` account file,
+  `3f82b9d` account store, `f665036` Settings UI + config seam + docs 00/03/06.
+- Files: `web/src/core/sync/merge.ts` (`mergeForArrival`, mirrors Android `Merge.kt` and the
+  iOS `ArrivalMerge`); `web/src/platform/sync/` holds `contracts` (request/reply/transport,
+  `SyncState`, `AccountSession`), `auth` (`SupabaseAuth`, one sentence per refusal),
+  `library-sync` (pull -> merge -> write -> push, `?revision=eq.N` guard,
+  `Prefer: return=representation`, empty array means refused, one retry after a fresh pull,
+  401 refreshes once, 429 is `offline` with the session kept, other refresh failures sign
+  out and never touch the device library), `account-file` (`cuppa.account.v1`, session and
+  synced ids apart from settings and the library), `account-store` (the state Settings
+  reads), `fetch-transport`.
+- The merge is a no-op write when the result equals the device copy, so a pull that changes
+  nothing does not churn the local revision and the next push keeps the same guard.
+- Wiring: `AppProviders` creates the account store after the library, and the library
+  reports a successful save/delete/favorite through a new `onLocalWrite` hook that calls
+  `pushAfterLocalWrite`; a pull runs on app start and whenever Settings opens. `account`,
+  `getState` returns a cached snapshot because `useSyncExternalStore` compares by reference
+  (a fresh object per call crashed every route with "This page couldn't load" until fixed).
+- Settings: `AccountSection` with sign in, create account, sync now, sign out, and one
+  non-blocking status sentence; sign-out keeps the recipes. When the build has no config
+  the section says "Accounts are not configured in this build." and offers no form.
+- Config seam: two optional `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+  values read from `process.env`; `web/.env.example` is the empty template and is the only
+  env file tracked (`.gitignore` now has `!.env.example`). Values are never committed.
+- Docs: 00 now says accounts/sync are optional and follow the spec; 03 records the
+  `NEXT_PUBLIC_*` exception to "no runtime network, no env vars" and that a build without
+  them must still compile; 06 says the web build needs a network at run time and adds the
+  unconfigured-preview check.
+- Evidence (no `NEXT_PUBLIC_*` set): `npm test` 23 files / 420 tests; `npm run typecheck` and
+  `npm run lint` clean; `npm run build` 27 static pages; Playwright 113 passed per browser,
+  so 339 across chromium/firefox/webkit. New e2e test proves an unconfigured build says so
+  and makes no request to `/auth/v1/` or `/rest/v1/`.
+- No hosted workflow runs on this branch (only `android.yml` exists, on `android-phase-2`),
+  so the local gates above are the verification.
+- **Live signed-in check done 2026-12-08** (`4cb1094`, the opt-in
+  `web/tests/e2e/sync-live.spec.ts`): built with both real values in the environment only,
+  signed in as the test account in a real Chromium, saw the silent merge resolve to "in step
+  with the account", then signed out and the recipes stayed. The spec is skipped unless
+  `CUPPA_TEST_EMAIL`/`CUPPA_TEST_PASSWORD` and the two values are present, so CI never
+  reaches the network; the build was then re-run with no values and is clean.
+- Not done: opening the PR.
+
+### Android (`android-phase-2`, pushed)
+- Plans A-D complete; Plan E (editor/settings/backup) and Plan F (guided brew) implemented;
+  Plan G is a checklist plus CI.
+- Local gate on `584666c`: 104/104 on both APIs. Full suite 104/104 again on `fa68249`.
+- Hosted CI green at `fa68249` (run 47828185269). No hosted run for the head `ae78788`,
+  which is doc-only commits since.
+- Open: real-device checks, two medium findings from the branch review
+  recorded in `docs/verification/android-branch-review.md` (deleted-original brew flow and
+  dirty-editor notification routing, both fixed in `8c351ec` and now covered by the
+  teardown fix in `584666c`), and hard-coded English left in `SettingsRoute`/`BrewScreen`.
+
+### iOS (`ios`, worktree above)
+- Simulator-verified browsing at `f9ad1c4`, hosted macOS green, unsigned IPA built.
+- Later commits added duplicate-from-My-recipes, stale notification fixes, per-field editor
+  errors, localized copy, a CI test-count assertion and brew identity fixes.
+- **CI was red from run #15 to #22** (every commit from `552b6ae` to `55773bc`); the last
+  green run before that was #14 at `5a8ce2b`.
+- **Green again 2026-12-08: run #23 at `d3faef0`** - 22 tests executed, 0 failures,
+  `TEST SUCCEEDED`, test-count gate passed, unsigned IPA built.
+- **Red cause, first half (`d6b5dbf`).** `CopyTests` unwrapped
+  `Bundle.main.url(forResource: "RecipeCopy", withExtension: "xcstrings")`, but the resources
+  phase compiles a string catalog into `<lang>.lproj/RecipeCopy.strings`, so the unwrap
+  failed. The test now reads the compiled table from the bundle's `.lproj` and falls back to
+  a copied source catalog. The lookup also passed `table: nil`, which means `Localizable` and
+  never reaches this catalog; it now passes `table: "RecipeCopy"`.
+- **Red cause, second half (`d3faef0`).** With the catalog fixed, the hosted log (downloaded
+  with the stored git credential; the API logs endpoint needs auth) showed three real
+  failures. `BrewStore.prepare()` reused the previous snapshot and only replaced the session
+  id, recipe and dose, so an ended session kept `finished` and its elapsed time: a new brew
+  opened finished, Start did nothing, and a tap for the live session was refused. It now
+  always builds a clean snapshot. `DoseField.clamp()` returned raw text when `isValid`
+  passed, and `isValid` ignores surrounding whitespace, so a pasted `" 18"` kept its spaces;
+  it now trims first, matching `parse`. `testNotificationTapForStaleSessionDoesNotPresent`
+  cleared `presented` before `prepare()` (which presents), so its baseline was already true;
+  the baseline moved after prepare and Start.
+- **Catalog carried onto `ios` (`55773bc`).** `shared/recipes.json` here was byte-identical
+  to the pre-change catalog, so it still steamed flat white and latte to 60 C. It now takes
+  the corrected file and the matching `ScaleTest` expectation from `24543ac`.
+- The worktree is clean. The four uncommitted files it carried were judged: `DoseField.swift`
+  and `CopyTests.swift` were a real dose-whitespace change, not noise, and were re-applied
+  properly in `d3faef0`; `TimerTests.swift` held the same `presented`-ordering diagnosis and
+  was folded in; `RecipeCopy.swift` went one step further than `d6b5dbf` (a
+  `Bundle(for:)` indirection) and was not needed. Original diffs are patches in the approved
+  temp folder: `ios-dose-wip-2026-12-08.patch` and `ios-kept-wip-2026-12-08.patch`.
+- **iOS sync landed 2026-12-08 (`37cc946` config seam, `734a259` sync lane, `c8e2874` test
+  fixes); hosted run #25 at `c8e2874` is green** - 40 tests, 0 failures, `TEST SUCCEEDED`,
+  test-count gate passed, unsigned IPA built. Run #24 at `734a259` failed only in
+  `SyncTests.swift`: three mechanical errors (`SyncState(hasAccountCopy:remoteRevision:)`
+  argument order, its cascade into `.synced`, and `requests[3].url?.contains` on a
+  non-optional `String`). The app target compiled cleanly on that run, which is the
+  evidence that the Swift 6 strict-concurrency work holds.
+- What the lane is: `Cuppa/Sync/` holds `SyncContracts` (request/reply/transport/status,
+  `LibraryRecord`, `LibrarySnapshot`, `SyncWire`), `SupabaseAuth`, `ArrivalMerge`,
+  `LibrarySync`, `AccountFile`, `AccountStore`; `CuppaTests/SyncTests.swift` has 18 tests
+  against a fake transport, so no test reaches Supabase. `LibraryStore` gained `snapshot`
+  and `applyArrival`. Shapes deliberately mirror Android `LibrarySync.kt` and `Merge.kt`:
+  pull -> merge -> write -> push, the `?revision=eq.N` guard with
+  `Prefer: return=representation`, an empty array means refused, one retry after a fresh
+  pull, 401 refreshes once, a 429 on refresh is `.offline` with the session kept, any other
+  refresh failure signs out and never touches the device library.
+- Wiring: `RootView` owns `AccountStore`, sets `curatedIds` from the loaded catalog, refreshes
+  on launch and on `scenePhase == .active`; `LibraryView` (delete), `RecipeEditor` (save) and
+  `Explorer` (favorite) push after the local write. Settings has sign in, create account,
+  sync now and sign out with a confirmation, one status sentence, and one sentence per
+  refusal.
+- Config seam: `ios/Config/Supabase.xcconfig` is committed with empty defaults and
+  `#include? "Supabase.local.xcconfig"`; `scripts/build-ipa.sh generate` writes that ignored
+  companion from repo-root `.env.local` (`//` becomes `/$()/` because xcconfig treats `//`
+  as a comment), and `Info.plist` exposes `CuppaSupabaseURL`/`CuppaSupabaseAnonKey`. The
+  worktree has no `.env.local`, so a hosted run builds unconfigured and the app reports
+  accounts as unavailable - verified: no secret is in any tracked file.
+- Still open on iOS: no simulator or device run of the signed-in path (this PC has no Xcode),
+  so the first real sign-in has to be checked on a Mac or in TestFlight. Signed builds and
+  TestFlight need the user's Apple team and certs.
+
+## 5. Open user decisions
+
+1. **Recipe findings - decided and implemented 2026-12-08.** Report:
+   `docs/superpowers/reports/2026-12-07-recipe-fidelity.md` (never commit).
+   - **F1 milk temperature: adopt the sources.** `flat-white` -> 66 C ("about 150 F"),
+     `latte` -> 68 C (midpoint of 150-160 F). `cortado` and `cappuccino` stay at 60 C -
+     their sources give no temperature.
+   - **F2 iced Americano: keep 100 mL**, and correct the note to state the source's
+     30 mL optional and its stated preference for none.
+   - **F3, F4, F5, F7: fix the notes only** - numbers stay, the notes stop implying the
+     source is silent or identical where it is not.
+   - **Audit script: commit it** as `web/scripts/audit-recipes.mjs` next to
+     `check-source-links.mjs`, so ratio and prose-versus-data checks run on catalog change.
+   - Still open: someone must watch the Hedrick 1-2-1 video before its note counts as
+     verified.
+2. Logo decision; copy and visual judgement passes (doc 06).
+3. Git author identity.
+4. Merge the Phase 1 PR, push `mobile-and-wake-lock`, deploy to Vercel. **No PR exists
+   on GitHub yet** (0 open or closed) - it has to be opened first.
+5. Apple developer account for signed iOS builds.
+
+## 6. Next actions
+
+Checked against GitHub and the working trees on 2026-12-08.
+
+1. ~~Confirm the hosted Android run for `fa68249`.~~ **Done: green** (run 47828185269).
+   Android sync is verified on hosted CI. Nothing to do here.
+2. ~~**Live end-to-end check.**~~ **Done 2026-12-08, with one server defect still open.**
+   Evidence: signed in on `emulator-5554` (API 24) as `mohamadikhwannul@yahoo.com`, created
+   "Sync check v60" (15 g, 250 g, 94 C, two stages, 03:00), and the account row held it at
+   `revision=3` with `user_id=600d1fa0-d7c0-48a8-b2d4-7147da14525f`. Signed in on
+   `emulator-5590` (API 36.1): "Signed in as ...", sync line "Your recipes are on the
+   account.", and the recipe was in My recipes with **no arrival summary screen and no
+   Accept step**. No crash in either logcat crash buffer.
+   **Open:** nothing blocking. The first-insert default was missing and is now fixed - see
+   "The insert default was missing" below.
+3. ~~Add one instrumented test for the Account section.~~ **Done 2026-12-08** - see
+   "Account section instrumented test" above.
+4. ~~Push `android-phase-2`.~~ **Done 2026-12-08: hosted run #10 for `bf55ac9` green in
+   7m 4s**, covering `375cfb1`, `894a14d`, `d093fba`, `7c63bc7`, `695b12d`, `274e26d` and
+   `bf55ac9`.
+5. ~~**iOS**: fix the red simulator step and carry the catalog onto `ios`.~~ **Done
+   2026-12-08: run #23 at `d3faef0` is green; the sync lane followed in `734a259` and is
+   green at run #25 (`c8e2874`), 40 tests.** Remaining iOS work: one manual sign-in check on
+   a Mac or TestFlight, because no simulator runs here.
+6. **Web sync** on a new branch off the phase-1 work, updating docs 00/03/06. This is the
+   next lane. The spec's Platforms paragraph is the contract; it reverses doc 03's
+   "no runtime network, no env vars" and doc 00's "no accounts or sync", and both plus the
+   QA checklist must say so. **Done 2026-12-08 on `web-sync` (pushed).** See section 4,
+   "Web sync", for commits and evidence; no PR opened and no live signed-in browser check
+   yet.
+7. **Then** real-device checks with the Redmi, plus the deferred visual/accessibility passes.
+8. ~~Recipe fidelity work.~~ **Done 2026-12-08 on `android-phase-2`.** F1 temperatures and
+   the F2/F3/F4/F5/F7 notes are in `shared/recipes.json`; `web/scripts/audit-recipes.mjs`
+   (with `audit-recipes.d.mts`, `web/tests/unit/audit-recipes.test.ts` and
+   `npm run audit:recipes`) checks every figure a note claims about its own recipe.
+   Evidence: audit 0 errors / 1 warning (stumptown-kalita 9.33 g/s, prescribed by its
+   source); `npx vitest run` 16 files / 355 tests; typecheck and lint clean; Android
+   `:app:testDebugUnitTest` 233 tests / 0 failures, `lintDebug` + `assembleDebug` green.
+   Follow-ups: `phase-1-release-gates` carries its own catalog copy and still has 60 C
+   milk, so it needs this commit; `ios` already has it (`55773bc`).
+   `check-source-links.mjs` exists only on `phase-1-release-gates`.
+
+One lane at a time. The user found three parallel sync jobs hard to follow.
+
+## 7. Later, not now
+
+- **Liquid Glass UI on every platform.** The user wants the interface to move to a Liquid
+  Glass look (translucent layered material) on web, Android and iOS. They said it is not
+  important right now: do not start it until the sync lanes are finished and they ask.

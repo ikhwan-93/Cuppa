@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.navigation.compose.rememberNavController
+import kotlinx.coroutines.flow.receiveAsFlow
 import com.cuppa.coffee.ui.navigation.CuppaApp
 
 /**
@@ -15,6 +16,7 @@ import com.cuppa.coffee.ui.navigation.CuppaApp
 class MainActivity : ComponentActivity() {
     private val brew get() = (application as CuppaApplication).container.brew
     private val requests = kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED)
+    private val brewRequests = requests.receiveAsFlow()
     override fun onStart() { super.onStart(); brew.visibility(true) }
     override fun onStop() { brew.visibility(false); super.onStop() }
     override fun onNewIntent(intent: android.content.Intent) {
@@ -28,8 +30,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null && intent.action == com.cuppa.coffee.service.BrewTimerService.OPEN) requests.trySend(Unit)
         setContent {
             val nav = rememberNavController()
-            CuppaApp(container = container, navController = nav)
-            androidx.compose.runtime.LaunchedEffect(nav) { for (request in requests) nav.navigate("brew") { launchSingleTop = true } }
+            CuppaApp(container = container, navController = nav, brewRequests = brewRequests)
         }
     }
 }

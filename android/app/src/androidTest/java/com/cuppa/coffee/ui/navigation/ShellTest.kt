@@ -20,6 +20,10 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import com.cuppa.coffee.core.model.Result
+import com.cuppa.coffee.core.model.CustomRecipe
+import com.cuppa.coffee.core.model.toDomain
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.runBlocking
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
@@ -51,6 +55,8 @@ class ShellTest {
     private lateinit var database: CuppaDatabase
     private lateinit var container: AppContainer
     private var navController: NavHostController? = null
+    private val requests = Channel<Unit>(Channel.CONFLATED)
+    private val brewRequests = requests.receiveAsFlow()
 
     @Before
     fun open() {
@@ -82,7 +88,7 @@ class ShellTest {
             // content still starts at the leading edge.
             Row(Modifier.horizontalScroll(rememberScrollState())) {
                 Box(Modifier.requiredWidth(widthDp.dp)) {
-                    CuppaApp(container = container, navController = controller)
+                    CuppaApp(container = container, navController = controller, brewRequests = brewRequests)
                 }
             }
         }
@@ -152,6 +158,51 @@ class ShellTest {
         compose.waitForIdle()
         assertEquals(Routes.SETTINGS, currentRoute())
         assertTrue(runBlocking { (container.library.readLibrary() as Result.Ok).value.recipes.isEmpty() })
+    }
+
+    @Test
+    fun notificationRequestGuardsCompactDraft() = verifyBrewRequestGuard(400)
+
+    @Test
+    fun notificationRequestGuardsExpandedDraft() = verifyBrewRequestGuard(1000)
+
+    private fun verifyBrewRequestGuard(width: Int) {
+        launch(width, Routes.newRecipe())
+        waitForText("Title")
+        enter("Title", "Unsaved shot")
+        // Match MainActivity.onNewIntent: deliver on main after the edit has composed.
+        compose.runOnIdle { requests.trySend(Unit) }
+        waitForText("Keep editing")
+        compose.onNodeWithText("Keep editing").performClick()
+        compose.onNodeWithText("Unsaved shot").assertExists()
+        compose.runOnIdle { requests.trySend(Unit) }
+        waitForText("Discard")
+        compose.onNodeWithText("Discard").performClick()
+        compose.waitForIdle()
+        assertEquals("brew", currentRoute())
+        compose.runOnIdle { assertEquals(Routes.EXPLORE, navController!!.previousBackStackEntry?.destination?.route) }
+    }
+
+    @Test
+    fun deletingOriginalKeepsFrozenFinishedBrewUntilStartOver() {
+        val stamp = "2026-01-01T00:00:00.000Z"
+        val original = runBlocking { (container.catalog.catalog() as Result.Ok).value.recipes.first() }.copy(
+            id = "custom-00000000-0000-4000-8000-000000000001", createdAt = stamp, updatedAt = stamp, provenance = null,
+        )
+        val revision = runBlocking { (container.library.upsertCustom(CustomRecipe(original), 0) as Result.Ok).value }
+        launch(400, "brew")
+        container.brew.prepare(original.toDomain(), 150)
+        waitForText("Start")
+        compose.onNodeWithText("Start").performScrollTo().performClick()
+        compose.onNodeWithText("Pause").performScrollTo().performClick()
+        val finish = if (original.method.shotTargetSeconds != null) "Stop shot" else "Finish brew"
+        compose.onNodeWithText(finish).performScrollTo().performClick()
+        waitForText("Back to recipe")
+        assertTrue(runBlocking { container.library.deleteCustom(original.id, revision) } is Result.Ok)
+        compose.waitUntil(10000) { compose.onAllNodesWithText("Back to recipe").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithText(original.title).assertExists()
+        compose.onNodeWithText("Start over").performScrollTo().performClick()
+        waitForText("Start")
     }
 
     @Test

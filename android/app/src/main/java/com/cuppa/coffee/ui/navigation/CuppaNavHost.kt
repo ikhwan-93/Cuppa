@@ -2,6 +2,9 @@ package com.cuppa.coffee.ui.navigation
 
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -84,7 +87,7 @@ fun CuppaNavHost(
             LibraryRoute(container, openRecipe, { navController.navigate(Routes.newRecipe()) }, openSettings)
         }
 
-        composable("brew") { com.cuppa.coffee.ui.brew.BrewScreen(container.brew, openRecipe) }
+        composable("brew") { com.cuppa.coffee.ui.brew.BrewScreen(container, openRecipe) }
         composable(Routes.SETTINGS) { SettingsRoute(container) }
         composable(Routes.NEW, arguments = listOf(navArgument("slug") { type = NavType.StringType; nullable = true; defaultValue = null })) { entry ->
             val from = entry.arguments?.getString("slug")
@@ -120,6 +123,7 @@ fun CuppaNavHost(
 fun CuppaApp(
     container: AppContainer,
     navController: NavHostController = rememberNavController(),
+    brewRequests: Flow<Unit> = emptyFlow(),
 ) {
     val settings by container.settings.settings.collectAsStateWithLifecycle(
         initialValue = Settings(ThemeSetting.SYSTEM, sound = true, haptics = true, backgroundCues = false),
@@ -144,29 +148,33 @@ fun CuppaApp(
         val backStackEntry by navController.currentBackStackEntryAsState()
         val currentRoute = backStackEntry?.destination?.route
 
-        var pendingTab by rememberSaveable { mutableStateOf<String?>(null) }
-        fun navigateTab(route: String) {
+        var pendingRoute by rememberSaveable { mutableStateOf<String?>(null) }
+        fun navigate(route: String, discardEditor: Boolean = false) {
+            val leaving = navController.currentDestination?.id
             navController.navigate(route) {
-                popUpTo(Routes.EXPLORE) { inclusive = false }
+                if (route != "brew") popUpTo(Routes.EXPLORE) { inclusive = false }
+                else if (discardEditor && leaving != null) popUpTo(leaving) { inclusive = true }
                 launchSingleTop = true
             }
         }
-        pendingTab?.let { target ->
+        fun requestRoute(route: String) {
+            if (navController.currentBackStackEntry?.savedStateHandle?.get<Boolean>(Routes.EDITOR_DIRTY) == true) pendingRoute = route
+            else navigate(route)
+        }
+        LaunchedEffect(navController, brewRequests) { brewRequests.collect { requestRoute("brew") } }
+        pendingRoute?.let { target ->
             androidx.compose.material3.AlertDialog(
-                onDismissRequest = { pendingTab = null },
+                onDismissRequest = { pendingRoute = null },
                 title = { androidx.compose.material3.Text("Discard changes?") },
                 text = { androidx.compose.material3.Text("Your unsaved recipe changes will be lost.") },
-                confirmButton = { com.cuppa.coffee.ui.components.CuppaButton("Discard", { pendingTab = null; navigateTab(target) }) },
-                dismissButton = { com.cuppa.coffee.ui.components.CuppaButton("Keep editing", { pendingTab = null }) },
+                confirmButton = { com.cuppa.coffee.ui.components.CuppaButton("Discard", { pendingRoute = null; navigate(target, discardEditor = true) }) },
+                dismissButton = { com.cuppa.coffee.ui.components.CuppaButton("Keep editing", { pendingRoute = null }) },
             )
         }
-        Shell(currentRoute = currentRoute, onNavigate = { route ->
-            if (backStackEntry?.savedStateHandle?.get<Boolean>(Routes.EDITOR_DIRTY) == true) pendingTab = route
-            else navigateTab(route)
-        }) {
+        Shell(currentRoute = currentRoute, onNavigate = ::requestRoute) {
             androidx.compose.foundation.layout.Column {
                 val brew by container.brew.state.collectAsStateWithLifecycle()
-                if (brew.active && currentRoute != "brew") com.cuppa.coffee.ui.components.CuppaButton("Return to brew", { navController.navigate("brew") { launchSingleTop = true } })
+                if (brew.active && currentRoute != "brew") com.cuppa.coffee.ui.components.CuppaButton("Return to brew", { requestRoute("brew") })
                 CuppaNavHost(navController = navController, container = container)
             }
         }

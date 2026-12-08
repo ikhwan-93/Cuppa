@@ -18,6 +18,28 @@ plugins {
     id("androidx.room")
 }
 
+/**
+ * Reads simple `KEY=value` lines from an env file. The file is optional: a
+ * missing file returns an empty map, so CI without `.env.local` still builds.
+ * No value is ever printed, and only the two names the build asks for are read.
+ */
+fun readLocalEnv(file: java.io.File): Map<String, String> {
+    if (!file.isFile) return emptyMap()
+    return file.readLines()
+        .mapNotNull { line ->
+            val trimmed = line.trim()
+            if (trimmed.isEmpty() || trimmed.startsWith("#") || !trimmed.contains('=')) return@mapNotNull null
+            val key = trimmed.substringBefore('=').trim()
+            val value = trimmed.substringAfter('=').trim().trim('"')
+            key to value
+        }
+        .toMap()
+}
+
+/** Escapes a value for a Java string literal inside BuildConfig. */
+fun buildConfigString(value: String): String =
+    "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+
 android {
     namespace = "com.cuppa.coffee"
     compileSdk = 36
@@ -29,10 +51,19 @@ android {
         versionCode = 1
         versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // The account URL and key live in the repository-root .env.local, which
+        // is git-ignored. A missing file or a missing key yields empty strings,
+        // so a hosted build without the secret still compiles and runs with
+        // sign-in shown as unavailable.
+        val localEnv = readLocalEnv(rootProject.layout.projectDirectory.file("../.env.local").asFile)
+        buildConfigField("String", "SUPABASE_URL", buildConfigString(localEnv["CUPPA_SUPABASE_URL"].orEmpty()))
+        buildConfigField("String", "SUPABASE_ANON_KEY", buildConfigString(localEnv["CUPPA_SUPABASE_ANON_KEY"].orEmpty()))
     }
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     compileOptions {

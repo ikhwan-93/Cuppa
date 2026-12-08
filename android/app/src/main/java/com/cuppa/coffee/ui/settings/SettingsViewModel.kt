@@ -1,4 +1,4 @@
-package com.cuppa.coffee.ui.settings
+﻿package com.cuppa.coffee.ui.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -40,6 +40,81 @@ internal class SettingsViewModel(private val container: AppContainer) : ViewMode
     private val transfer = BackupTransfer(container.library, container.catalog)
     private val mutable = MutableStateFlow(TransferState())
     val state = mutable.asStateFlow()
+
+    private val accountMutable = MutableStateFlow<AccountState>(AccountState.SignedOut)
+    val account: StateFlow<AccountState> = accountMutable.asStateFlow()
+
+    private val syncMutable = MutableStateFlow<com.cuppa.coffee.data.sync.SyncStatus?>(null)
+    val syncLine: StateFlow<com.cuppa.coffee.data.sync.SyncStatus?> = syncMutable.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            accountMutable.value = container.account.session()?.let { AccountState.SignedIn(it.email) }
+                ?: AccountState.SignedOut
+            syncMutable.value = container.sync.syncOnArrival()
+        }
+    }
+
+    fun signIn(email: String, password: String) = authenticate(isSignUp = false, email) { container.auth.signIn(email, password) }
+
+    fun createAccount(email: String, password: String) = authenticate(isSignUp = true, email) { container.auth.signUp(email, password) }
+
+    /** One round trip, then the silent merge the spec asks for. */
+    private fun authenticate(isSignUp: Boolean, email: String, action: suspend () -> com.cuppa.coffee.data.sync.AuthOutcome) {
+        if (accountMutable.value is AccountState.Busy) return
+        accountMutable.value = AccountState.Busy
+        viewModelScope.launch {
+            when (val outcome = action()) {
+                is com.cuppa.coffee.data.sync.AuthOutcome.SignedIn -> {
+                    container.account.replace(outcome.session)
+                    accountMutable.value = AccountState.SignedIn(outcome.session.email)
+                    syncMutable.value = container.sync.syncOnArrival()
+                }
+
+                                com.cuppa.coffee.data.sync.AuthOutcome.InvalidEmail ->
+                    accountMutable.value = AccountState.Refused(AccountError.INVALID_EMAIL)
+
+                com.cuppa.coffee.data.sync.AuthOutcome.ShortPassword ->
+                    accountMutable.value = AccountState.Refused(AccountError.SHORT_PASSWORD)
+
+                com.cuppa.coffee.data.sync.AuthOutcome.WrongPassword ->
+                    accountMutable.value = AccountState.Refused(AccountError.WRONG_PASSWORD)
+
+                is com.cuppa.coffee.data.sync.AuthOutcome.Failed ->
+                    accountMutable.value = AccountState.Refused(AccountError.SERVER)
+
+                com.cuppa.coffee.data.sync.AuthOutcome.UnconfirmedEmail ->
+                    accountMutable.value =
+                        if (isSignUp) AccountState.ConfirmationSent(email) else AccountState.Refused(AccountError.UNCONFIRMED)
+
+                com.cuppa.coffee.data.sync.AuthOutcome.DuplicateSignUp ->
+                    accountMutable.value = AccountState.Refused(AccountError.DUPLICATE)
+
+                com.cuppa.coffee.data.sync.AuthOutcome.Offline ->
+                    accountMutable.value = AccountState.Refused(AccountError.OFFLINE)
+
+                com.cuppa.coffee.data.sync.AuthOutcome.RateLimited ->
+                    accountMutable.value = AccountState.Refused(AccountError.RATE_LIMITED)
+
+                com.cuppa.coffee.data.sync.AuthOutcome.Expired ->
+                    accountMutable.value = AccountState.Refused(AccountError.SERVER)
+            }
+        }
+    }
+
+    fun signOut() {
+        viewModelScope.launch {
+            container.account.session()?.let { container.auth.signOut(it.accessToken) }
+            container.account.clear()
+            accountMutable.value = AccountState.SignedOut
+            syncMutable.value = null
+        }
+    }
+
+    fun syncNow() {
+        viewModelScope.launch { syncMutable.value = container.sync.syncOnArrival() }
+    }
+
     val health = container.library.observeLibrary().map {
         if (it.unreadableIds.isEmpty()) LibraryHealth.Ready else LibraryHealth.Corrupt(it.revision)
     }.catch { emit(LibraryHealth.Unavailable) }
@@ -112,3 +187,4 @@ internal class SettingsViewModel(private val container: AppContainer) : ViewMode
             "The library changed or no longer needs recovery. Nothing was reset.")
     }
 }
+

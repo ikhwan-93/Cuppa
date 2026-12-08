@@ -1,4 +1,4 @@
-package com.cuppa.coffee.ui.settings
+﻿package com.cuppa.coffee.ui.settings
 
 import android.content.ActivityNotFoundException
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -13,6 +13,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -29,6 +31,8 @@ fun SettingsRoute(container: AppContainer) {
     val vm = viewModel<SettingsViewModel> { SettingsViewModel(container) }
     val state by vm.state.collectAsStateWithLifecycle()
     val health by vm.health.collectAsStateWithLifecycle()
+    val account by vm.account.collectAsStateWithLifecycle()
+    val sync by vm.syncLine.collectAsStateWithLifecycle()
     val settings by container.settings.settings.collectAsStateWithLifecycle(null)
     val resolver = LocalContext.current.applicationContext.contentResolver
     val scope = rememberCoroutineScope()
@@ -82,6 +86,15 @@ fun SettingsRoute(container: AppContainer) {
         }
         if (preferenceError) Text("Could not save the preference. Try again.")
         HorizontalDivider()
+        AccountSection(
+            account = account,
+            sync = sync,
+            onSignIn = vm::signIn,
+            onCreate = vm::createAccount,
+            onSyncNow = vm::syncNow,
+            onSignOut = vm::signOut,
+        )
+        HorizontalDivider()
         Heading("Manual backup")
         Text("Backups include your custom recipe text and favorites. Nothing is uploaded by Cuppa. Clearing app data or uninstalling removes the local library; keep a manual backup to restore it.")
         OutlinedButton(enabled = enabled, onClick = vm::prepareExport) { Text("Export backup") }
@@ -111,6 +124,129 @@ fun SettingsRoute(container: AppContainer) {
 @Composable
 private fun Heading(text: String) = Text(text, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
 
+/**
+ * Sign in, the one sync line, and sign out. Nothing is written until the
+ * account answers; the merge itself is silent, as the spec requires.
+ *
+ * The section renders from state and reports through callbacks, so an
+ * instrumented test can show every state without a network or a real session.
+ */
+@Composable
+internal fun AccountSection(
+    account: AccountState,
+    sync: com.cuppa.coffee.data.sync.SyncStatus?,
+    onSignIn: (String, String) -> Unit,
+    onCreate: (String, String) -> Unit,
+    onSyncNow: () -> Unit,
+    onSignOut: () -> Unit,
+    configured: Boolean = com.cuppa.coffee.BuildConfig.SUPABASE_URL.isNotBlank() &&
+        com.cuppa.coffee.BuildConfig.SUPABASE_ANON_KEY.isNotBlank(),
+) {
+    var email by rememberSaveable { mutableStateOf("") }
+    var password by rememberSaveable { mutableStateOf("") }
+
+    Heading(stringResource(com.cuppa.coffee.R.string.account_heading))
+    Text(stringResource(com.cuppa.coffee.R.string.account_body))
+
+    if (!configured) {
+        Text(stringResource(com.cuppa.coffee.R.string.account_unavailable))
+        return
+    }
+
+    when (account) {
+        is AccountState.SignedIn -> {
+            Text(
+                text = stringResource(
+                    com.cuppa.coffee.R.string.account_signed_in,
+                    account.email,
+                ),
+            )
+            OutlinedButton(onClick = onSyncNow) {
+                Text(stringResource(com.cuppa.coffee.R.string.account_sync_now))
+            }
+            OutlinedButton(onClick = onSignOut) {
+                Text(stringResource(com.cuppa.coffee.R.string.account_sign_out))
+            }
+        }
+
+        else -> {
+            OutlinedTextField(
+                value = email,
+                onValueChange = { email = it },
+                singleLine = true,
+                label = { Text(stringResource(com.cuppa.coffee.R.string.account_email)) },
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                    keyboardType = androidx.compose.ui.text.input.KeyboardType.Email,
+                ),
+                modifier = Modifier.fillMaxWidth().testTag("account-email"),
+            )
+            OutlinedTextField(
+                value = password,
+                onValueChange = { password = it },
+                singleLine = true,
+                label = { Text(stringResource(com.cuppa.coffee.R.string.account_password)) },
+                visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                    keyboardType = androidx.compose.ui.text.input.KeyboardType.Password,
+                ),
+                modifier = Modifier.fillMaxWidth().testTag("account-password"),
+            )
+            val enabled = account !is AccountState.Busy
+            OutlinedButton(onClick = { onSignIn(email, password) }, enabled = enabled) {
+                Text(stringResource(com.cuppa.coffee.R.string.account_sign_in))
+            }
+            OutlinedButton(onClick = { onCreate(email, password) }, enabled = enabled) {
+                Text(stringResource(com.cuppa.coffee.R.string.account_create))
+            }
+        }
+    }
+
+    val accountLine = when (val current = account) {
+        is AccountState.Refused -> when (current.error) {
+            AccountError.INVALID_EMAIL -> com.cuppa.coffee.R.string.account_err_invalid_email
+            AccountError.SHORT_PASSWORD -> com.cuppa.coffee.R.string.account_err_short_password
+            AccountError.WRONG_PASSWORD -> com.cuppa.coffee.R.string.account_err_wrong_password
+            AccountError.UNCONFIRMED -> com.cuppa.coffee.R.string.account_err_unconfirmed
+            AccountError.DUPLICATE -> com.cuppa.coffee.R.string.account_err_duplicate
+            AccountError.OFFLINE -> com.cuppa.coffee.R.string.account_err_offline
+            AccountError.RATE_LIMITED -> com.cuppa.coffee.R.string.account_err_rate_limited
+            AccountError.SERVER -> com.cuppa.coffee.R.string.account_err_server
+        }
+
+        is AccountState.ConfirmationSent -> null
+        else -> null
+    }
+    if (accountLine != null) {
+        Text(
+            text = stringResource(accountLine),
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.testTag("account-status").semantics { liveRegion = LiveRegionMode.Polite },
+        )
+    }
+    (account as? AccountState.ConfirmationSent)?.let { sent ->
+        Text(
+            text = stringResource(com.cuppa.coffee.R.string.account_confirmation_sent, sent.email),
+            modifier = Modifier.testTag("account-status").semantics { liveRegion = LiveRegionMode.Polite },
+        )
+    }
+
+    val syncLine = when (sync) {
+        com.cuppa.coffee.data.sync.SyncStatus.SYNCED -> com.cuppa.coffee.R.string.sync_synced
+        com.cuppa.coffee.data.sync.SyncStatus.OFFLINE -> com.cuppa.coffee.R.string.sync_offline
+        com.cuppa.coffee.data.sync.SyncStatus.NOT_ON_ACCOUNT -> com.cuppa.coffee.R.string.sync_not_on_account
+        com.cuppa.coffee.data.sync.SyncStatus.SIGNED_OUT -> com.cuppa.coffee.R.string.sync_signed_out
+        com.cuppa.coffee.data.sync.SyncStatus.UNAVAILABLE -> null
+        null -> null
+    }
+    if (syncLine != null) {
+        Text(
+            text = stringResource(syncLine),
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.testTag("sync-status"),
+        )
+    }
+}
+
 @Composable
 private fun PreferenceSwitch(label: String, checked: Boolean, change: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(checked, role = Role.Switch, onValueChange = change),
@@ -126,3 +262,4 @@ private fun Confirmation(title: String, description: String, action: String, con
         confirmButton = { TextButton(onClick = confirm) { Text(action) } },
         dismissButton = { TextButton(onClick = cancel) { Text("Cancel") } })
 }
+
