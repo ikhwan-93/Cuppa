@@ -262,6 +262,45 @@ $env:Path = "$env:ANDROID_HOME\platform-tools;$env:Path"
 - Not done: open the PR and merge it, Vercel deploy, user's visual review, real
   Safari/Firefox, screen-reader pass, text size/forced colours, logo decision.
 
+### Web sync (`web-sync`, pushed 2026-12-08, **no PR opened yet**)
+- Branch cut from `phase-1-release-gates` (`a27d640`) in `.worktrees/web-sync`; the catalog
+  fidelity commit was cherry-picked on (`4e1b620`).
+- Commits: `4f619a7` merge, `d5074ae` auth, `f96ecb1` library sync, `6c291da` account file,
+  `3f82b9d` account store, `f665036` Settings UI + config seam + docs 00/03/06.
+- Files: `web/src/core/sync/merge.ts` (`mergeForArrival`, mirrors Android `Merge.kt` and the
+  iOS `ArrivalMerge`); `web/src/platform/sync/` holds `contracts` (request/reply/transport,
+  `SyncState`, `AccountSession`), `auth` (`SupabaseAuth`, one sentence per refusal),
+  `library-sync` (pull -> merge -> write -> push, `?revision=eq.N` guard,
+  `Prefer: return=representation`, empty array means refused, one retry after a fresh pull,
+  401 refreshes once, 429 is `offline` with the session kept, other refresh failures sign
+  out and never touch the device library), `account-file` (`cuppa.account.v1`, session and
+  synced ids apart from settings and the library), `account-store` (the state Settings
+  reads), `fetch-transport`.
+- The merge is a no-op write when the result equals the device copy, so a pull that changes
+  nothing does not churn the local revision and the next push keeps the same guard.
+- Wiring: `AppProviders` creates the account store after the library, and the library
+  reports a successful save/delete/favorite through a new `onLocalWrite` hook that calls
+  `pushAfterLocalWrite`; a pull runs on app start and whenever Settings opens. `account`,
+  `getState` returns a cached snapshot because `useSyncExternalStore` compares by reference
+  (a fresh object per call crashed every route with "This page couldn't load" until fixed).
+- Settings: `AccountSection` with sign in, create account, sync now, sign out, and one
+  non-blocking status sentence; sign-out keeps the recipes. When the build has no config
+  the section says "Accounts are not configured in this build." and offers no form.
+- Config seam: two optional `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+  values read from `process.env`; `web/.env.example` is the empty template and is the only
+  env file tracked (`.gitignore` now has `!.env.example`). Values are never committed.
+- Docs: 00 now says accounts/sync are optional and follow the spec; 03 records the
+  `NEXT_PUBLIC_*` exception to "no runtime network, no env vars" and that a build without
+  them must still compile; 06 says the web build needs a network at run time and adds the
+  unconfigured-preview check.
+- Evidence (no `NEXT_PUBLIC_*` set): `npm test` 23 files / 420 tests; `npm run typecheck` and
+  `npm run lint` clean; `npm run build` 27 static pages; Playwright 113 passed per browser,
+  so 339 across chromium/firefox/webkit. New e2e test proves an unconfigured build says so
+  and makes no request to `/auth/v1/` or `/rest/v1/`.
+- No hosted workflow runs on this branch (only `android.yml` exists, on `android-phase-2`),
+  so the local gates above are the verification. Not done: a live signed-in check in a
+  browser, and opening the PR.
+
 ### Android (`android-phase-2`, pushed)
 - Plans A-D complete; Plan E (editor/settings/backup) and Plan F (guided brew) implemented;
   Plan G is a checklist plus CI.
@@ -385,7 +424,9 @@ Checked against GitHub and the working trees on 2026-12-08.
 6. **Web sync** on a new branch off the phase-1 work, updating docs 00/03/06. This is the
    next lane. The spec's Platforms paragraph is the contract; it reverses doc 03's
    "no runtime network, no env vars" and doc 00's "no accounts or sync", and both plus the
-   QA checklist must say so.
+   QA checklist must say so. **Done 2026-12-08 on `web-sync` (pushed).** See section 4,
+   "Web sync", for commits and evidence; no PR opened and no live signed-in browser check
+   yet.
 7. **Then** real-device checks with the Redmi, plus the deferred visual/accessibility passes.
 8. ~~Recipe fidelity work.~~ **Done 2026-12-08 on `android-phase-2`.** F1 temperatures and
    the F2/F3/F4/F5/F7 notes are in `shared/recipes.json`; `web/scripts/audit-recipes.mjs`
