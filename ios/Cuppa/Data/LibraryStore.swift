@@ -150,6 +150,50 @@ enum CuppaMigrationPlan: SchemaMigrationPlan {
         }
     }
 
+    /// What the sync engine reads before a merge: everything the account copy can hold.
+    var snapshot: LibrarySnapshot {
+        LibrarySnapshot(recipes: recipes, favoriteIds: favorites.sorted())
+    }
+
+    /// Writes a merge result in one revision-checked step: recipes present in
+    /// `incoming` are upserted, recipes absent from it are deleted, and the
+    /// favorites become exactly the incoming set. A stale revision is refused so
+    /// a merge built on an older library never clobbers a newer local edit.
+    func applyArrival(_ incoming: LibrarySnapshot) throws {
+        guard let container else { throw ValidationError(code: "storage_failed", path: "") }
+        guard incoming.recipes.count <= 500 else { throw ValidationError(code: "limit_exceeded", path: "/recipes") }
+        guard incoming.favoriteIds.count <= 1500 else { throw ValidationError(code: "limit_exceeded", path: "/favoriteIds") }
+
+        var encoded: [String: Data] = [:]
+        for recipe in incoming.recipes {
+            try Validation.customFields(recipe)
+            encoded[recipe.id] = try JSONEncoder().encode(recipe)
+        }
+
+        let context = ModelContext(container)
+        context.autosaveEnabled = false
+        do {
+            try advanceRevision(in: context)
+            for row in try context.fetch(FetchDescriptor<CuppaSchemaV1.CustomRecipeEntity>()) {
+                if let bytes = encoded[row.id] { row.recipeJSON = bytes }
+                else { context.delete(row) }
+            }
+            let existing = Set(try context.fetch(FetchDescriptor<CuppaSchemaV1.CustomRecipeEntity>()).map(\.id))
+            for (id, bytes) in encoded where !existing.contains(id) {
+                context.insert(CuppaSchemaV1.CustomRecipeEntity(id: id, recipeJSON: bytes))
+            }
+            for row in try context.fetch(FetchDescriptor<CuppaSchemaV1.FavoriteEntity>()) { context.delete(row) }
+            for id in incoming.favoriteIds { context.insert(CuppaSchemaV1.FavoriteEntity(recipeId: id)) }
+            try context.save()
+
+            recipes = incoming.recipes.sorted {
+                ($0.updatedAt ?? "") == ($1.updatedAt ?? "") ? $0.id < $1.id : ($0.updatedAt ?? "") > ($1.updatedAt ?? "")
+            }
+            favorites = Set(incoming.favoriteIds)
+            revision += 1
+        } catch { context.rollback(); throw error }
+    }
+
     func merge(_ backup: Backup, expectedRevision: Int, stockIDs: Set<String>) throws {
         guard expectedRevision == revision, let container else { throw ValidationError(code: "Library changed; preview again", path: "") }
         let context = ModelContext(container)

@@ -13,6 +13,7 @@ struct BackupDocument: FileDocument {
 struct SettingsView: View {
     @Environment(LibraryStore.self) private var library
     @Environment(BrewStore.self) private var brew
+    @Environment(AccountStore.self) private var account
     @AppStorage("cuppa.backgroundCues.v1") private var backgroundCues = false
     @AppStorage("cuppa.sound.v1") private var sound = true
     @AppStorage("cuppa.haptics.v1") private var haptics = true
@@ -26,11 +27,16 @@ struct SettingsView: View {
     @State private var previewText = ""
     @State private var confirmingImport = false
     @State private var reading = false
+    @State private var email = ""
+    @State private var password = ""
+    @State private var accountMessage: String?
+    @State private var signingOut = false
     var body: some View {
         Form {
             Picker("Appearance", selection: $theme) {
                 ForEach(["System", "Light", "Dark"], id: \.self) { Text($0) }
             }
+            if account.configured { accountSection }
             Section("Backup") {
                 Button("Import backup") { importing = true }.disabled(!library.available || reading)
                 Button("Export backup") {
@@ -110,6 +116,64 @@ struct SettingsView: View {
         .fileExporter(isPresented: $exporting, document: document, contentType: .json,
                       defaultFilename: "cuppa-backup-" + String(ISO8601DateFormatter().string(from: Date()).prefix(10))) { result in
             if case .failure = result { error = "Couldn't export backup. Your library is unchanged." }
+        }
+        .confirmationDialog("Sign out?", isPresented: $signingOut) {
+            Button("Sign out", role: .destructive) {
+                Task { await account.signOut(); password = ""; accountMessage = nil }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Your recipes stay on this device. Sign in again to send new changes to the account.")
+        }
+        .task {
+            guard account.signedIn else { return }
+            if account.curatedIds.isEmpty {
+                account.curatedIds = (try? await Task.detached { try Catalog.bundled() }.value)?.map(\.id) ?? []
+            }
+            await account.refresh(library: library)
+        }
+    }
+
+    /// Signed out: the two fields and the two buttons. Signed in: the address,
+    /// the last sync in one line, and sign out. A refusal replaces the status
+    /// line rather than appearing in an alert, so the reason stays on screen.
+    @MainActor @ViewBuilder private var accountSection: some View {
+        Section("Account") {
+            if account.signedIn {
+                LabeledContent("Signed in as", value: account.session?.email ?? "")
+                Text(accountMessage ?? account.statusText).font(.footnote).foregroundStyle(.secondary)
+                Button("Sync now") {
+                    accountMessage = nil
+                    Task { await account.refresh(library: library) }
+                }.disabled(account.busy)
+                Button("Sign out", role: .destructive) { signingOut = true }.disabled(account.busy)
+            } else {
+                TextField("Email", text: $email)
+                    .textContentType(.username)
+                    .keyboardType(.emailAddress)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                SecureField("Password (at least 8 characters)", text: $password)
+                    .textContentType(.password)
+                HStack {
+                    Button("Sign in") { submit(signUp: false) }.disabled(account.busy)
+                    Spacer()
+                    Button("Create account") { submit(signUp: true) }.disabled(account.busy)
+                }
+                Text(accountMessage ?? account.statusText).font(.footnote).foregroundStyle(.secondary)
+                Text("An account copies your custom recipes and favorites to the server so your devices agree. Nothing is shared with anyone else.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    @MainActor private func submit(signUp: Bool) {
+        accountMessage = nil
+        Task {
+            let outcome = signUp
+                ? await account.signUp(email: email, password: password, library: library)
+                : await account.signIn(email: email, password: password, library: library)
+            if case .signedIn = outcome { password = "" } else { accountMessage = SupabaseAuth.sentence(outcome) }
         }
     }
 }

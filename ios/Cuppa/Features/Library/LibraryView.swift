@@ -2,6 +2,7 @@ import SwiftUI
 
 struct LibraryView: View {
     @Environment(LibraryStore.self) private var library
+    @Environment(AccountStore.self) private var account
     @State private var editing: Recipe?
     @State private var deleting: Recipe?
     @State private var creating = false
@@ -65,7 +66,7 @@ struct LibraryView: View {
         .confirmationDialog(RecipeCopy.deleteRecipeTitle, isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } })) {
             Button(RecipeCopy.deleteRecipe, role: .destructive) {
                 guard let deleting else { return }
-                do { try library.delete(deleting) } catch { library.errorMessage = RecipeCopy.deleteFailed }
+                do { try library.delete(deleting); account.pushAfterLocalWrite(library: library) } catch { library.errorMessage = RecipeCopy.deleteFailed }
                 self.deleting = nil
             }
         } message: { Text(RecipeCopy.deleteRecipeMessage(deleting?.title ?? RecipeCopy.recipeTitle)) }
@@ -94,6 +95,7 @@ struct RecipeEditor: View {
                preparation: [""], assembly: [""], provenance: nil)
     }
     @Environment(LibraryStore.self) private var library
+    @Environment(AccountStore.self) private var account
     @Environment(\.dismiss) private var dismiss
     @State private var draft: Recipe
     /// Field-scoped message. Shown beside its own field and focused on save
@@ -288,6 +290,7 @@ struct RecipeEditor: View {
                         do {
                             try methodDraft.apply(to: &draft)
                             try library.save(draft, expectedUpdatedAt: expectedUpdatedAt)
+                            account.pushAfterLocalWrite(library: library)
                             dismiss()
                         } catch {
                             if let validation = error as? ValidationError, let mapped = Self.field(for: validation.path) {
