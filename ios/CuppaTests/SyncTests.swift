@@ -222,7 +222,7 @@ final class SyncTests: XCTestCase {
         let account = FakeAccountStore()
         account.session = AccountSession(userId: userId, email: "", accessToken: "access-1", refreshToken: "refresh-1", expiresAtEpochSeconds: 9999999999)
         let sync = LibrarySync(transport: transport, baseUrl: "https://example.test", anonKey: "key",
-                               account: account, library: library, curatedIds: [], state: { SyncState(hasAccountCopy: true, remoteRevision: 4) },
+                               account: account, library: library, curatedIds: [], state: { SyncState(remoteRevision: 4, hasAccountCopy: true) },
                                saveState: { account.written = $0 })
         transport.replies = [reply(200, row),                         // pull
                              reply(200, "[]"),                        // refused: no row matched
@@ -232,7 +232,7 @@ final class SyncTests: XCTestCase {
         XCTAssertEqual(status, .synced)
         XCTAssertEqual(transport.requests.count, 4)
         XCTAssertEqual(transport.requests[2].url, "https://example.test/rest/v1/cuppa_library?select=library,revision")
-        XCTAssertTrue(transport.requests[3].url?.contains("revision=eq.4") == true)
+        XCTAssertTrue(transport.requests[3].url.contains("revision=eq.4"))
     }
 
     @MainActor func testRateLimitedRefreshKeepsTheSession() async throws {
