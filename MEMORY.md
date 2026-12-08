@@ -124,10 +124,10 @@ Open for Android sync:
    self-reported; the `column_default` check above has not been run yet.**
 4. The arrival summary is intentionally absent.
 
-### The insert default is missing - found 2026-12-08, not yet fixed
+### The insert default was missing - fixed 2026-12-08
 
-The live `public.cuppa_library` has **no `default auth.uid()` on `user_id`**, so the app's
-first push on a fresh account is refused. Evidence, all with the signed-in user's token:
+The live `public.cuppa_library` had **no `default auth.uid()` on `user_id`**, so the app's
+first push on a fresh account was refused. Evidence, all with the signed-in user's token:
 
 - `POST /rest/v1/rpc/cuppa_ping` -> `200` (so the schema paste did run).
 - `POST /rest/v1/cuppa_library` **without** `user_id` -> `403`
@@ -135,21 +135,24 @@ first push on a fresh account is refused. Evidence, all with the signed-in user'
 - `POST` **with** `user_id` -> `201`.
 
 `create table if not exists` cannot add a default to a table that already exists, so
-re-running `supabase/schema.sql` never fixed it. The user must run:
+re-running `supabase/schema.sql` never fixed it. The user ran
+`alter table public.cuppa_library alter column user_id set default auth.uid();` and it now
+works: with the account row deleted, "Sync now" on `emulator-5554` recreated the row by
+`POST` with **no `user_id` in the body**, RLS passed, and `user_id` came back as
+`600d1fa0-d7c0-48a8-b2d4-7147da14525f`.
 
-```sql
-alter table public.cuppa_library alter column user_id set default auth.uid();
-```
+Two follow-ups the user has not decided:
 
-Two follow-ups for the user to decide:
-
-1. Make `supabase/schema.sql` idempotent for an existing table by adding that `alter`
-   after the `create table`.
+1. Add that `alter` to `supabase/schema.sql` so a re-run repairs an existing table.
 2. Optionally have the Android client send `user_id` explicitly from the session, so a
    missing server default cannot break sync again. RLS still enforces ownership.
 
-Until the `alter` runs, the account row used in the live check was created by a manual
-probe, and the app's own `POST` path is unverified. `PATCH` (every later sync) works.
+### Deletion propagation - seen live 2026-12-08
+
+Deleting the account row while both devices were signed in removed the recipe on both:
+`emulator-5554` dropped it locally and pushed an empty library at `revision=2`, and
+`emulator-5590` showed "No custom recipes yet" after its next sync. No summary screen on
+either device. This is the designed rule: a deletion is honoured for ids in `lastSyncedIds`.
 
 ### Rate limits and doc drift - done 2026-12-08
 
@@ -294,8 +297,8 @@ Checked against GitHub and the working trees on 2026-12-08.
    `emulator-5590` (API 36.1): "Signed in as ...", sync line "Your recipes are on the
    account.", and the recipe was in My recipes with **no arrival summary screen and no
    Accept step**. No crash in either logcat crash buffer.
-   **Open:** the first push on a fresh account still fails - see "The insert default is
-   missing" below.
+   **Open:** nothing blocking. The first-insert default was missing and is now fixed - see
+   "The insert default was missing" below.
 3. **Add one instrumented test for the Account section** (sign-in refusal copy and the sync
    line). The UI is currently covered only by unit tests.
 4. **Then iOS**: fix the red simulator step, then implement iOS sync to the same spec.
