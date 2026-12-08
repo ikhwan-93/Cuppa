@@ -211,20 +211,22 @@ class LibrarySync(
         record: LibraryRecord,
     ): Push {
         val revision = remote.revision + 1
-        val body = payload(record, revision)
         val request = if (remote.hasRow) {
             HttpRequest(
                 method = "PATCH",
                 url = "$baseUrl/rest/v1/cuppa_library?revision=eq.${remote.revision}",
                 headers = headers(session) + RETURN_REPRESENTATION,
-                body = body,
+                body = payload(record, revision),
             )
         } else {
             HttpRequest(
                 method = "POST",
                 url = "$baseUrl/rest/v1/cuppa_library",
                 headers = headers(session) + RETURN_REPRESENTATION,
-                body = body,
+                // The insert names its own owner. The table is meant to fill `user_id`
+                // from `auth.uid()`, but a table created without that default refuses the
+                // row, and the policy still decides ownership either way.
+                body = payload(record, revision, session.userId),
             )
         }
 
@@ -256,12 +258,15 @@ class LibrarySync(
         return Push.Accepted
     }
 
-    private fun payload(record: LibraryRecord, revision: Long): String {
+    private fun payload(record: LibraryRecord, revision: Long, userId: String? = null): String {
         val wires = record.recipes.joinToString(",") {
             JSON.encodeToString(RecipeWire.serializer(), it.wire)
         }
         val favorites = record.favoriteIds.joinToString(",") { "\"$it\"" }
-        return """{"library":{"recipes":[$wires],"favoriteIds":[$favorites]},"revision":$revision}"""
+        val owner = userId?.takeIf { it.isNotBlank() }
+            ?.let { """"user_id":"${it.replace("\\", "\\\\").replace("\"", "\\\"")}",""" }
+            .orEmpty()
+        return """{$owner"library":{"recipes":[$wires],"favoriteIds":[$favorites]},"revision":$revision}"""
     }
 
     // ---- auth ---------------------------------------------------------------

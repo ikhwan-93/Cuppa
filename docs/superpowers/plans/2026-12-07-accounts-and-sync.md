@@ -19,6 +19,9 @@
   kill the process. This was missed on the first implementation and crashed sign-up.
 - A `429` is a wait, not a refusal: it gets its own outcome and its own sentence, and a
   rate-limited token refresh must never sign the device out.
+- The insert names its owner: the client sends `user_id` from the session on `POST`, so a
+  table without the `auth.uid()` default cannot refuse the first push. The RLS policy still
+  decides ownership.
 
 ## Android tasks
 

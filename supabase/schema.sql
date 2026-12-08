@@ -8,6 +8,11 @@ create table if not exists public.cuppa_library (
   updated_at timestamptz not null default now()
 );
 
+-- `create table if not exists` does nothing when the table already exists, so a table
+-- created earlier without the default keeps refusing every insert with
+-- "new row violates row-level security policy". This repairs it on a re-run.
+alter table public.cuppa_library alter column user_id set default auth.uid();
+
 alter table public.cuppa_library enable row level security;
 
 -- Signed-out callers get nothing; signed-in callers are filtered by the policies

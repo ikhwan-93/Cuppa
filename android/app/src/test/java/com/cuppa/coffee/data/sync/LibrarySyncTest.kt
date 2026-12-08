@@ -221,6 +221,24 @@ class LibrarySyncTest {
     }
 
     @Test
+    fun theInsertNamesItsOwnerSoAMissingServerDefaultCannotRefuseIt() = runBlocking {
+        val mine = recipe(id(11), "2026-02-01T00:00:00.000Z")
+        val transport = FakeTransport()
+            .reply(200, "[]")
+            .reply(201, rowBody(listOf(mine), emptyList(), 1))
+        val h = harness(
+            transport,
+            FakeLibrary(records = mutableListOf(mine)),
+            session = AccountSession("user-9", "brew@example.com", "access", "refresh", 0),
+        )
+
+        assertEquals(SyncStatus.SYNCED, h.sync.syncOnArrival())
+        val insert = h.transport.requests[1]
+        assertEquals("POST", insert.method)
+        assertTrue("the insert must carry the session's own id", insert.body!!.contains("\"user_id\":\"user-9\""))
+    }
+
+    @Test
     fun aSignedOutDeviceNeverCallsTheNetwork() = runBlocking {
         val h = harness(session = null)
         assertEquals(SyncStatus.SIGNED_OUT, h.sync.syncOnArrival())
