@@ -118,10 +118,51 @@ What exists, still unverified against the real server:
 Open for Android sync:
 
 1. No instrumented test of the Account UI; unit tests cover auth, merge and sync only.
-2. No live end-to-end run; needs a confirmed account.
+2. No live end-to-end run yet. **Blocked on one confirmed account** - see
+   "Live attempt 2026-12-08" below.
 3. The user must re-run `supabase/schema.sql` (owner default). **Done 2026-12-08,
    self-reported; the `column_default` check above has not been run yet.**
 4. The arrival summary is intentionally absent.
+5. **A 429 from Supabase shows the generic "account service refused" copy.**
+   `over_email_send_rate_limit` ("only request this after 5 seconds") is a wait, not a
+   refusal. Not fixed; needs a decision on copy.
+6. **Doc drift:** `docs/04-ANDROID-SPEC.md` line 79 lists the manifest permissions without
+   `INTERNET`, and `docs/superpowers/plans/2026-12-07-accounts-and-sync.md` never mentions
+   it. That omission is why the bug shipped. Neither file has been edited; the user has not
+   decided.
+
+### Live attempt 2026-12-08 - the app could not reach the network (fixed)
+
+Sign-up on `emulator-5554` **crashed the app**. Root cause, two defects stacked:
+
+1. `android/app/src/main/AndroidManifest.xml` never declared
+   `android.permission.INTERNET`, so DNS resolution threw
+   `SecurityException: Permission denied (missing INTERNET permission?)`.
+2. `SupabaseTransport` caught only `IOException`. `SecurityException` is a
+   `RuntimeException`, so it escaped `withContext(Dispatchers.IO)` and killed the process -
+   breaking the class's own promise that a network it cannot use is `HttpOutcome.Offline`
+   and never an exception.
+
+Fix, test first: `SupabaseTransportTest` (2 tests) failed to compile against the missing
+seam, then `SupabaseTransport` gained an `open: (String) -> URLConnection` seam and a
+`catch (_: SecurityException)`; the manifest gained `INTERNET`. Gate after the fix:
+`:app:lintDebug :app:testDebugUnitTest :app:assembleDebug` green, **235 unit tests /
+0 failures** (was 233), lint 0 errors. APK reinstalled on both emulators.
+
+Proof the network path now works: sign-up no longer crashes and reaches Supabase; a direct
+replay of the same request returned **200**, and a password sign-in returned **400
+`email_not_confirmed`** - so the account the user nominated
+(`mohamadikhwannul@yahoo.com`) **exists but is unconfirmed**. Its password is deliberately
+not written here, because this file is committed; reset it in the dashboard if it is lost.
+The user must confirm the account:
+
+```sql
+update auth.users set email_confirmed_at = now(), confirmed_at = now()
+where email = 'mohamadikhwannul@yahoo.com';
+```
+
+Then: sign in on `emulator-5554`, save a recipe, check the `cuppa_library` row, sign in on
+`emulator-5590`, confirm the recipe arrives with no summary screen.
 
 ## 3. Verification cheat sheet
 
@@ -212,11 +253,11 @@ Checked against GitHub and the working trees on 2026-12-08.
 
 1. ~~Confirm the hosted Android run for `fa68249`.~~ **Done: green** (run 47828185269).
    Android sync is verified on hosted CI. Nothing to do here.
-2. **Live end-to-end check.** Schema is re-run (2026-12-08). Still needed: one confirmed
-   account (see "Email confirmation" above - the dashboard's Auto Confirm User is the
-   quickest). Sign in on the emulator, save a recipe, see the row in `cuppa_library`, then
-   sign in on the second emulator and confirm the recipe arrives with no summary screen.
-   Record the evidence in MEMORY.
+2. **Live end-to-end check.** Schema is re-run (2026-12-08). The network blocker is fixed
+   (see "Live attempt 2026-12-08"). Still needed: the user confirms
+   `mohamadikhwannul@yahoo.com` with the SQL in that section. Then sign in on the emulator,
+   save a recipe, see the row in `cuppa_library`, then sign in on the second emulator and
+   confirm the recipe arrives with no summary screen. Record the evidence in MEMORY.
 3. **Add one instrumented test for the Account section** (sign-in refusal copy and the sync
    line). The UI is currently covered only by unit tests.
 4. **Then iOS**: fix the red simulator step, then implement iOS sync to the same spec.
@@ -234,3 +275,9 @@ Checked against GitHub and the working trees on 2026-12-08.
    `phase-1-release-gates`.
 
 One lane at a time. The user found three parallel sync jobs hard to follow.
+
+## 7. Later, not now
+
+- **Liquid Glass UI on every platform.** The user wants the interface to move to a Liquid
+  Glass look (translucent layered material) on web, Android and iOS. They said it is not
+  important right now: do not start it until the sync lanes are finished and they ask.
