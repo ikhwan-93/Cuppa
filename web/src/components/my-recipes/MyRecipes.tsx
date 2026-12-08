@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useHydrated, useLibrary } from '@/components/providers/AppProviders';
 import { isModifiedClick } from '@/components/library/clicks';
 import { RecipeCard } from '@/components/explorer/RecipeCard';
@@ -31,19 +31,35 @@ export function MyRecipes(): ReactNode {
   const { library } = useLibrary();
   const [editor, setEditor] = useState<EditorState | null>(null);
   const [focusId, setFocusId] = useState<string | null>(null);
+  const focusedId = useRef<string | null>(null);
 
-  const recipes = hydrated ? sortLibrary([], library.recipes) : [];
+  const recipes = useMemo(
+    () => (hydrated ? sortLibrary([], library.recipes) : []),
+    [hydrated, library.recipes],
+  );
 
   const closeEditor = useCallback((): void => setEditor(null), []);
 
   const onSaved = useCallback((recipe: CustomRecipe): void => {
     setEditor(null);
     setFocusId(recipe.id);
-    // The saved card may not exist until the store publishes; focus on the next task.
-    requestAnimationFrame(() => {
-      document.getElementById(headingIdFor(recipe.id))?.focus();
-    });
   }, []);
+
+  // Focus the saved card once it exists. A single animation frame is not
+  // enough: the store publish can commit after the next frame, and focusing a
+  // missing element silently does nothing (Firefox loses this race, Chromium
+  // wins it). The effect re-runs until the heading is there, then stops.
+  useEffect(() => {
+    if (focusId === null) {
+      focusedId.current = null;
+      return;
+    }
+    if (focusedId.current === focusId) return;
+    const target = document.getElementById(headingIdFor(focusId));
+    if (target === null) return;
+    focusedId.current = focusId;
+    target.focus();
+  }, [focusId, recipes]);
 
   return (
     <>

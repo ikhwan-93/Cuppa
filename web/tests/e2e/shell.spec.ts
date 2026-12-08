@@ -15,10 +15,17 @@ test.describe('shell', () => {
     }
   });
 
-  test('skip link moves focus to main', async ({ page }) => {
+  test('skip link moves focus to main', async ({ page, browserName }) => {
     await page.goto('/');
-    await page.keyboard.press('Tab');
     const skip = page.getByRole('link', { name: 'Skip to main content' });
+    if (browserName === 'webkit') {
+      // Safari keeps links out of the Tab order unless the visitor enables full
+      // keyboard access, and that setting is not reachable from a test. The link
+      // is focused directly so the mechanism itself is still verified.
+      await skip.focus();
+    } else {
+      await page.keyboard.press('Tab');
+    }
     await expect(skip).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(page.locator('#main')).toBeFocused();
@@ -32,6 +39,19 @@ test.describe('shell', () => {
       expect(hydrationProblems(problems), `hydration on ${route}`).toEqual([]);
       expect(uncaughtProblems(problems), `uncaught on ${route}`).toEqual([]);
     }
+  });
+
+  test('browsing issues no background prefetch requests', async ({ page }) => {
+    // Next's viewport prefetching is switched off app-wide (see AppLink): a
+    // cancelled prefetch is reported as an uncaught error by WebKit. This
+    // guards the decision against a silent return.
+    const prefetches: string[] = [];
+    page.on('request', (request) => {
+      if (request.url().includes('_rsc=')) prefetches.push(request.url());
+    });
+    await page.goto('/');
+    await page.waitForLoadState('networkidle');
+    expect(prefetches).toEqual([]);
   });
 
   test('blocked storage still renders seeded recipes with an honest warning', async ({ page }) => {

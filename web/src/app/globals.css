@@ -5,6 +5,11 @@
  * resolve them; the dark theme overrides the same custom properties.
  * ------------------------------------------------------------------ */
 @theme {
+  /* Doc 01 §spacing: the cutoffs are 600 and 960 CSS px, not Tailwind's
+     defaults, so every `sm:`/`lg:` utility follows the design system. */
+  --breakpoint-sm: 600px;
+  --breakpoint-lg: 960px;
+
   --color-canvas: #F3EDE2;
   --color-surface: #FAF5EB;
   --color-raised: #FFFBF4;
@@ -257,6 +262,12 @@
     margin: 0;
     opacity: 0;
     cursor: pointer;
+    /* A radio is a replaced element, so `inset: 0` alone leaves WebKit at its
+       intrinsic 12x12 instead of covering the option. */
+    width: 100%;
+    height: 100%;
+    /* The UA radio radius is a pill; the visible face carries the shape. */
+    border-radius: var(--radius-control);
   }
 
   .segmented-face {
@@ -559,6 +570,15 @@
   }
 
   .control-target {
+    min-height: 48px;
+    min-width: 48px;
+  }
+
+  /* Inline text links are controls, so doc 01's 48x48 tap area applies to them
+     too. Kept inline-level so a link still flows inside a heading or a list. */
+  .text-link {
+    display: inline-flex;
+    align-items: center;
     min-height: 48px;
     min-width: 48px;
   }

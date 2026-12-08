@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { AppLink as Link } from '@/components/ui/AppLink';
 import type { ReactNode } from 'react';
 import { recipeHref } from '@/components/labels';
 import type { AnyRecipe } from '@/core/model';
@@ -17,7 +17,7 @@ export function RecipeCard({ recipe, actions, headingId }: RecipeCardProps): Rea
     <article className="paper-card flex h-full flex-col gap-3 p-4 sm:p-5 lg:p-6">
       <div className="flex items-start justify-between gap-4">
         <h3 id={headingId} tabIndex={headingId === undefined ? undefined : -1} className="type-card-title">
-          <Link href={recipeHref(recipe.id)} className="text-ink hover:text-accentInk">
+          <Link href={recipeHref(recipe.id)} className="text-link text-ink hover:text-accentInk">
             {recipe.title}
           </Link>
         </h3>

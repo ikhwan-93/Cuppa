@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import { AppLink as Link } from '@/components/ui/AppLink';
 import { useEffect, useRef, type MouseEvent, type ReactNode } from 'react';
 import type { Issue } from '@/core/errors';
 import { issueMessage } from './draft';
@@ -55,7 +55,7 @@ export function ErrorSummary({ issues, heading = 'There is a problem' }: ErrorSu
           <li key={`${issue.path}-${issue.code}`}>
             <Link
               href={`#${fieldId(issue.path)}`}
-              className="text-accentInk underline"
+              className="text-link text-accentInk underline"
               onClick={(event) => focusField(event, issue.path)}
             >
               {issueMessage(issue)}

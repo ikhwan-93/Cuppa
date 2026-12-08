@@ -20,7 +20,7 @@ export function ProvenanceDisclosure({ provenance }: { provenance: Provenance })
                 href={source.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-accentInk underline"
+                className="text-link text-accentInk underline"
               >
                 {source.title}
               </a>

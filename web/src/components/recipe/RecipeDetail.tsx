@@ -1,7 +1,7 @@
 'use client';
 
-import Link from 'next/link';
-import { useRef, useState, type ReactNode } from 'react';
+import { AppLink as Link } from '@/components/ui/AppLink';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { FavoriteButton } from '@/components/explorer/FavoriteButton';
 import { ButtonLink } from '@/components/ui/Button';
 import { toTenths } from '@/core/tenths';
@@ -30,6 +30,7 @@ export function RecipeDetail({ recipe, allowDuplicate = true }: RecipeDetailProp
   const [applied, setApplied] = useState(baseTenths);
   const [showError, setShowError] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const adopted = useRef(false);
 
   const parsed = parseDoseDraft(draft, recipe.category);
   const valid = parsed.ok;
@@ -44,6 +45,23 @@ export function RecipeDetail({ recipe, allowDuplicate = true }: RecipeDetailProp
       setShowError(false);
     }
   };
+
+  /**
+   * A dose typed before this component hydrates stays in the field but never
+   * reaches state, so the figures below would describe the base dose while the
+   * field shows another number. Adopt whatever the field already holds, once.
+   */
+  useEffect(() => {
+    if (adopted.current) return;
+    adopted.current = true;
+    const node = inputRef.current;
+    if (node === null) return;
+    const typed = node.value;
+    if (typed === formatDose(baseTenths)) return;
+    setDraft(typed);
+    const next = parseDoseDraft(typed, recipe.category);
+    if (next.ok) setApplied(next.tenths);
+  }, [baseTenths, recipe.category]);
 
   const onStep = (direction: 1 | -1): void => {
     const next = stepDose(applied, direction, recipe.category);
@@ -135,7 +153,7 @@ export function RecipeDetail({ recipe, allowDuplicate = true }: RecipeDetailProp
       />
 
       <p className="mt-6">
-        <Link href="/" className="text-accentInk underline">
+        <Link href="/" className="text-link text-accentInk underline">
           Back to Explore
         </Link>
       </p>
