@@ -6,14 +6,19 @@ import SwiftUI
 /// site; argument-taking keys carry `%@` in the catalog and are filled after
 /// lookup so the catalog holds a single stable format string.
 enum RecipeCopy {
+    /// The catalog file is `RecipeCopy.xcstrings`, so its table is `RecipeCopy`.
+    /// `NSLocalizedString`'s default table is `Localizable`, which would never
+    /// find this catalog and would silently fall back to the key.
+    static let table = "RecipeCopy"
+
     static func text(_ key: String, _ comment: String) -> String {
-        NSLocalizedString(key, comment: comment)
+        localized(key, comment)
     }
-    /// Looks the key up in this app's `main` bundle with `tableName: nil`.
+    /// Looks the key up in this app's `main` bundle in the catalog's own table.
     /// `XCTest` asserts that the table is found, so a missing catalog fails CI
     /// instead of silently falling back to the key.
     static func localized(_ key: String, _ comment: String) -> String {
-        Bundle.main.localizedString(forKey: key, value: nil, table: nil)
+        Bundle.main.localizedString(forKey: key, value: nil, table: table)
     }
     static func formatted(_ key: String, _ comment: String, _ arguments: CVarArg...) -> String {
         String(format: localized(key, comment), arguments: arguments)

@@ -61,23 +61,38 @@ final class CopyTests: XCTestCase {
         XCTAssertEqual(RecipeCopy.brewTime("01:05"), "Time 01:05")
         for extra in ["At a glance", "Schedule", "Preparation", "Assembly", "Ingredients", "Action",
                       "Time", "Target", "Stock recipes", "Saved from stock", "My recipes", "No custom recipes yet"] {
-            XCTAssertTrue(NSLocalizedString(extra, comment: "test").isEmpty == false, "Every wrapped key resolves")
+            XCTAssertFalse(RecipeCopy.localized(extra, "test").isEmpty, "Every wrapped key resolves")
         }
         // Call sites must agree with the catalog values, not just the keys.
         XCTAssertEqual(RecipeCopy.quantityHeading, RecipeCopy.localized("At a glance", "test"))
         XCTAssertEqual(RecipeCopy.stockHeading, RecipeCopy.localized("Stock recipes", "test"))
         XCTAssertEqual(RecipeCopy.emptyActions, RecipeCopy.localized("Actions have no water target.", "test"))
-        let url = try XCTUnwrap(Bundle.main.url(forResource: "RecipeCopy", withExtension: "xcstrings"),
+        // The catalog ships compiled as `<lang>.lproj/RecipeCopy.strings`; a build
+        // that copies the source instead leaves `RecipeCopy.xcstrings` in the
+        // bundle. Either way the English values must be the ones the app looks up.
+        let lprojs = (Bundle.main.urls(forResourcesWithExtension: "lproj", subdirectory: nil) ?? [])
+            .compactMap { Bundle(url: $0) }
+        let compiled = lprojs.compactMap { $0.url(forResource: "RecipeCopy", withExtension: "strings") }.first
+        let url = try XCTUnwrap(compiled ?? Bundle.main.url(forResource: "RecipeCopy", withExtension: "xcstrings"),
                                 "String catalog must ship in the app bundle")
-        let catalog = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any]
-        let entries = try XCTUnwrap(catalog?["strings"] as? [String: Any])
+        var entries: [String: String] = [:]
+        if compiled != nil {
+            entries = try XCTUnwrap(NSDictionary(contentsOf: url) as? [String: String],
+                                    "The compiled catalog must be a string table")
+        } else {
+            let catalog = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+            let strings = try XCTUnwrap(catalog["strings"] as? [String: Any])
+            for (key, value) in strings {
+                let entry = try XCTUnwrap(value as? [String: Any], "Malformed catalog entry for \(key)")
+                let english = try XCTUnwrap((entry["localizations"] as? [String: Any])?["en"] as? [String: Any])
+                entries[key] = try XCTUnwrap((english["stringUnit"] as? [String: Any])?["value"] as? String)
+            }
+        }
         for key in ["At a glance", "Schedule", "Preparation", "Assembly", "Ingredients", "Action", "Time",
                     "Target", "Stock recipes", "Saved from stock", "My recipes", "No custom recipes yet",
                     "Actions have no water target.", "Coffee dose: %@ g", "Delete %@ and its favorite? This cannot be undone.",
                     "Time %@"] {
-            let entry = try XCTUnwrap(entries[key] as? [String: Any], "Missing string catalog entry for \(key)")
-            let english = try XCTUnwrap((entry["localizations"] as? [String: Any])?["en"] as? [String: Any])
-            let unit = try XCTUnwrap((english["stringUnit"] as? [String: Any])?["value"] as? String)
+            let unit = try XCTUnwrap(entries[key], "Missing string catalog entry for \(key)")
             if key.contains("%@") {
                 XCTAssertEqual(unit.components(separatedBy: "%@").count - 1, 1, "\(key) must carry exactly one %@")
             } else {
