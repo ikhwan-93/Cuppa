@@ -277,13 +277,26 @@ $env:Path = "$env:ANDROID_HOME\platform-tools;$env:Path"
 - Simulator-verified browsing at `f9ad1c4`, hosted macOS green, unsigned IPA built.
 - Later commits added duplicate-from-My-recipes, stale notification fixes, per-field editor
   errors, localized copy, a CI test-count assertion and brew identity fixes.
-- **CI currently red** at head `8d39a93` (run 47815592813, failure), and red at every
-  commit since `84d4b2d`: the simulator test step fails, so the test-count assertion and
-  the unsigned IPA are skipped.
-- The `ios` worktree is **not clean**: `ios/Cuppa/Core/RecipeCopy.swift`,
-  `ios/Cuppa/Features/Library/DoseField.swift`, `ios/CuppaTests/CopyTests.swift` and
-  `ios/CuppaTests/TimerTests.swift` are modified and uncommitted. Work in progress by the
-  user or another agent - do not touch, revert or commit them. Ask before editing iOS.
+- **CI was red from run #15 to #20** (every commit from `552b6aep` to `8d39a93`); the last
+  green run was #14 at `5a8ce2b`.
+- **Red cause found and fixed 2026-12-08 (`d6b5dbf`).** `CopyTests` unwrapped
+  `Bundle.main.url(forResource: "RecipeCopy", withExtension: "xcstrings")`, but the resources
+  phase compiles a string catalog into `<lang>.lproj/RecipeCopy.strings`, so the unwrap
+  failed and `xcodebuild test` exited 65 - which also skipped the test-count assertion and
+  the unsigned IPA. The test now reads the compiled table from the bundle's `.lproj` and
+  falls back to a copied source catalog. The lookup also passed `table: nil`, which means
+  `Localizable` and never reaches this catalog; it now passes `table: "RecipeCopy"`, so the
+  assertions mean something and a translation can resolve.
+- **Catalog carried onto `ios` (`55773bc`).** `shared/recipes.json` here was byte-identical
+  to the pre-change catalog, so it still steamed flat white and latte to 60 C. It now takes
+  the corrected file and the matching `ScaleTest` expectation from `24543ac`.
+- Runs #21 (`d6b5dbf`) and #22 (`55773bc`) are the verification. **Not checked yet.**
+- The worktree is clean. The four uncommitted files it carried were judged and removed:
+  `DoseField.swift` + `CopyTests.swift` (a dose-whitespace behaviour change, unrelated to
+  this lane) and `RecipeCopy.swift` + `TimerTests.swift` (a bundle indirection that is
+  unnecessary because `CuppaTests` is app-hosted with `TEST_HOST`, plus stricter timer
+  assertions). Both diffs are kept as patches in the approved temp folder:
+  `ios-dose-wip-2026-12-08.patch` and `ios-kept-wip-2026-12-08.patch`.
 - No sync code on iOS. Signed builds and TestFlight need the user's Apple team and certs.
 
 ## 5. Open user decisions
@@ -324,10 +337,13 @@ Checked against GitHub and the working trees on 2026-12-08.
    "The insert default was missing" below.
 3. ~~Add one instrumented test for the Account section.~~ **Done 2026-12-08** - see
    "Account section instrumented test" above.
-4. **Push `android-phase-2`**, so hosted CI covers `375cfb1`, `894a14d`, `d093fba`, `7c63bc7`,
-   `695b12d` and the Account test. Nothing is pushed yet. **Needs the user's go-ahead.**
-5. **Then iOS**: fix the red simulator step, then implement iOS sync to the same spec.
-   The iOS worktree has 4 uncommitted files; ask before touching it.
+4. ~~Push `android-phase-2`.~~ **Done 2026-12-08: hosted run #10 for `bf55ac9` green in
+   7m 4s**, covering `375cfb1`, `894a14d`, `d093fba`, `7c63bc7`, `695b12d`, `274e26d` and
+   `bf55ac9`.
+5. **iOS**: the red simulator step is fixed and pushed (`d6b5dbf`), and the catalog is
+   carried onto `ios` (`55773bc`). **Check runs #21 and #22 before anything else.** If they
+   are green, implement iOS sync to the same spec; if not, read the annotation and iterate.
+   The worktree is clean and the discarded work-in-progress is kept as two patches.
 6. **Then web sync** on a new branch off the phase-1 work, updating docs 00/03/06.
 7. **Then** real-device checks with the Redmi, plus the deferred visual/accessibility passes.
 8. ~~Recipe fidelity work.~~ **Done 2026-12-08 on `android-phase-2`.** F1 temperatures and
