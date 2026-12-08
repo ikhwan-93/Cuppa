@@ -111,18 +111,15 @@ What exists, still unverified against the real server:
   `library` wrapped by the syncing decorator; syncs once on construction.
 - Settings **Account** section: email + password, sign in, create account, sync now, sign
   out, and one non-blocking sync line. Copy in `strings.xml` (`account_*`, `sync_*`).
+  `AccountSection` takes state and callbacks, not the ViewModel, so a test can render every
+  state without a network or a session.
 - `build.gradle.kts` reads repo-root `.env.local` into `BuildConfig.SUPABASE_URL` and
   `SUPABASE_ANON_KEY`; a build without that file compiles and Settings says accounts are
   not configured.
 
-Open for Android sync:
-
-1. No instrumented test of the Account UI; unit tests cover auth, merge and sync only.
-2. No live end-to-end run yet. **Blocked on one confirmed account** - see
-   "Live attempt 2026-12-08" below.
-3. The user must re-run `supabase/schema.sql` (owner default). **Done 2026-12-08,
-   self-reported; the `column_default` check above has not been run yet.**
-4. The arrival summary is intentionally absent.
+Open for Android sync: nothing blocking. The Account UI has an instrumented test, the live
+end-to-end run is done on two emulators, and the owner default is fixed and proven by the
+app's own insert. The arrival summary is intentionally absent.
 
 ### The insert default was missing - fixed 2026-12-08
 
@@ -158,6 +155,27 @@ Deleting the account row while both devices were signed in removed the recipe on
 `emulator-5554` dropped it locally and pushed an empty library at `revision=2`, and
 `emulator-5590` showed "No custom recipes yet" after its next sync. No summary screen on
 either device. This is the designed rule: a deletion is honoured for ids in `lastSyncedIds`.
+
+### Account section instrumented test - done 2026-12-08
+
+`AccountSection` in `SettingsRoute.kt` now takes state and callbacks (`account`, `sync`,
+`onSignIn`, `onCreate`, `onSyncNow`, `onSignOut`, `configured`) instead of the ViewModel;
+`SettingsRoute` collects the two flows and passes `vm::signIn` and the rest. Behaviour is
+unchanged.
+
+`AccountSectionTest` (androidTest, 9 cases) renders it from state alone - no network, no real
+session: the signed-out form with both actions enabled, the typed credentials reaching the
+caller for both actions, both actions disabled while a request is in flight, the signed-in
+state with sync and sign out, all eight refusals with a distinct sentence each, the rate-limit
+sentence reading as a wait, the confirmation sentence naming the address, every sync line, and
+the unconfigured build.
+
+Red first: the test failed to compile against the private, ViewModel-shaped composable. After
+the seam, 4 cases failed for a real reason - the test rendered the section in a `Box`, so the
+controls overlapped and a click landed on the wrong node; a `Column`, as Settings stacks it,
+fixed it. Gate: **113 instrumented tests / 0 failures** on `Cuppa_API_24`,
+`AccountSectionTest` **9/9** on `Medium_Phone_API_36.1`, **240 unit tests / 0 failures**,
+lint 0 errors / 17 warnings, `assembleDebug` green.
 
 ### Rate limits and doc drift - done 2026-12-08
 
@@ -304,12 +322,15 @@ Checked against GitHub and the working trees on 2026-12-08.
    Accept step**. No crash in either logcat crash buffer.
    **Open:** nothing blocking. The first-insert default was missing and is now fixed - see
    "The insert default was missing" below.
-3. **Add one instrumented test for the Account section** (sign-in refusal copy and the sync
-   line). The UI is currently covered only by unit tests.
-4. **Then iOS**: fix the red simulator step, then implement iOS sync to the same spec.
-5. **Then web sync** on a new branch off the phase-1 work, updating docs 00/03/06.
-6. **Then** real-device checks with the Redmi, plus the deferred visual/accessibility passes.
-7. ~~Recipe fidelity work.~~ **Done 2026-12-08 on `android-phase-2`.** F1 temperatures and
+3. ~~Add one instrumented test for the Account section.~~ **Done 2026-12-08** - see
+   "Account section instrumented test" above.
+4. **Push `android-phase-2`**, so hosted CI covers `375cfb1`, `894a14d`, `d093fba`, `7c63bc7`,
+   `695b12d` and the Account test. Nothing is pushed yet. **Needs the user's go-ahead.**
+5. **Then iOS**: fix the red simulator step, then implement iOS sync to the same spec.
+   The iOS worktree has 4 uncommitted files; ask before touching it.
+6. **Then web sync** on a new branch off the phase-1 work, updating docs 00/03/06.
+7. **Then** real-device checks with the Redmi, plus the deferred visual/accessibility passes.
+8. ~~Recipe fidelity work.~~ **Done 2026-12-08 on `android-phase-2`.** F1 temperatures and
    the F2/F3/F4/F5/F7 notes are in `shared/recipes.json`; `web/scripts/audit-recipes.mjs`
    (with `audit-recipes.d.mts`, `web/tests/unit/audit-recipes.test.ts` and
    `npm run audit:recipes`) checks every figure a note claims about its own recipe.
