@@ -55,16 +55,16 @@ Plan: `docs/superpowers/plans/2026-12-07-accounts-and-sync.md`. Schema:
 `supabase/schema.sql`.
 
 Server state: the user created `public.cuppa_library` and ran the first paste. Signed-out
-reads are refused (401), which is correct. `cuppa_ping` is absent (404), harmless.
-`user_id` has `default auth.uid()`. **The user re-ran `supabase/schema.sql` on 2026-12-08
-(self-reported, not yet verified).** Verify in the SQL editor with:
+reads are refused (401), which is correct. `cuppa_ping` exists (200). **The live table has no
+`default auth.uid()` on `user_id`** - see "The insert default is missing" below. The user
+re-ran `supabase/schema.sql` on 2026-12-08, which could not have fixed that. Verify with:
 
 ```sql
 select column_default from information_schema.columns
 where table_name = 'cuppa_library' and column_name = 'user_id';
 ```
 
-Expect `auth.uid()`. Without it every client insert fails for want of a primary key.
+Expect `auth.uid()`. Without it every client insert is refused by RLS, not by a missing key.
 
 ### Email confirmation - how to get one confirmed account
 
@@ -123,6 +123,33 @@ Open for Android sync:
 3. The user must re-run `supabase/schema.sql` (owner default). **Done 2026-12-08,
    self-reported; the `column_default` check above has not been run yet.**
 4. The arrival summary is intentionally absent.
+
+### The insert default is missing - found 2026-12-08, not yet fixed
+
+The live `public.cuppa_library` has **no `default auth.uid()` on `user_id`**, so the app's
+first push on a fresh account is refused. Evidence, all with the signed-in user's token:
+
+- `POST /rest/v1/rpc/cuppa_ping` -> `200` (so the schema paste did run).
+- `POST /rest/v1/cuppa_library` **without** `user_id` -> `403`
+  `42501 new row violates row-level security policy for table "cuppa_library"`.
+- `POST` **with** `user_id` -> `201`.
+
+`create table if not exists` cannot add a default to a table that already exists, so
+re-running `supabase/schema.sql` never fixed it. The user must run:
+
+```sql
+alter table public.cuppa_library alter column user_id set default auth.uid();
+```
+
+Two follow-ups for the user to decide:
+
+1. Make `supabase/schema.sql` idempotent for an existing table by adding that `alter`
+   after the `create table`.
+2. Optionally have the Android client send `user_id` explicitly from the session, so a
+   missing server default cannot break sync again. RLS still enforces ownership.
+
+Until the `alter` runs, the account row used in the live check was created by a manual
+probe, and the app's own `POST` path is unverified. `PATCH` (every later sync) works.
 
 ### Rate limits and doc drift - done 2026-12-08
 
@@ -260,11 +287,15 @@ Checked against GitHub and the working trees on 2026-12-08.
 
 1. ~~Confirm the hosted Android run for `fa68249`.~~ **Done: green** (run 47828185269).
    Android sync is verified on hosted CI. Nothing to do here.
-2. **Live end-to-end check.** Schema is re-run (2026-12-08). The network blocker is fixed
-   (see "Live attempt 2026-12-08"). Still needed: the user confirms
-   `mohamadikhwannul@yahoo.com` with the SQL in that section. Then sign in on the emulator,
-   save a recipe, see the row in `cuppa_library`, then sign in on the second emulator and
-   confirm the recipe arrives with no summary screen. Record the evidence in MEMORY.
+2. ~~**Live end-to-end check.**~~ **Done 2026-12-08, with one server defect still open.**
+   Evidence: signed in on `emulator-5554` (API 24) as `mohamadikhwannul@yahoo.com`, created
+   "Sync check v60" (15 g, 250 g, 94 C, two stages, 03:00), and the account row held it at
+   `revision=3` with `user_id=600d1fa0-d7c0-48a8-b2d4-7147da14525f`. Signed in on
+   `emulator-5590` (API 36.1): "Signed in as ...", sync line "Your recipes are on the
+   account.", and the recipe was in My recipes with **no arrival summary screen and no
+   Accept step**. No crash in either logcat crash buffer.
+   **Open:** the first push on a fresh account still fails - see "The insert default is
+   missing" below.
 3. **Add one instrumented test for the Account section** (sign-in refusal copy and the sync
    line). The UI is currently covered only by unit tests.
 4. **Then iOS**: fix the red simulator step, then implement iOS sync to the same spec.
