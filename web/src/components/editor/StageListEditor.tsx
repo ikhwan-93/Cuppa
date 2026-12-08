@@ -68,7 +68,7 @@ export function StageListEditor({
           const base = `/method/stages/${index}`;
           const first = index === 0;
           return (
-            <li key={stage.rowId} className="paper-card p-4">
+            <li key={stage.rowId} className="glass-card p-4">
               <p className="type-card-title">Step {index + 1}</p>
 
               <div className="mt-3 grid gap-4 sm:grid-cols-2">

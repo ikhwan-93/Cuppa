@@ -120,7 +120,7 @@ export function BackupSection(): ReactNode {
   };
 
   return (
-    <section aria-labelledby="backup-heading" className="mt-10">
+    <section aria-labelledby="backup-heading" className="glass-card p-4 sm:p-5 lg:p-6">
       <h2 id="backup-heading" className="type-section">
         Backup
       </h2>
@@ -164,7 +164,7 @@ export function BackupSection(): ReactNode {
       ) : null}
 
       {state.status === 'corrupt' ? (
-        <div className="paper-card mt-6 p-4 sm:p-5">
+        <div className="mt-6 rounded-control border border-errorInk bg-canvas p-4 sm:p-5">
           <h3 className="type-card-title">Unreadable saved data</h3>
           <p className="mt-2 text-secondaryInk">
             Your saved data could not be read. It is still in this browser, untouched.

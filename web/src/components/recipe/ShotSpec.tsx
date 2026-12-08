@@ -14,7 +14,7 @@ export function ShotSpec({ scaled }: ShotSpecProps): ReactNode {
       <h2 id="shot-heading" className="type-section">
         Shot
       </h2>
-      <div className="paper-card mt-4 p-4 sm:p-5 lg:p-6">
+      <div className="glass-card mt-4 p-4 sm:p-5 lg:p-6">
         <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-4">
           <div>
             <span className="type-meta block text-mutedInk">Stop at target weight</span>

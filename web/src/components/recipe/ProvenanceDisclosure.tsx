@@ -8,7 +8,7 @@ export function ProvenanceDisclosure({ provenance }: { provenance: Provenance })
       <h2 id="attribution-heading" className="type-section">
         Attribution
       </h2>
-      <details className="paper-card mt-4 p-4 sm:p-5 lg:p-6">
+      <details className="glass-card mt-4 p-4 sm:p-5 lg:p-6">
         <summary className="control-target flex cursor-pointer items-center gap-2 type-control text-secondaryInk">
           {PROVENANCE_LABEL[provenance.kind]}
         </summary>

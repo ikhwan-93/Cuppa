@@ -44,7 +44,7 @@ export function ErrorSummary({ issues, heading = 'There is a problem' }: ErrorSu
       ref={ref}
       role="alert"
       tabIndex={-1}
-      className="paper-card mb-6 border-errorInk p-4 sm:p-5"
+      className="glass-card mb-6 border-errorInk p-4 sm:p-5"
       aria-labelledby="error-summary-heading"
     >
       <h2 id="error-summary-heading" className="type-card-title text-errorInk">

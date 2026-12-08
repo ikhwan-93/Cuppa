@@ -67,6 +67,14 @@ direct children of the single row `<div>`. Layout unchanged (`AtAGlance.tsx`).
 
 After the fix: **0 axe violations** across all six routes, both themes, five viewports.
 
+## Glass addendum (same day)
+
+The Liquid Glass material landed after this pass. The audit was re-run against the
+glass build: still 0 axe violations, no overflow, no small targets, 8/8 focus rings,
+and every composited text-on-glass pair clears AA (worst case 6.1:1 light / 6.8:1
+dark). Forced colours fall back to opaque Canvas with the texture hidden. Full
+numbers and the material rules are in `../2026-12-09-liquid-glass.md`.
+
 ## Gates still open
 
 - VoiceOver / TalkBack live screen-reader pass on device (Chromium a11y tree is clean;

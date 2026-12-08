@@ -14,7 +14,7 @@ export function StorageNotice(): ReactNode {
 
   if (status === 'corrupt') {
     return (
-      <div role="alert" className="paper-card mb-6 flex items-start gap-3 p-4">
+      <div role="alert" className="glass-card mb-6 flex items-start gap-3 p-4">
         <Icon name="alert" className="mt-1 shrink-0 text-errorInk" />
         <p className="text-secondaryInk">
           Couldn&apos;t load your saved data.{' '}
@@ -29,7 +29,7 @@ export function StorageNotice(): ReactNode {
 
   if (status === 'unavailable') {
     return (
-      <div role="status" className="paper-card mb-6 flex items-start gap-3 p-4">
+      <div role="status" className="glass-card mb-6 flex items-start gap-3 p-4">
         <Icon name="alert" className="mt-1 shrink-0 text-mutedInk" />
         <p className="text-secondaryInk">
           This browser is blocking storage, so nothing can be saved. Seeded recipes are still available, and
@@ -41,7 +41,7 @@ export function StorageNotice(): ReactNode {
 
   if (blockedReason === 'locks_unsupported') {
     return (
-      <div role="status" className="paper-card mb-6 flex items-start gap-3 p-4">
+      <div role="status" className="glass-card mb-6 flex items-start gap-3 p-4">
         <Icon name="alert" className="mt-1 shrink-0 text-mutedInk" />
         <p className="text-secondaryInk">
           This browser does not support Web Locks, so saving and import are disabled. You can still read, scale
