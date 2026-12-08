@@ -18,6 +18,7 @@ import { createSettingsStore, type SettingsState, type SettingsStore } from '@/p
 import { browserTransport } from '@/platform/sync/fetch-transport';
 import { createAccountStore, type AccountState, type AccountStore } from '@/platform/sync/account-store';
 import { getBrowserStore } from '@/platform/storage';
+import { createScreenWakeLock } from '@/platform/wake-lock';
 import { emptyLibrary } from '@/core/library';
 
 export interface AppStores {
@@ -124,6 +125,24 @@ export function AppProviders({
   useEffect(() => {
     const { library, brew, settings, account, audio } = stores;
 
+    // While a brew is live the screen should not dim, and a pull-to-refresh
+    // must not reload the page mid-pour. Both are best-effort and silent: a
+    // refused wake lock changes nothing, shows nothing and writes nothing.
+    const wakeLock = createScreenWakeLock();
+    const brewIsLive = (): boolean => {
+      const current = brew.getState();
+      return (
+        (current.phase === 'running' || current.phase === 'paused') && current.ownership !== 'observer'
+      );
+    };
+    const applyBrewLive = (): void => {
+      const live = brewIsLive();
+      wakeLock.setActive(live);
+      document.documentElement.toggleAttribute('data-brew-live', live);
+    };
+    applyBrewLive();
+    const unsubscribeWakeLock = brew.subscribe(applyBrewLive);
+
     const unsubscribeSettings = settings.subscribe(() => {
       audio.setEnabled(settings.getState().settings.sound);
     });
@@ -177,11 +196,17 @@ export function AppProviders({
     };
     const unsubscribeBrew = brew.subscribe(scheduleTick);
 
-    void brew.restore().then(scheduleTick);
+    void brew.restore().then(() => {
+      scheduleTick();
+      applyBrewLive();
+    });
 
     return () => {
       unsubscribeSettings();
       unsubscribeBrew();
+      unsubscribeWakeLock();
+      wakeLock.dispose();
+      document.documentElement.removeAttribute('data-brew-live');
       stopTicking();
       window.removeEventListener('storage', onStorage);
       document.removeEventListener('visibilitychange', onVisibility);

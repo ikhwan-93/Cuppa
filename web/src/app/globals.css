@@ -111,6 +111,12 @@
     overflow-x: hidden;
   }
 
+  /* A pull-to-refresh mid-pour would reload the page and lose the cue. Only
+     while a brew is live; the affordance stays everywhere else. */
+  html[data-brew-live] {
+    overscroll-behavior-y: contain;
+  }
+
   /* Linen canvas: static 64px tile, opacity capped per theme. */
   body::before {
     content: '';
@@ -165,6 +171,10 @@
     text-align: center;
     cursor: pointer;
     box-shadow: var(--btn-elevation);
+    /* No double-tap zoom on a control; panning and pinch-zoom still work. */
+    touch-action: manipulation;
+    /* The system tap flash sits on top of doc 01's own press feedback. */
+    -webkit-tap-highlight-color: transparent;
     transition:
       background-color var(--duration-color) var(--ease-standard),
       border-color var(--duration-color) var(--ease-standard),
@@ -186,8 +196,25 @@
     color: var(--color-onAccent);
   }
 
-  .btn-primary:hover:not([disabled]):not([aria-disabled='true']) {
-    background-image: linear-gradient(var(--hover-overlay), var(--hover-overlay));
+  /* Hover surfaces belong to pointer devices only: on a touch screen a tap
+     leaves the hover state stuck on the control until something else is
+     tapped. Tailwind's own `hover:` utilities are gated the same way. */
+  @media (hover: hover) {
+    .btn-primary:hover:not([disabled]):not([aria-disabled='true']) {
+      background-image: linear-gradient(var(--hover-overlay), var(--hover-overlay));
+    }
+
+    .btn-neutral:hover:not([disabled]):not([aria-disabled='true']) {
+      background-color: var(--color-recessed);
+    }
+
+    .btn-quiet:hover:not([disabled]):not([aria-disabled='true']) {
+      background-color: var(--color-recessed);
+    }
+
+    .btn-destructive:hover:not([disabled]):not([aria-disabled='true']) {
+      background-color: var(--color-recessed);
+    }
   }
 
   .btn-primary:active:not([disabled]):not([aria-disabled='true']) {
@@ -200,27 +227,15 @@
     color: var(--color-ink);
   }
 
-  .btn-neutral:hover:not([disabled]):not([aria-disabled='true']) {
-    background-color: var(--color-recessed);
-  }
-
   .btn-quiet {
     background-color: transparent;
     color: var(--color-accentInk);
-  }
-
-  .btn-quiet:hover:not([disabled]):not([aria-disabled='true']) {
-    background-color: var(--color-recessed);
   }
 
   .btn-destructive {
     background-color: var(--color-surface);
     border-color: var(--color-errorInk);
     color: var(--color-errorInk);
-  }
-
-  .btn-destructive:hover:not([disabled]):not([aria-disabled='true']) {
-    background-color: var(--color-recessed);
   }
 
   .btn[disabled],
@@ -253,6 +268,7 @@
     position: relative;
     display: flex;
     flex: 1 1 auto;
+    touch-action: manipulation;
   }
 
   .segmented-input {
@@ -290,8 +306,10 @@
       color var(--duration-color) var(--ease-standard);
   }
 
-  .segmented-option:hover .segmented-face {
-    background-color: var(--color-surface);
+  @media (hover: hover) {
+    .segmented-option:hover .segmented-face {
+      background-color: var(--color-surface);
+    }
   }
 
   .segmented-input:focus-visible + .segmented-face {
@@ -457,7 +475,7 @@
     width: 100%;
     max-width: 1280px;
     margin-inline: auto;
-    padding-inline: 16px;
+    padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right));
   }
 
   .reading-column {
@@ -467,13 +485,13 @@
 
   @media (min-width: 600px) {
     .page-frame {
-      padding-inline: 24px;
+      padding-inline: max(24px, env(safe-area-inset-left)) max(24px, env(safe-area-inset-right));
     }
   }
 
   @media (min-width: 960px) {
     .page-frame {
-      padding-inline: 32px;
+      padding-inline: max(32px, env(safe-area-inset-left)) max(32px, env(safe-area-inset-right));
     }
   }
 
@@ -581,6 +599,8 @@
     align-items: center;
     min-height: 48px;
     min-width: 48px;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
   }
 
   .dialog-wash::backdrop {

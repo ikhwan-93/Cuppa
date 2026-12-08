@@ -1,7 +1,8 @@
 # Web Phase 1 release gates — 2026-12-07
 
-Branch `phase-1-release-gates`. Scope: `web/` only (Phase 1). Native platforms
-are Phase 2 and were not touched.
+Branch `phase-1-release-gates`, plus the follow-up branch `mobile-and-wake-lock`
+(§8). Scope: `web/` only (Phase 1). Native platforms are Phase 2 and were not
+touched.
 
 **This is not a completed audit.** Everything below is what was measured on this
 machine. The passes that need a person, a device, an account or a real browser
@@ -9,15 +10,16 @@ are listed under [Remaining](#remaining) and are not claimed anywhere else.
 
 ## 1 · Commands and results
 
-Run in `web/` on the final tree.
+Run in `web/` on the final tree of `mobile-and-wake-lock`, which contains all of
+`phase-1-release-gates`.
 
 | Command | Result |
 | --- | --- |
 | `npm run lint` | exit 0, no errors, no warnings |
 | `npm run typecheck` | exit 0 |
-| `npm test` | 15 files, 329 tests passed |
+| `npm test` | 16 files, 336 tests passed |
 | `npm run build` | exit 0, 27 static pages (8 routes + 18 prerendered recipes) |
-| `npx playwright test` | 336 passed, 0 failed, 0 flaky — 112 each on chromium, firefox and webkit |
+| `npx playwright test` | 386 passed, 1 skipped, 0 failed, 0 flaky — 129 each on chromium and firefox, 128 on webkit |
 | `npx playwright test -c playwright.screenshots.config.ts` | 42 passed, 42 PNGs written |
 | `node scripts/check-source-links.mjs --browser` | 20 links, 0 dead, exit 0 |
 
@@ -26,6 +28,8 @@ audits (7 routes × 390/1440 × light/dark), 7 breakpoint page-edge and
 card-padding cases, 7 routes at 320 px, 7 routes at 200 % zoom, and 8 named
 gates (focus outline, composited primary button, baseline ratios, clock digits,
 reduced motion, modal entry, expanded attribution, live pour-over brew).
+`tests/e2e/touch.spec.ts` adds 11 touch-emulated tests per engine and
+`tests/e2e/wake-lock.spec.ts` adds 6.
 
 ### Node 22 gate
 
@@ -208,6 +212,75 @@ but not individually inspected.
 - The capture and audit configs both bind port 3100 and must never run at the
   same time.
 
+## 8 · Mobile and wake-lock pass (`mobile-and-wake-lock`)
+
+The owner asked for the screen to stop dimming during a brew and for the web app
+to be mobile friendly. No test had ever run in a touch context, so "mobile
+friendly" was unmeasured before this pass.
+
+### Screen wake lock
+
+`web/src/platform/wake-lock.ts` requests a screen wake lock while the session is
+`running` or `paused` and this tab is not an observer, on any route, and
+releases it otherwise. It re-acquires the lock when the page becomes visible
+again, because the browser releases it when the tab is hidden. A refusal or an
+unsupported browser shows nothing, writes nothing and leaves the brew unchanged;
+there is no setting. `docs/03-WEB-SPEC.md` now records it as an owner-requested
+addition beyond the original spec.
+
+Measured: 7 unit tests for the keeper and 6 e2e tests per engine with a stubbed
+`navigator.wakeLock` — empty and ready states request nothing, a running brew
+requests once, pause adds nothing, finish and reset each release once, an
+observing tab requests nothing, and a refusing stub produces no console output
+and no visible text.
+
+**Not measured:** that a real phone's screen actually stays lit. The tests
+assert the requests, not the hardware.
+
+### Defects found and fixed
+
+5. **A tapped control kept its hover surface.** Five hand-written `:hover` rules
+   were ungated (`btn-primary`, `btn-neutral`, `btn-quiet`, `btn-destructive`
+   and `segmented-option`); Tailwind's own `hover:` utilities were already
+   gated. Measured on the favourite button: resting `rgb(250, 245, 235)`, after
+   a tap `rgb(238, 229, 215)`. All five now sit inside `@media (hover: hover)`.
+6. **Safe-area insets were dead code.** No `viewport` export meant no
+   `viewport-fit=cover`, so every `env(safe-area-inset-*)` was zero on a notched
+   phone: the sticky brew bar's bottom padding did nothing and the page edges
+   ignored the notch in landscape. The viewport now opts in and `.page-frame`
+   pads by `max(16px, inset)` per side. Zoom stays fully available.
+7. **A pull-to-refresh could reload the page mid-pour.** Nothing set
+   `overscroll-behavior`. `html[data-brew-live]` now sets
+   `overscroll-behavior-y: contain` while a brew is live and leaves the
+   affordance alone everywhere else.
+8. **Two quick taps could zoom the page.** No control set `touch-action`.
+   `.btn`, `.text-link` and `.segmented-option` now use `manipulation`, which
+   removes double-tap zoom and keeps panning and pinch-zoom.
+9. **The system tap flash sat on top of doc 01's press feedback.**
+   `-webkit-tap-highlight-color: transparent` on `.btn` and `.text-link` only.
+
+### Gate corrections in this pass
+
+- **A structural hover gate was vacuous twice.** The first walk descended only
+  into `@media`, and the app's component rules live in `@layer`; the second
+  treated every rule with `cssRules` as a group, but Chromium exposes
+  `cssRules` on a `CSSStyleRule` for CSS nesting, so no selector was ever read.
+  The walk now checks `selectorText` before descending. It lists exactly the
+  five ungated rules before the fix and nothing after.
+- **Tap-target size must be layout size.** Doc 01's press feedback scales a
+  control to 0.98 while it is held, so the bounding box of a just-tapped Pause
+  button measured 47.30 px for a 48.26 px control. The gate measures
+  `offsetWidth`/`offsetHeight`. The hit area is 2 % smaller for the ~100 ms of a
+  press; that follows from doc 01's specified feedback and is recorded, not
+  changed.
+- **A resting colour must not be read from a disabled control.** The favourite
+  button is disabled until the library finishes reading and carries the
+  `recessed` surface, so the gate waits for it to be enabled first.
+- **Playwright's WebKit build does not implement `overscroll-behavior`.** The
+  computed-style gate skips there and the `data-brew-live` attribute contract is
+  asserted on every engine. Real Safari supports the property from 16.0; a
+  device check is in Remaining.
+
 ## Remaining
 
 Nothing below was verified, and no part of this report should be read as
@@ -216,12 +289,23 @@ covering it.
 - **Vercel preview** — no account or project exists yet; the fresh-preview and
   static recipe route smoke test are owner actions.
 - **The owner's visual review of the UI on their own machine.**
+- **A real phone confirming the screen stays awake during a brew** — the wake
+  lock was asserted at the API level only.
 - **Real Safari and real Firefox** — Playwright WebKit and Firefox were used.
+- **Real iOS Safari safe-area insets** — `viewport-fit=cover` is asserted in the
+  markup; the inset values themselves need a notched device.
+- **Pull-to-refresh containment felt on a device** — the computed style is
+  asserted where the engine supports it; Playwright's WebKit does not.
 - **Screen-reader session** — VoiceOver, NVDA and TalkBack were not run.
 - **Audible audio on a device** — cue playback was never heard.
 - **OS text size and forced-colors on a real OS.**
 - **Cross-device round trip** — Web → Android → iOS → Web was not run; the
   native apps do not exist yet.
+- **Accounts and recipe sync** — the owner asked for their own recipes to follow
+  them to another device. Doc 00 says V1 has no accounts or sync and doc 03
+  forbids API routes, a database and environment variables, so this is a spec
+  change plus a backend, not a feature. It is parked until the owner supplies
+  Supabase credentials; nothing in the app depends on it.
 - **Copy (§4) and visuals (§8) judgement passes.**
 - **The logo decision** — `shared/brand/icon.jpg` stays stored-only; no doc
   requires a favicon or logo, and its design fit is still open.
