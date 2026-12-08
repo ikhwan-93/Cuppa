@@ -254,8 +254,14 @@ $env:Path = "$env:ANDROID_HOME\platform-tools;$env:Path"
 
 ## 4. What is done, with evidence
 
-### Merged to `main` 2026-12-09 (all four PRs)
-- `main` head is `538c577`. Merge order and merge commits:
+### Merged to `main` 2026-12-09
+- PRs #5 (`mobile-and-wake-lock`, `b0fa18d`) and #6 (`brand-icons`, `2d0611f`) also merged:
+  wake lock during a brew plus touch-target fixes, and the owner's logo wired into Android
+  (it had no `android:icon` at all) and the web (`icon.png`, `apple-icon.png`).
+- iOS keeps its existing 1024 derivative; the master lives at `shared/brand/icon.jpg`.
+
+### Four-PR batch, merged 2026-12-09
+- `main` was `538c577` after this batch. Merge order and merge commits:
   1. PR #1 `phase-1-release-gates` -> `511fe38` (plus the web CI workflow, `1d49d09`).
   2. PR #2 `android-phase-2` -> `74031b5` (includes `afa4abd`, the setup-android v4 fix).
   3. PR #3 `ios` -> `1d36f35` (includes the clean `android-phase-2` merge, `8a78f64`,
@@ -421,11 +427,14 @@ $env:Path = "$env:ANDROID_HOME\platform-tools;$env:Path"
      `check-source-links.mjs`, so ratio and prose-versus-data checks run on catalog change.
    - Still open: someone must watch the Hedrick 1-2-1 video before its note counts as
      verified.
-2. Logo decision; copy and visual judgement passes (doc 06).
+2. ~~Logo decision~~ **Done 2026-12-09:** the supplied `shared/brand/icon.jpg` is now the
+   app icon on Android and web (iOS already had it). Remaining visual work: an adaptive
+   Android icon (needs a background decision, the master has no transparency) and a social
+   card; plus the doc 06 copy and visual judgement passes.
 3. Git author identity.
 4. ~~Merge the Phase 1 PR, push `mobile-and-wake-lock`, deploy to Vercel.~~ Phase 1 PR is
-   merged (`511fe38`, PR #1). Still open: `mobile-and-wake-lock` (4 commits, never pushed);
-   Vercel deploy.
+   merged (`511fe38`, PR #1) and `mobile-and-wake-lock` is pushed and merged (`b0fa18d`,
+   PR #5). Still open: Vercel deploy.
 5. Apple developer account for signed iOS builds.
 
 ## 6. Next actions
