@@ -948,6 +948,112 @@ test('doc 06 audit: a live pour-over brew', async ({ page }) => {
   assertGates(result);
 });
 
+/**
+ * Doc 01 §spacing: the primary navigation is a floating pill bar pinned to the
+ * bottom of the viewport, not a row inside the header.
+ *
+ * This is deliberately a focused test rather than a run of `auditPage`: the
+ * per-route audit is red for reasons unrelated to the nav (a known
+ * `resolveBackground` defect that refuses to measure any text over the app's
+ * gradient canvas, plus a stale `composited` gate that aborts the later gates),
+ * so the audit cannot tell this change apart from those. This test measures
+ * only the nav, and it fails when the nav is in the header and passes when it
+ * floats at the bottom.
+ */
+test('doc 01 §spacing: the primary nav is a floating pill pinned to the viewport bottom', async ({ page }) => {
+  await page.setViewportSize({ width: 400, height: 900 });
+  await openAt(page, '/', 'light');
+
+  const measured = await page.evaluate(() => {
+    const nav = document.querySelector('nav[aria-label="Primary"]');
+    if (nav === null) return null;
+    const rect = nav.getBoundingClientRect();
+    const style = getComputedStyle(nav);
+    // The bar is pinned by an ancestor, so the positioning that matters is the
+    // nearest fixed/sticky box above the nav, not the nav's own position.
+    let pinnedBy: string | null = null;
+    for (let node: Element | null = nav; node !== null; node = node.parentElement) {
+      const position = getComputedStyle(node).position;
+      if (position === 'fixed' || position === 'sticky') {
+        pinnedBy = position;
+        break;
+      }
+    }
+    return {
+      bottom: rect.bottom,
+      viewport: window.innerHeight,
+      radius: Number.parseFloat(style.borderTopLeftRadius),
+      pinnedBy,
+      current: Array.from(nav.querySelectorAll('[aria-current="page"]')).map((el) => el.textContent),
+      items: Array.from(nav.querySelectorAll('a[href]')).map((el) => {
+        const r = el.getBoundingClientRect();
+        return { label: el.textContent, height: r.height };
+      }),
+    };
+  });
+
+  expect(measured, 'primary nav').not.toBeNull();
+  if (measured === null) return;
+  // The nav's own bottom edge sits within 24px of the viewport bottom.
+  expect(measured.viewport - measured.bottom, 'distance from the viewport bottom').toBeLessThanOrEqual(24);
+  expect(measured.pinnedBy, 'nav is positioned against the viewport').not.toBeNull();
+  // Doc 01 §spacing: the primary nav bar is a pill (`navBar` 999).
+  expect(measured.radius, 'nav border radius').toBeGreaterThanOrEqual(999);
+  // Exactly one destination carries aria-current="page".
+  expect(measured.current, 'links with aria-current="page"').toEqual(['Explore']);
+  // Doc 01 §spacing: every control keeps the 48px minimum tap height.
+  for (const item of measured.items) {
+    expect(item.height, `${item.label ?? ''} height`).toBeGreaterThanOrEqual(48);
+  }
+});
+
+/**
+ * Doc 01 §spacing: selection is never colour alone, so the current nav item
+ * carries the `check` glyph as well as the `selected` fill, and `/recipes/*`
+ * still counts as Explore.
+ */
+test('doc 01 §Color: the current nav item shows the check glyph, and a recipe route still marks Explore', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 400, height: 900 });
+  await openAt(page, '/recipes/philocoffea-iced-v60', 'light');
+
+  const measured = await page.evaluate(() => {
+    const nav = document.querySelector('nav[aria-label="Primary"]');
+    if (nav === null) return null;
+    const items = Array.from(nav.querySelectorAll('a[href]')).map((el) => {
+      const check = el.querySelector('svg');
+      const style = getComputedStyle(el);
+      return {
+        label: el.textContent,
+        current: el.getAttribute('aria-current'),
+        // The check's box is reserved on every item and only toggled with
+        // `visibility`, so selecting never changes an item's width.
+        checkVisibility: check === null ? null : getComputedStyle(check).visibility,
+        hasCheck: check !== null,
+        fill: style.backgroundColor,
+        color: style.color,
+      };
+    });
+    return { items, widths: Array.from(nav.querySelectorAll('a[href]')).map((el) => el.getBoundingClientRect().width) };
+  });
+
+  expect(measured, 'primary nav').not.toBeNull();
+  if (measured === null) return;
+  const current = measured.items.filter((item) => item.current === 'page');
+  expect(current.map((item) => item.label), 'current nav item').toEqual(['Explore']);
+  expect(current[0]?.hasCheck, 'current item carries the check glyph').toBe(true);
+  expect(current[0]?.checkVisibility, 'current item check is painted').toBe('visible');
+  // Every item reserves the check's box, so the non-current ones hide it rather
+  // than removing it.
+  for (const item of measured.items) {
+    expect(item.hasCheck, `${item.label ?? ''} reserves the check box`).toBe(true);
+    if (item.current !== 'page') {
+      expect(item.checkVisibility, `${item.label ?? ''} check is hidden, not removed`).toBe('hidden');
+    }
+  }
+});
+
 // Doc 01 §spacing: the breakpoints are 600 and 960 CSS px, not Tailwind's
 // defaults, and the page edge and card padding must follow them.
 const BREAKPOINTS = [

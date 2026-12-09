@@ -13,12 +13,18 @@ export function Shell({ children }: { children: ReactNode }): ReactNode {
       <header className="glass-bar glass-edge-b sticky top-0 z-30">
         <div className="page-frame flex min-h-16 flex-wrap items-center gap-x-8 gap-y-2 py-2">
           <Wordmark />
-          <PrimaryNav />
           <ReturnToBrew />
         </div>
       </header>
-      <PageOutlet>{children}</PageOutlet>
+      <div className="nav-frame">
+        <PageOutlet>{children}</PageOutlet>
+      </div>
       <LiveAnnouncer />
+      {/* The primary nav floats over the viewport bottom; `.nav-frame` reserves
+          `--nav-bar-reserve` so nothing rests underneath it. */}
+      <div className="nav-bar-anchor">
+        <PrimaryNav />
+      </div>
     </div>
   );
 }

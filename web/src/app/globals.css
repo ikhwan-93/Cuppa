@@ -566,9 +566,69 @@
 
   .sticky-brew-bar {
     position: sticky;
-    bottom: 0;
+    /* The floating primary nav owns the viewport bottom, so the brew bar comes
+       to rest ABOVE it rather than underneath it. Its own bottom padding (the
+       home-indicator inset) still applies below the bar's content. */
+    bottom: var(--nav-bar-rest);
     z-index: 20;
     padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+
+  /* ---------- Floating primary nav ----------
+     The bar is pinned to the viewport, so it takes no space in the flow. The
+     page frame therefore reserves `--nav-bar-reserve` (the bar's own height,
+     the home-indicator inset and a gap) so that scrolling to the end never
+     leaves a card, a control or the brew bar underneath it.
+
+     The bar is 48 (item) + 2x4 (pill padding) + 2 (rim) = 58 tall on one row.
+     Below 340px the three items no longer fit on one row at their 48px tap
+     height, so the pill wraps to two rows: 58 + 4 (gap) + 48 = 110.
+
+     Both the reservation and the brew bar's rest offset are multiples of 4 so
+     they stay on doc 01's space scale. */
+  .app-shell {
+    --nav-bar-inset: max(16px, env(safe-area-inset-bottom));
+    --nav-bar-height: 58px;
+    /* Inset 16 + bar 58 + gap 18 = 92. */
+    --nav-bar-reserve: 92px;
+    /* Inset 16 + bar 58 = 74, rounded up to the scale: 76. */
+    --nav-bar-rest: 76px;
+  }
+
+  /* Measured: the pill wraps between 336px and 340px of viewport width. The
+     breakpoint sits above the wrap point, so the space is never short. */
+  @media (max-width: 339px) {
+    .app-shell {
+      --nav-bar-height: 110px;
+      /* Inset 16 + bar 110 + gap 18 = 144. */
+      --nav-bar-reserve: 144px;
+      /* Inset 16 + bar 110 = 126, rounded up to the scale: 128. */
+      --nav-bar-rest: 128px;
+    }
+  }
+
+  .nav-frame {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    padding-bottom: var(--nav-bar-reserve);
+  }
+
+  .nav-bar-anchor {
+    position: fixed;
+    inset-inline: 0;
+    bottom: var(--nav-bar-inset);
+    z-index: 30;
+    display: flex;
+    justify-content: center;
+    padding-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right));
+    /* The anchor spans the viewport but only the pill is interactive, so a
+       tap beside the pill still reaches the page underneath it. */
+    pointer-events: none;
+  }
+
+  .nav-bar-anchor > * {
+    pointer-events: auto;
   }
 
   /* ---------- Glass surfaces ----------
@@ -785,6 +845,67 @@
   .glass-edge-t {
     border-top: 1px solid var(--glass-line);
     box-shadow: var(--glass-edge-t-shadow);
+  }
+
+  /* ---------- Primary nav items ----------
+     The bar itself is `.glass-pill` (doc 01: `navBar` radius 999). Each item is
+     a pill inside it (`chip` radius 999) and keeps the 48x48 control minimum.
+
+     Selection is never colour alone (doc 01 §Color, Controls): the current item
+     takes the `selected` fill plus an `accentInk` inset ring drawn INSIDE the
+     glass rim — an inset ring, never a border or stroke, so the rim is not
+     replaced and the top specular stays on top of it (shadows paint front to
+     back, so `--glass-spec-top` is listed first). The `check` glyph in
+     PrimaryNav carries the non-colour signal; it is always rendered and only
+     toggled with `visibility`, so the item's width never changes on selection. */
+  .nav-item {
+    border-radius: var(--radius-chip);
+    color: var(--color-secondaryInk);
+    transition:
+      background-color var(--duration-color) var(--ease-standard),
+      box-shadow var(--duration-color) var(--ease-standard),
+      color var(--duration-color) var(--ease-standard);
+  }
+
+  @media (hover: hover) {
+    .nav-item:hover:not([aria-current='page']) {
+      background-color: var(--color-recessed);
+    }
+  }
+
+  .nav-item[aria-current='page'] {
+    background-color: var(--color-selected);
+    color: var(--color-ink);
+    box-shadow: var(--glass-spec-top), inset 0 0 0 2px var(--color-accentInk);
+  }
+
+  /* A selected control is the one face that keeps a translucent fill above, so
+     it needs its own opaque stand-in in each fallback (doc 01 §Opaque). */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .nav-item[aria-current='page'] {
+      background-color: var(--color-selectedOpaque);
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .nav-item[aria-current='page'] {
+      background-color: var(--color-selectedOpaque);
+    }
+  }
+
+  @media (prefers-contrast: more) {
+    .nav-item[aria-current='page'] {
+      background-color: var(--color-selectedOpaque);
+    }
+  }
+
+  /* Forced colors: the browser strips `box-shadow`, so the accent ring does not
+     exist in that mode and the check glyph alone carries the non-colour
+     signal (doc 01 §Color, Controls). */
+  @media (forced-colors: active) {
+    .nav-item[aria-current='page'] {
+      box-shadow: none;
+    }
   }
 
   .hairline-rule {
