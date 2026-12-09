@@ -463,6 +463,44 @@ git commit -m "feat(web): floating pill tab bar"
 
 ---
 
+### Task 4c: Remove the saturation boost and retune the canvas to the reference
+
+> **Added by the controller after the glass-colour investigation, on the owner's ruling "Match sample.jpeg".** Doc 01 now bans a saturation boost on a glass face (commit `b4451c4`), but `web/src/app/globals.css` still ships it. Separately, the bare canvas is ΔE76 8.67 from the reference with no glass on it at all, so the palette itself — not the filter — needs retuning.
+
+**Files:**
+- Modify: `web/src/app/globals.css`
+- Modify: `docs/01-DESIGN-SYSTEM.md` (the canvas rows, if the retune changes a token)
+- Modify: `web/tests/unit/tokens.test.ts` (pin the new values)
+- Test: `web/tests/e2e/audit.spec.ts`
+
+**Interfaces:**
+- Consumes: doc 01's banned-saturation rule and measured per-face targets from `b4451c4`; the reference measurements in `.superpowers/sdd/glass-colour-investigation.md`.
+- Produces: a web glass face with `blur(24px)` and no saturation boost, and a canvas whose measured colour is within ΔE76 2 of the reference.
+
+**Steps:**
+
+- [ ] **Step 1: Remove the saturation boost.** Drop `saturate(var(--glass-saturate))` from both `backdrop-filter` declarations (around lines 653-654) and delete the `--glass-saturate` token (line 81). Keep `blur(var(--glass-blur))` at 24px. Check every other `backdrop-filter` in the file — the nav pill, chips and any overlay may declare their own.
+
+- [ ] **Step 2: Measure the reference canvas properly before retuning.** The investigation's `#0D2E5C` came from one point in a JPEG. Sample the reference at many points across bare-canvas regions — between cards, page margins, above and below the content — and report the **median** and the spread. JPEG compression and any screen-capture artifacts mean a single pixel is not trustworthy. Say plainly if the spread is too wide to define a target, and if so, pick the region that most clearly represents the app backdrop and justify it.
+
+- [ ] **Step 3: Retune the canvas tokens.** Adjust `canvas` and `canvasTop` so the rendered gradient matches the reference's measured canvas within **ΔE76 2**, measured on a real render, not computed by hand. Keep the gradient direction and the two ambient pools; only the values move. Record old → new for each token and the resulting measured value.
+  - Note the reference's top band is *not* a glass header — the reference has no glass header — so do not map the reference's top band onto the app's glass bar. Compare the app's bare canvas to the reference's bare canvas, and the app's glass faces to the reference's card faces.
+
+- [ ] **Step 4: Re-verify every face against the targets.** Measure the rendered app and report the ΔE76 against doc 01's per-face targets: header `#13417C`, `surface` card `#1F3871`, `raised` `#1D3163`, nav pill `#1F2E59`, canvas `#0D2E5C`. Every face must be within ΔE76 2, or state which cannot be and why.
+  - The nav pill is expected to still fail this, because its colour is backdrop-dependent — that is Task 4b's job, not yours. Measure it, report it, and leave the fill alone.
+
+- [ ] **Step 5: Confirm contrast improved, not regressed.** Compute the contrast of every text colour against its face at the new values, and compare to the pre-change numbers. Removing saturate was measured to *improve* contrast (`ink` on the unfiltered card 10.84:1 vs 10.03:1), so a regression means something else moved. Report the table.
+
+- [ ] **Step 6: Verify.** Run `npx vitest run` and `npm run typecheck` in `web/`. Update `tokens.test.ts` to pin the new canvas values and to assert no `saturate(` survives in any `backdrop-filter`. Run the audit and confirm **no new failure** versus the pre-existing baseline — it is already red from the known gradient-blindness defect assigned to Task 12. Do not chase green and do not edit any assertion to hide a failure.
+
+- [ ] **Step 7: Commit**
+  ```bash
+  git add web/src/app/globals.css docs/01-DESIGN-SYSTEM.md web/tests/unit/tokens.test.ts web/tests/e2e/audit.spec.ts
+  git commit -m "fix(web): drop the saturation boost and match the reference canvas"
+  ```
+
+---
+
 ### Task 4b: Pin the nav pill's colour so it is not backdrop-dependent
 
 > **Added by the controller after the glass-colour investigation, at the owner's request ("but fix the pill").** Measurement showed the nav pill's colour depends on what scrolls beneath it: it floats over the bottom canvas edge, over card content and over the cyan `ambientPoolB` region, so the 24px blur mixes those into it. The pill measured ΔE76 **23.0** between blurred (`#34518D`) and unfiltered (`#4A70CF`), and its contrast therefore changed with page content. A floating chrome element must have a controlled fill.
