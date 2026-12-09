@@ -377,19 +377,19 @@ struct FeaturedRecipeCard: View {
             (facts.time ?? "—", "Time"),
         ]
         return HStack(alignment: .top, spacing: 0) {
-            ForEach(Array(columns.enumerated()), id: \.offset) { pair in
+            ForEach(columns.indices, id: \.self) { index in
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(pair.element.0)
+                    Text(columns[index].0)
                         .font(.custom("Manrope-Medium", size: 19, relativeTo: .title3))
                         .monospacedDigit()
                         .foregroundStyle(CuppaPalette.ink)
-                    Text(pair.element.1)
+                    Text(columns[index].1)
                         .cuppaType(.meta)
                         .foregroundStyle(CuppaPalette.mutedInk)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 
-                if pair.offset < columns.count - 1 {
+                if index < columns.count - 1 {
                     Rectangle()
                         .fill(CuppaPalette.hairline)
                         .frame(width: 1, height: 40)
