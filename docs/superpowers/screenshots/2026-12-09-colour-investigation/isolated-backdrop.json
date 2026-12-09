@@ -1,0 +1,44 @@
+{
+  "chromium": {
+    "blurSat": {
+      "overWhite": "#DAE6FD",
+      "overNavy": "#1246AA"
+    },
+    "blurOnly": {
+      "overWhite": "#DBE6FD",
+      "overNavy": "#224486"
+    },
+    "none": {
+      "overWhite": "#DEE8FF",
+      "overNavy": "#204385"
+    }
+  },
+  "webkit": {
+    "blurSat": {
+      "overWhite": "#DEE8FF",
+      "overNavy": "#204385"
+    },
+    "blurOnly": {
+      "overWhite": "#DEE8FF",
+      "overNavy": "#204385"
+    },
+    "none": {
+      "overWhite": "#DEE8FF",
+      "overNavy": "#204385"
+    }
+  },
+  "firefox": {
+    "blurSat": {
+      "overWhite": "#DEE8FF",
+      "overNavy": "#204385"
+    },
+    "blurOnly": {
+      "overWhite": "#DEE8FF",
+      "overNavy": "#204385"
+    },
+    "none": {
+      "overWhite": "#DEE8FF",
+      "overNavy": "#204385"
+    }
+  }
+}

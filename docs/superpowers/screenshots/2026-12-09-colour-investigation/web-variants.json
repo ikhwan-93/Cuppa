@@ -1,0 +1,157 @@
+{
+  "shipped": {
+    "_files": [
+      "final__shipped__top.png",
+      "final__shipped__card.png"
+    ],
+    "header": {
+      "hex": "#145BC3",
+      "share": 0.077,
+      "n": 20564
+    },
+    "featured": {
+      "hex": "#1D48A4",
+      "share": 0.035,
+      "n": 165088
+    },
+    "pill": {
+      "hex": "#2D53A1",
+      "share": 0.016,
+      "n": 14306
+    },
+    "canvasGutter": {
+      "hex": "#0D1D45",
+      "share": 0.025,
+      "n": 5360
+    },
+    "cardSurface": {
+      "hex": "#123C93",
+      "share": 0.147,
+      "n": 57024
+    }
+  },
+  "saturate100": {
+    "_files": [
+      "final__saturate100__top.png",
+      "final__saturate100__card.png"
+    ],
+    "header": {
+      "hex": "#2C589C",
+      "share": 0.082,
+      "n": 20564
+    },
+    "featured": {
+      "hex": "#274689",
+      "share": 0.037,
+      "n": 165088
+    },
+    "pill": {
+      "hex": "#34518D",
+      "share": 0.042,
+      "n": 14306
+    },
+    "canvasGutter": {
+      "hex": "#0D1D45",
+      "share": 0.025,
+      "n": 5360
+    },
+    "cardSurface": {
+      "hex": "#1E3B75",
+      "share": 0.082,
+      "n": 57024
+    }
+  },
+  "bluronly": {
+    "_files": [
+      "final__bluronly__top.png",
+      "final__bluronly__card.png"
+    ],
+    "header": {
+      "hex": "#2C589C",
+      "share": 0.082,
+      "n": 20564
+    },
+    "featured": {
+      "hex": "#274689",
+      "share": 0.037,
+      "n": 165088
+    },
+    "pill": {
+      "hex": "#34518D",
+      "share": 0.042,
+      "n": 14306
+    },
+    "canvasGutter": {
+      "hex": "#0D1D45",
+      "share": 0.025,
+      "n": 5360
+    },
+    "cardSurface": {
+      "hex": "#1E3B75",
+      "share": 0.082,
+      "n": 57024
+    }
+  },
+  "nofilter": {
+    "_files": [
+      "final__nofilter__top.png",
+      "final__nofilter__card.png"
+    ],
+    "header": {
+      "hex": "#2C589C",
+      "share": 0.033,
+      "n": 20564
+    },
+    "featured": {
+      "hex": "#274689",
+      "share": 0.034,
+      "n": 165088
+    },
+    "pill": {
+      "hex": "#4A70CF",
+      "share": 0.109,
+      "n": 14306
+    },
+    "canvasGutter": {
+      "hex": "#0D1D45",
+      "share": 0.025,
+      "n": 5360
+    },
+    "cardSurface": {
+      "hex": "#1E3B75",
+      "share": 0.044,
+      "n": 57024
+    }
+  },
+  "opaque": {
+    "_files": [
+      "final__opaque__top.png",
+      "final__opaque__card.png"
+    ],
+    "header": {
+      "hex": "#1C2E5A",
+      "share": 0.963,
+      "n": 20564
+    },
+    "featured": {
+      "hex": "#253B76",
+      "share": 0.926,
+      "n": 165088
+    },
+    "pill": {
+      "hex": "#253B76",
+      "share": 0.652,
+      "n": 14306
+    },
+    "canvasGutter": {
+      "hex": "#0D1D45",
+      "share": 0.025,
+      "n": 5360
+    },
+    "cardSurface": {
+      "hex": "#1C2E5A",
+      "share": 0.871,
+      "n": 57024
+    }
+  }
+}

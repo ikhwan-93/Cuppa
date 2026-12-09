@@ -1,0 +1,62 @@
+{
+  "iced": {
+    "_file": "repro__iced__viewport.png",
+    "header": {
+      "hex": "#145BC3",
+      "share": 0.077,
+      "n": 20564
+    },
+    "probeY20": {
+      "hex": "#145CC5",
+      "share": 0.106,
+      "n": 4000
+    },
+    "cards": [
+      {
+        "hex": "#12398F",
+        "share": 0.061,
+        "n": 48576
+      },
+      {
+        "hex": "#12307F",
+        "share": 0.061,
+        "n": 57024
+      },
+      {
+        "hex": "#132B75",
+        "share": 0.121,
+        "n": 1056
+      }
+    ]
+  },
+  "unfiltered": {
+    "_file": "repro__unfiltered__viewport.png",
+    "header": {
+      "hex": "#145BC3",
+      "share": 0.077,
+      "n": 20564
+    },
+    "probeY20": {
+      "hex": "#145CC5",
+      "share": 0.106,
+      "n": 4000
+    },
+    "cards": [
+      {
+        "hex": "#000000",
+        "share": null,
+        "n": 0
+      },
+      {
+        "hex": "#000000",
+        "share": null,
+        "n": 0
+      },
+      {
+        "hex": "#000000",
+        "share": null,
+        "n": 0
+      }
+    ]
+  }
+}

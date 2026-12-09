@@ -1,0 +1,56 @@
+{
+  "current": {
+    "_file": "ambient__current.png",
+    "header": {
+      "hex": "#145BC3",
+      "share": 0.077,
+      "n": 20564
+    },
+    "probeY20": {
+      "hex": "#145CC5",
+      "share": 0.106,
+      "n": 4000
+    },
+    "gutter": {
+      "hex": "#0D1D45",
+      "share": 0.025,
+      "n": 5360
+    }
+  },
+  "oldAmbient_8501248": {
+    "_file": "ambient__oldAmbient_8501248.png",
+    "header": {
+      "hex": "#125FE7",
+      "share": 0.061,
+      "n": 20564
+    },
+    "probeY20": {
+      "hex": "#125FE7",
+      "share": 0.085,
+      "n": 4000
+    },
+    "gutter": {
+      "hex": "#0D1D45",
+      "share": 0.025,
+      "n": 5360
+    }
+  },
+  "oldAmbient_02a4ff4": {
+    "_file": "ambient__oldAmbient_02a4ff4.png",
+    "header": {
+      "hex": "#125CDF",
+      "share": 0.105,
+      "n": 20564
+    },
+    "probeY20": {
+      "hex": "#125CDF",
+      "share": 0.159,
+      "n": 4000
+    },
+    "gutter": {
+      "hex": "#0D1D45",
+      "share": 0.025,
+      "n": 5360
+    }
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "committed": {
+    "header": {
+      "hex": "#126CFF",
+      "share": 0.08,
+      "n": 20564
+    },
+    "probeY20": {
+      "hex": "#1274FF",
+      "share": 0.086,
+      "n": 4000
+    }
+  },
+  "A_10_132_255_055": {
+    "_file": "ambientfit__A_10_132_255_055.png",
+    "header": {
+      "hex": "#126BFF",
+      "share": 0.071,
+      "n": 20564
+    },
+    "probeY20": {
+      "hex": "#126BFF",
+      "share": 0.091,
+      "n": 4000
+    },
+    "meanAbsDiffVsCommitted": 25.27
+  },
+  "A_10_132_255_075": {
+    "_file": "ambientfit__A_10_132_255_075.png",
+    "header": {
+      "hex": "#1278FF",
+      "share": 0.099,
+      "n": 20564
+    },
+    "probeY20": {
+      "hex": "#1278FF",
+      "share": 0.111,
+      "n": 4000
+    },
+    "meanAbsDiffVsCommitted": 26.83
+  },
+  "A_10_132_255_055_wide": {
+    "_file": "ambientfit__A_10_132_255_055_wide.png",
+    "header": {
+      "hex": "#127CFF",
+      "share": 0.087,
+      "n": 20564
+    },
+    "probeY20": {
+      "hex": "#127CFF",
+      "share": 0.091,
+      "n": 4000
+    },
+    "meanAbsDiffVsCommitted": 29.77
+  }
+}

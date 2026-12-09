@@ -1,0 +1,92 @@
+{
+  "shipped": {
+    "_file": "sweep__shipped.png",
+    "header": {
+      "hex": "#145BC3",
+      "share": 0.077,
+      "n": 20564
+    },
+    "probeY20": {
+      "hex": "#145CC5",
+      "share": 0.106,
+      "n": 4000
+    },
+    "gutter": {
+      "hex": "#0D1D45",
+      "share": 0.025,
+      "n": 5360
+    }
+  },
+  "poolA_only": {
+    "_file": "sweep__poolA_only.png",
+    "header": {
+      "hex": "#145BC3",
+      "share": 0.076,
+      "n": 20564
+    },
+    "probeY20": {
+      "hex": "#145CC5",
+      "share": 0.113,
+      "n": 4000
+    },
+    "gutter": {
+      "hex": "#0D1D45",
+      "share": 0.025,
+      "n": 5360
+    }
+  },
+  "poolA_blue": {
+    "_file": "sweep__poolA_blue.png",
+    "header": {
+      "hex": "#1256D2",
+      "share": 0.076,
+      "n": 20564
+    },
+    "probeY20": {
+      "hex": "#1256D2",
+      "share": 0.089,
+      "n": 4000
+    },
+    "gutter": {
+      "hex": "#0D1D45",
+      "share": 0.025,
+      "n": 5360
+    }
+  },
+  "poolA_blue_strong": {
+    "_file": "sweep__poolA_blue_strong.png",
+    "header": {
+      "hex": "#126BFF",
+      "share": 0.071,
+      "n": 20564
+    },
+    "probeY20": {
+      "hex": "#126BFF",
+      "share": 0.091,
+      "n": 4000
+    },
+    "gutter": {
+      "hex": "#0D1D45",
+      "share": 0.025,
+      "n": 5360
+    }
+  },
+  "noAmbient": {
+    "_file": "sweep__noAmbient.png",
+    "header": {
+      "hex": "#1244A7",
+      "share": 0.478,
+      "n": 20564
+    },
+    "probeY20": {
+      "hex": "#1244A8",
+      "share": 0.961,
+      "n": 4000
+    },
+    "gutter": {
+      "hex": "#112E62",
+      "share": 0.027,
+      "n": 5360
+    }
+  }
+}

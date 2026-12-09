@@ -1,0 +1,30 @@
+[
+  {
+    "sel": "header.glass-bar",
+    "backgroundColor": "rgba(90, 140, 255, 0.2)",
+    "backdropFilter": "blur(24px) saturate(1.8)",
+    "borderColor": "rgb(255, 255, 255)",
+    "boxShadow": "rgba(0, 0, 0, 0.65) 0px 8px 24px -16px"
+  },
+  {
+    "sel": "article.glass-card",
+    "backgroundColor": "rgba(90, 140, 255, 0.2)",
+    "backdropFilter": "blur(24px) saturate(1.8)",
+    "borderColor": "rgba(150, 200, 255, 0.4)",
+    "boxShadow": "rgba(255, 255, 255, 0.22) 0px 1px 0px 0px inset, rgba(0, 0, 0, 0.22) 0px 2px 6px 0px"
+  },
+  {
+    "sel": ".glass-featured",
+    "backgroundColor": "rgba(90, 140, 255, 0.32)",
+    "backdropFilter": "blur(24px) saturate(1.8)",
+    "borderColor": "rgba(150, 200, 255, 0.4)",
+    "boxShadow": "rgba(255, 255, 255, 0.22) 0px 1px 0px 0px inset, rgba(0, 0, 0, 0.28) 0px 4px 12px 0px"
+  },
+  {
+    "sel": "nav.glass-pill",
+    "backgroundColor": "rgba(90, 140, 255, 0.32)",
+    "backdropFilter": "blur(24px) saturate(1.8)",
+    "borderColor": "rgba(150, 200, 255, 0.4)",
+    "boxShadow": "rgba(255, 255, 255, 0.22) 0px 1px 0px 0px inset, rgba(0, 0, 0, 0.28) 0px 4px 12px 0px"
+  }
+]

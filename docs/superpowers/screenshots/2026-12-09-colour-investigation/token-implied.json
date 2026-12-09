@@ -1,0 +1,26 @@
+{
+  "header": {
+    "backdropMeasured": "#214B84",
+    "backdropShare": 0.022,
+    "tokenFill": "rgb(90 140 255 / 0.20)",
+    "tokenImpliedUnfiltered": "#2C589C"
+  },
+  "featured": {
+    "backdropMeasured": "#FFFFFF",
+    "backdropShare": 0.013,
+    "tokenFill": "rgb(90 140 255 / 0.32)",
+    "tokenImpliedUnfiltered": "#CADAFF"
+  },
+  "pill": {
+    "backdropMeasured": "#4264B9",
+    "backdropShare": 0.08,
+    "tokenFill": "rgb(90 140 255 / 0.32)",
+    "tokenImpliedUnfiltered": "#4970CF"
+  },
+  "cardSurface": {
+    "backdropMeasured": "#102753",
+    "backdropShare": 0.028,
+    "tokenFill": "rgb(90 140 255 / 0.20)",
+    "tokenImpliedUnfiltered": "#1E3B75"
+  }
+}

@@ -1,0 +1,198 @@
+{
+  "default": {
+    "_file": "media__default.png",
+    "header": {
+      "hex": "#145BC3",
+      "share": 0.077,
+      "n": 20564
+    },
+    "probeY20": {
+      "hex": "#145CC5",
+      "share": 0.106,
+      "n": 4000
+    },
+    "computedBackdropFilter": "blur(24px) saturate(1.8)",
+    "computedBg": "rgba(90, 140, 255, 0.2)"
+  },
+  "reducedTransparency": {
+    "_file": "media__reducedTransparency.png",
+    "header": {
+      "hex": "#145BC3",
+      "share": 0.077,
+      "n": 20564
+    },
+    "probeY20": {
+      "hex": "#145CC5",
+      "share": 0.106,
+      "n": 4000
+    },
+    "computedBackdropFilter": "blur(24px) saturate(1.8)",
+    "computedBg": "rgba(90, 140, 255, 0.2)"
+  },
+  "contrastMore": {
+    "_file": "media__contrastMore.png",
+    "header": {
+      "hex": "#1C2E5A",
+      "share": 0.963,
+      "n": 20564
+    },
+    "probeY20": {
+      "hex": "#1C2E5A",
+      "share": 0.995,
+      "n": 4000
+    },
+    "computedBackdropFilter": "none",
+    "computedBg": "rgb(28, 46, 90)"
+  },
+  "forcedColors": {
+    "_file": "media__forcedColors.png",
+    "header": {
+      "hex": "#FFFFFF",
+      "share": 0.964,
+      "n": 20952
+    },
+    "probeY20": {
+      "hex": "#FFFFFF",
+      "share": 0.993,
+      "n": 4000
+    },
+    "computedBackdropFilter": "none",
+    "computedBg": "rgb(255, 255, 255)"
+  },
+  "structure": {
+    "chain": [
+      {
+        "tag": "header",
+        "cls": "glass-bar glass-edge-b sticky top-0 z-30",
+        "position": "sticky",
+        "zIndex": "30",
+        "isolation": "auto",
+        "transform": "none",
+        "filter": "none",
+        "opacity": "1",
+        "mixBlendMode": "normal",
+        "willChange": "auto",
+        "backdropFilter": "blur(24px) saturate(1.8)",
+        "backgroundColor": "rgba(90, 140, 255, 0.2)",
+        "backgroundImage": "none"
+      },
+      {
+        "tag": "div",
+        "cls": "app-shell",
+        "position": "relative",
+        "zIndex": "1",
+        "isolation": "auto",
+        "transform": "none",
+        "filter": "none",
+        "opacity": "1",
+        "mixBlendMode": "normal",
+        "willChange": "auto",
+        "backdropFilter": "none",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "backgroundImage": "none"
+      },
+      {
+        "tag": "body",
+        "cls": "",
+        "position": "static",
+        "zIndex": "auto",
+        "isolation": "auto",
+        "transform": "none",
+        "filter": "none",
+        "opacity": "1",
+        "mixBlendMode": "normal",
+        "willChange": "auto",
+        "backdropFilter": "none",
+        "backgroundColor": "rgb(11, 21, 56)",
+        "backgroundImage": "linear-gradient(rgb(18, 49, 103) 0%, rgb(11, 21, 56) 100%)"
+      }
+    ],
+    "glassCount": 21,
+    "glass": [
+      {
+        "cls": "glass-bar glass-edge-b sticky top-0 z-30",
+        "bf": "blur(24px) saturate(1.8)"
+      },
+      {
+        "cls": "glass-featured mb-8 p-4 sm:p-6 lg:p-8",
+        "bf": "blur(24px) saturate(1.8)"
+      },
+      {
+        "cls": "glass-card flex h-full flex-col gap-3 p-4 sm:p-5 lg:p-6",
+        "bf": "blur(24px) saturate(1.8)"
+      },
+      {
+        "cls": "glass-card flex h-full flex-col gap-3 p-4 sm:p-5 lg:p-6",
+        "bf": "blur(24px) saturate(1.8)"
+      },
+      {
+        "cls": "glass-card flex h-full flex-col gap-3 p-4 sm:p-5 lg:p-6",
+        "bf": "blur(24px) saturate(1.8)"
+      },
+      {
+        "cls": "glass-card flex h-full flex-col gap-3 p-4 sm:p-5 lg:p-6",
+        "bf": "blur(24px) saturate(1.8)"
+      },
+      {
+        "cls": "glass-card flex h-full flex-col gap-3 p-4 sm:p-5 lg:p-6",
+        "bf": "blur(24px) saturate(1.8)"
+      },
+      {
+        "cls": "glass-card flex h-full flex-col gap-3 p-4 sm:p-5 lg:p-6",
+        "bf": "blur(24px) saturate(1.8)"
+      },
+      {
+        "cls": "glass-card flex h-full flex-col gap-3 p-4 sm:p-5 lg:p-6",
+        "bf": "blur(24px) saturate(1.8)"
+      },
+      {
+        "cls": "glass-card flex h-full flex-col gap-3 p-4 sm:p-5 lg:p-6",
+        "bf": "blur(24px) saturate(1.8)"
+      },
+      {
+        "cls": "glass-card flex h-full flex-col gap-3 p-4 sm:p-5 lg:p-6",
+        "bf": "blur(24px) saturate(1.8)"
+      },
+      {
+        "cls": "glass-card flex h-full flex-col gap-3 p-4 sm:p-5 lg:p-6",
+        "bf": "blur(24px) saturate(1.8)"
+      },
+      {
+        "cls": "glass-card flex h-full flex-col gap-3 p-4 sm:p-5 lg:p-6",
+        "bf": "blur(24px) saturate(1.8)"
+      },
+      {
+        "cls": "glass-card flex h-full flex-col gap-3 p-4 sm:p-5 lg:p-6",
+        "bf": "blur(24px) saturate(1.8)"
+      },
+      {
+        "cls": "glass-card flex h-full flex-col gap-3 p-4 sm:p-5 lg:p-6",
+        "bf": "blur(24px) saturate(1.8)"
+      },
+      {
+        "cls": "glass-card flex h-full flex-col gap-3 p-4 sm:p-5 lg:p-6",
+        "bf": "blur(24px) saturate(1.8)"
+      },
+      {
+        "cls": "glass-card flex h-full flex-col gap-3 p-4 sm:p-5 lg:p-6",
+        "bf": "blur(24px) saturate(1.8)"
+      },
+      {
+        "cls": "glass-card flex h-full flex-col gap-3 p-4 sm:p-5 lg:p-6",
+        "bf": "blur(24px) saturate(1.8)"
+      },
+      {
+        "cls": "glass-card flex h-full flex-col gap-3 p-4 sm:p-5 lg:p-6",
+        "bf": "blur(24px) saturate(1.8)"
+      },
+      {
+        "cls": "glass-card flex h-full flex-col gap-3 p-4 sm:p-5 lg:p-6",
+        "bf": "blur(24px) saturate(1.8)"
+      },
+      {
+        "cls": "glass-pill flex flex-wrap items-center justify-center gap-1 p-1",
+        "bf": "blur(24px) saturate(1.8)"
+      }
+    ]
+  }
+}

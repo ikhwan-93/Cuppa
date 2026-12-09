@@ -1,0 +1,323 @@
+{
+  "chromium": {
+    "_ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.8154.6 Safari/537.36",
+    "shipped": {
+      "_file": "explore400__chromium__shipped__top.png",
+      "header": {
+        "hex": "#145BC3",
+        "share": 0.077,
+        "n": 20564
+      },
+      "featured": {
+        "hex": "#1D48A4",
+        "share": 0.035,
+        "n": 165088
+      },
+      "pill": {
+        "hex": "#2D53A1",
+        "share": 0.016,
+        "n": 14306
+      },
+      "canvasGutter": {
+        "hex": "#0D1D45",
+        "share": 0.025,
+        "n": 5360
+      },
+      "headerProbeY20": {
+        "hex": "#145CC5",
+        "share": 0.106,
+        "n": 4000
+      },
+      "cardSurface": {
+        "hex": "#123C93",
+        "share": 0.147,
+        "n": 57024
+      }
+    },
+    "saturate100": {
+      "_file": "explore400__chromium__saturate100__top.png",
+      "header": {
+        "hex": "#2C589C",
+        "share": 0.082,
+        "n": 20564
+      },
+      "featured": {
+        "hex": "#274689",
+        "share": 0.037,
+        "n": 165088
+      },
+      "pill": {
+        "hex": "#34518D",
+        "share": 0.042,
+        "n": 14306
+      },
+      "canvasGutter": {
+        "hex": "#0D1D45",
+        "share": 0.025,
+        "n": 5360
+      },
+      "headerProbeY20": {
+        "hex": "#2C589D",
+        "share": 0.106,
+        "n": 4000
+      },
+      "cardSurface": {
+        "hex": "#1E3B75",
+        "share": 0.082,
+        "n": 57024
+      }
+    },
+    "nofilter": {
+      "_file": "explore400__chromium__nofilter__top.png",
+      "header": {
+        "hex": "#2C589C",
+        "share": 0.033,
+        "n": 20564
+      },
+      "featured": {
+        "hex": "#274689",
+        "share": 0.034,
+        "n": 165088
+      },
+      "pill": {
+        "hex": "#4A70CF",
+        "share": 0.109,
+        "n": 14306
+      },
+      "canvasGutter": {
+        "hex": "#0D1D45",
+        "share": 0.025,
+        "n": 5360
+      },
+      "headerProbeY20": {
+        "hex": "#2C589D",
+        "share": 0.037,
+        "n": 4000
+      },
+      "cardSurface": {
+        "hex": "#1E3B75",
+        "share": 0.044,
+        "n": 57024
+      }
+    },
+    "backdropHeader": {
+      "hex": "#214B84",
+      "share": 0.022,
+      "n": 20564
+    }
+  },
+  "webkit": {
+    "_ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15",
+    "shipped": {
+      "_file": "explore400__webkit__shipped__top.png",
+      "header": {
+        "hex": "#2D599D",
+        "share": 0.046,
+        "n": 20564
+      },
+      "featured": {
+        "hex": "#28478A",
+        "share": 0.032,
+        "n": 165088
+      },
+      "pill": {
+        "hex": "#4A72CF",
+        "share": 0.102,
+        "n": 14306
+      },
+      "canvasGutter": {
+        "hex": "#0D1C44",
+        "share": 0.028,
+        "n": 5360
+      },
+      "headerProbeY20": {
+        "hex": "#2D599D",
+        "share": 0.046,
+        "n": 4000
+      },
+      "cardSurface": {
+        "hex": "#203E79",
+        "share": 0.043,
+        "n": 57024
+      }
+    },
+    "saturate100": {
+      "_file": "explore400__webkit__saturate100__top.png",
+      "header": {
+        "hex": "#2D599D",
+        "share": 0.046,
+        "n": 20564
+      },
+      "featured": {
+        "hex": "#28478A",
+        "share": 0.032,
+        "n": 165088
+      },
+      "pill": {
+        "hex": "#4A72CF",
+        "share": 0.102,
+        "n": 14306
+      },
+      "canvasGutter": {
+        "hex": "#0D1C44",
+        "share": 0.028,
+        "n": 5360
+      },
+      "headerProbeY20": {
+        "hex": "#2D599D",
+        "share": 0.046,
+        "n": 4000
+      },
+      "cardSurface": {
+        "hex": "#203E79",
+        "share": 0.043,
+        "n": 57024
+      }
+    },
+    "nofilter": {
+      "_file": "explore400__webkit__nofilter__top.png",
+      "header": {
+        "hex": "#2D599D",
+        "share": 0.046,
+        "n": 20564
+      },
+      "featured": {
+        "hex": "#28478A",
+        "share": 0.032,
+        "n": 165088
+      },
+      "pill": {
+        "hex": "#4A72CF",
+        "share": 0.102,
+        "n": 14306
+      },
+      "canvasGutter": {
+        "hex": "#0D1C44",
+        "share": 0.028,
+        "n": 5360
+      },
+      "headerProbeY20": {
+        "hex": "#2D599D",
+        "share": 0.046,
+        "n": 4000
+      },
+      "cardSurface": {
+        "hex": "#203E79",
+        "share": 0.043,
+        "n": 57024
+      }
+    },
+    "backdropHeader": {
+      "hex": "#224C85",
+      "share": 0.031,
+      "n": 20564
+    }
+  },
+  "firefox": {
+    "_ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:159.0) Gecko/20100101 Firefox/159.0",
+    "shipped": {
+      "_file": "explore400__firefox__shipped__top.png",
+      "header": {
+        "hex": "#2D589C",
+        "share": 0.043,
+        "n": 20564
+      },
+      "featured": {
+        "hex": "#28488B",
+        "share": 0.033,
+        "n": 165088
+      },
+      "pill": {
+        "hex": "#4971CF",
+        "share": 0.154,
+        "n": 14306
+      },
+      "canvasGutter": {
+        "hex": "#0D1C44",
+        "share": 0.028,
+        "n": 5360
+      },
+      "headerProbeY20": {
+        "hex": "#2C579B",
+        "share": 0.049,
+        "n": 4000
+      },
+      "cardSurface": {
+        "hex": "#203C77",
+        "share": 0.057,
+        "n": 57024
+      }
+    },
+    "saturate100": {
+      "_file": "explore400__firefox__saturate100__top.png",
+      "header": {
+        "hex": "#2D589C",
+        "share": 0.043,
+        "n": 20564
+      },
+      "featured": {
+        "hex": "#28488B",
+        "share": 0.033,
+        "n": 165088
+      },
+      "pill": {
+        "hex": "#4971CF",
+        "share": 0.154,
+        "n": 14306
+      },
+      "canvasGutter": {
+        "hex": "#0D1C44",
+        "share": 0.028,
+        "n": 5360
+      },
+      "headerProbeY20": {
+        "hex": "#2C579B",
+        "share": 0.049,
+        "n": 4000
+      },
+      "cardSurface": {
+        "hex": "#203C77",
+        "share": 0.057,
+        "n": 57024
+      }
+    },
+    "nofilter": {
+      "_file": "explore400__firefox__nofilter__top.png",
+      "header": {
+        "hex": "#2D589C",
+        "share": 0.043,
+        "n": 20564
+      },
+      "featured": {
+        "hex": "#28488B",
+        "share": 0.033,
+        "n": 165088
+      },
+      "pill": {
+        "hex": "#4971CF",
+        "share": 0.154,
+        "n": 14306
+      },
+      "canvasGutter": {
+        "hex": "#0D1C44",
+        "share": 0.028,
+        "n": 5360
+      },
+      "headerProbeY20": {
+        "hex": "#2C579B",
+        "share": 0.049,
+        "n": 4000
+      },
+      "cardSurface": {
+        "hex": "#203C77",
+        "share": 0.057,
+        "n": 57024
+      }
+    },
+    "backdropHeader": {
+      "hex": "#224C85",
+      "share": 0.026,
+      "n": 20564
+    }
+  }
+}

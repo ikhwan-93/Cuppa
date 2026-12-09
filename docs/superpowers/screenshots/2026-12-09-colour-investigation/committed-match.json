@@ -1,0 +1,68 @@
+{
+  "shipped": {
+    "_file": "match__shipped__top.png",
+    "header": {
+      "hex": "#145BC3",
+      "share": 0.077,
+      "n": 20564
+    },
+    "probeY20": {
+      "hex": "#145CC5",
+      "share": 0.106,
+      "n": 4000
+    },
+    "gutter": {
+      "hex": "#0D1D45",
+      "share": 0.025,
+      "n": 5360
+    },
+    "at200_90": {
+      "hex": "#1C4178",
+      "share": 0.198,
+      "n": 81
+    },
+    "at200_620": {
+      "hex": "#1D449C",
+      "share": 0.111,
+      "n": 81
+    },
+    "cardSurface": {
+      "hex": "#123C93",
+      "share": 0.147,
+      "n": 57024
+    }
+  },
+  "poolA_10_132_255_055": {
+    "_file": "match__poolA_10_132_255_055__top.png",
+    "header": {
+      "hex": "#126BFF",
+      "share": 0.071,
+      "n": 20564
+    },
+    "probeY20": {
+      "hex": "#126BFF",
+      "share": 0.091,
+      "n": 4000
+    },
+    "gutter": {
+      "hex": "#0D1D45",
+      "share": 0.025,
+      "n": 5360
+    },
+    "at200_90": {
+      "hex": "#0F4C99",
+      "share": 0.16,
+      "n": 81
+    },
+    "at200_620": {
+      "hex": "#1D449C",
+      "share": 0.062,
+      "n": 81
+    },
+    "cardSurface": {
+      "hex": "#123C93",
+      "share": 0.094,
+      "n": 57024
+    }
+  }
+}

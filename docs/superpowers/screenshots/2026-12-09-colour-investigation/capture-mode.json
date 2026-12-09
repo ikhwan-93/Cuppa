@@ -1,0 +1,44 @@
+{
+  "viewport": {
+    "_file": "capture-mode__viewport.png",
+    "_size": "400x900",
+    "header": {
+      "hex": "#145BC3",
+      "share": 0.077,
+      "n": 20564
+    },
+    "probeY20": {
+      "hex": "#145CC5",
+      "share": 0.106,
+      "n": 4000
+    }
+  },
+  "fullPage": {
+    "_file": "capture-mode__fullPage.png",
+    "_size": "400x4418",
+    "header": {
+      "hex": "#145BC3",
+      "share": 0.077,
+      "n": 20564
+    },
+    "probeY20": {
+      "hex": "#145CC5",
+      "share": 0.106,
+      "n": 4000
+    }
+  },
+  "fullPageAfterScrollBottom": {
+    "_file": "capture-mode__fullPageAfterScrollBottom.png",
+    "_size": "400x4418",
+    "header": {
+      "hex": "#0B1538",
+      "share": 1,
+      "n": 20564
+    },
+    "probeY20": {
+      "hex": "#0B1538",
+      "share": 1,
+      "n": 4000
+    }
+  }
+}

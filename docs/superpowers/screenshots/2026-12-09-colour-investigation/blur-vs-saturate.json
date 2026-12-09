@@ -1,0 +1,522 @@
+{
+  "cardRect": {
+    "x": 16,
+    "y": 361,
+    "w": 368,
+    "h": 178
+  },
+  "horizontalMidRow": [
+    {
+      "x": 12,
+      "blurOnly": "#122B59",
+      "noFilter": "#122B59",
+      "shipped": "#122B59",
+      "blurDeltaB": 0,
+      "satDeltaB": 0
+    },
+    {
+      "x": 20,
+      "blurOnly": "#22407C",
+      "noFilter": "#21407C",
+      "shipped": "#13419B",
+      "blurDeltaB": 0,
+      "satDeltaB": 31
+    },
+    {
+      "x": 28,
+      "blurOnly": "#22407C",
+      "noFilter": "#21407D",
+      "shipped": "#13419B",
+      "blurDeltaB": -1,
+      "satDeltaB": 31
+    },
+    {
+      "x": 36,
+      "blurOnly": "#A5B7D5",
+      "noFilter": "#A4B7D5",
+      "shipped": "#A0B7DF",
+      "blurDeltaB": 0,
+      "satDeltaB": 10
+    },
+    {
+      "x": 44,
+      "blurOnly": "#22407D",
+      "noFilter": "#22407C",
+      "shipped": "#12409D",
+      "blurDeltaB": 1,
+      "satDeltaB": 32
+    },
+    {
+      "x": 52,
+      "blurOnly": "#22407D",
+      "noFilter": "#22407C",
+      "shipped": "#12429C",
+      "blurDeltaB": 1,
+      "satDeltaB": 31
+    },
+    {
+      "x": 60,
+      "blurOnly": "#C9DAEE",
+      "noFilter": "#C9DAEE",
+      "shipped": "#C8DAF1",
+      "blurDeltaB": 0,
+      "satDeltaB": 3
+    },
+    {
+      "x": 68,
+      "blurOnly": "#22407D",
+      "noFilter": "#22407D",
+      "shipped": "#12429C",
+      "blurDeltaB": 0,
+      "satDeltaB": 31
+    },
+    {
+      "x": 76,
+      "blurOnly": "#6A82AE",
+      "noFilter": "#6A82AE",
+      "shipped": "#6183C1",
+      "blurDeltaB": 0,
+      "satDeltaB": 19
+    },
+    {
+      "x": 84,
+      "blurOnly": "#22407D",
+      "noFilter": "#22407C",
+      "shipped": "#12429C",
+      "blurDeltaB": 1,
+      "satDeltaB": 31
+    },
+    {
+      "x": 92,
+      "blurOnly": "#22407D",
+      "noFilter": "#22407C",
+      "shipped": "#12409D",
+      "blurDeltaB": 1,
+      "satDeltaB": 32
+    },
+    {
+      "x": 100,
+      "blurOnly": "#22407D",
+      "noFilter": "#22407C",
+      "shipped": "#12409D",
+      "blurDeltaB": 1,
+      "satDeltaB": 32
+    },
+    {
+      "x": 108,
+      "blurOnly": "#22407C",
+      "noFilter": "#21407D",
+      "shipped": "#13419B",
+      "blurDeltaB": -1,
+      "satDeltaB": 31
+    },
+    {
+      "x": 116,
+      "blurOnly": "#6A82AD",
+      "noFilter": "#6A82AE",
+      "shipped": "#6183C0",
+      "blurDeltaB": -1,
+      "satDeltaB": 19
+    },
+    {
+      "x": 124,
+      "blurOnly": "#21407C",
+      "noFilter": "#21407C",
+      "shipped": "#12419B",
+      "blurDeltaB": 0,
+      "satDeltaB": 31
+    },
+    {
+      "x": 132,
+      "blurOnly": "#21407C",
+      "noFilter": "#21407C",
+      "shipped": "#12419B",
+      "blurDeltaB": 0,
+      "satDeltaB": 31
+    },
+    {
+      "x": 140,
+      "blurOnly": "#21407C",
+      "noFilter": "#213F7B",
+      "shipped": "#12419B",
+      "blurDeltaB": 1,
+      "satDeltaB": 31
+    },
+    {
+      "x": 148,
+      "blurOnly": "#788FB7",
+      "noFilter": "#788FB7",
+      "shipped": "#7090C8",
+      "blurDeltaB": 0,
+      "satDeltaB": 17
+    },
+    {
+      "x": 156,
+      "blurOnly": "#B3C4DE",
+      "noFilter": "#B3C4DE",
+      "shipped": "#B0C4E5",
+      "blurDeltaB": 0,
+      "satDeltaB": 7
+    },
+    {
+      "x": 164,
+      "blurOnly": "#213F7B",
+      "noFilter": "#203F7B",
+      "shipped": "#12409B",
+      "blurDeltaB": 0,
+      "satDeltaB": 32
+    },
+    {
+      "x": 172,
+      "blurOnly": "#A6B8D6",
+      "noFilter": "#A6B8D6",
+      "shipped": "#A2B8DF",
+      "blurDeltaB": 0,
+      "satDeltaB": 9
+    },
+    {
+      "x": 180,
+      "blurOnly": "#CFDDF1",
+      "noFilter": "#CFDDF1",
+      "shipped": "#CEDDF4",
+      "blurDeltaB": 0,
+      "satDeltaB": 3
+    },
+    {
+      "x": 188,
+      "blurOnly": "#203E7B",
+      "noFilter": "#213E7A",
+      "shipped": "#12409A",
+      "blurDeltaB": 1,
+      "satDeltaB": 31
+    },
+    {
+      "x": 196,
+      "blurOnly": "#D2DFF3",
+      "noFilter": "#D2DFF3",
+      "shipped": "#D1DFF5",
+      "blurDeltaB": 0,
+      "satDeltaB": 2
+    },
+    {
+      "x": 204,
+      "blurOnly": "#203E7A",
+      "noFilter": "#203D7A",
+      "shipped": "#124098",
+      "blurDeltaB": 0,
+      "satDeltaB": 30
+    },
+    {
+      "x": 212,
+      "blurOnly": "#203D79",
+      "noFilter": "#203D79",
+      "shipped": "#123E97",
+      "blurDeltaB": 0,
+      "satDeltaB": 30
+    },
+    {
+      "x": 220,
+      "blurOnly": "#203D79",
+      "noFilter": "#203D79",
+      "shipped": "#123E97",
+      "blurDeltaB": 0,
+      "satDeltaB": 30
+    },
+    {
+      "x": 228,
+      "blurOnly": "#CAD9EE",
+      "noFilter": "#CAD9EE",
+      "shipped": "#C9D9F1",
+      "blurDeltaB": 0,
+      "satDeltaB": 3
+    },
+    {
+      "x": 236,
+      "blurOnly": "#94A6C8",
+      "noFilter": "#94A6C8",
+      "shipped": "#8FA7D4",
+      "blurDeltaB": 0,
+      "satDeltaB": 12
+    },
+    {
+      "x": 244,
+      "blurOnly": "#94A6C8",
+      "noFilter": "#94A6C8",
+      "shipped": "#8FA7D4",
+      "blurDeltaB": 0,
+      "satDeltaB": 12
+    },
+    {
+      "x": 252,
+      "blurOnly": "#1F3C77",
+      "noFilter": "#1F3C77",
+      "shipped": "#123D95",
+      "blurDeltaB": 0,
+      "satDeltaB": 30
+    },
+    {
+      "x": 260,
+      "blurOnly": "#C9D9ED",
+      "noFilter": "#C9D9ED",
+      "shipped": "#C8D9F1",
+      "blurDeltaB": 0,
+      "satDeltaB": 4
+    },
+    {
+      "x": 268,
+      "blurOnly": "#476093",
+      "noFilter": "#476093",
+      "shipped": "#3D61AB",
+      "blurDeltaB": 0,
+      "satDeltaB": 24
+    },
+    {
+      "x": 276,
+      "blurOnly": "#C9D9ED",
+      "noFilter": "#C9D9ED",
+      "shipped": "#C8D9F0",
+      "blurDeltaB": 0,
+      "satDeltaB": 3
+    },
+    {
+      "x": 284,
+      "blurOnly": "#1E3C77",
+      "noFilter": "#1E3B77",
+      "shipped": "#123C94",
+      "blurDeltaB": 0,
+      "satDeltaB": 29
+    },
+    {
+      "x": 292,
+      "blurOnly": "#526A9A",
+      "noFilter": "#526A9A",
+      "shipped": "#496BB1",
+      "blurDeltaB": 0,
+      "satDeltaB": 23
+    },
+    {
+      "x": 300,
+      "blurOnly": "#ABBDD9",
+      "noFilter": "#ABBDD9",
+      "shipped": "#A8BDE0",
+      "blurDeltaB": 0,
+      "satDeltaB": 7
+    },
+    {
+      "x": 308,
+      "blurOnly": "#506898",
+      "noFilter": "#506897",
+      "shipped": "#4768AE",
+      "blurDeltaB": 1,
+      "satDeltaB": 22
+    },
+    {
+      "x": 316,
+      "blurOnly": "#94A6C7",
+      "noFilter": "#94A6C7",
+      "shipped": "#8FA6D3",
+      "blurDeltaB": 0,
+      "satDeltaB": 12
+    },
+    {
+      "x": 324,
+      "blurOnly": "#1E3A75",
+      "noFilter": "#1E3A75",
+      "shipped": "#123B93",
+      "blurDeltaB": 0,
+      "satDeltaB": 30
+    },
+    {
+      "x": 332,
+      "blurOnly": "#1E3A75",
+      "noFilter": "#1E3974",
+      "shipped": "#123B93",
+      "blurDeltaB": 1,
+      "satDeltaB": 30
+    },
+    {
+      "x": 340,
+      "blurOnly": "#687EA9",
+      "noFilter": "#687EA9",
+      "shipped": "#617FBB",
+      "blurDeltaB": 0,
+      "satDeltaB": 18
+    },
+    {
+      "x": 348,
+      "blurOnly": "#BFCEE5",
+      "noFilter": "#BFCEE5",
+      "shipped": "#BDCEEA",
+      "blurDeltaB": 0,
+      "satDeltaB": 5
+    },
+    {
+      "x": 356,
+      "blurOnly": "#1E3A75",
+      "noFilter": "#1E3A75",
+      "shipped": "#123B93",
+      "blurDeltaB": 0,
+      "satDeltaB": 30
+    },
+    {
+      "x": 364,
+      "blurOnly": "#1E3A75",
+      "noFilter": "#1E3A75",
+      "shipped": "#123B93",
+      "blurDeltaB": 0,
+      "satDeltaB": 30
+    },
+    {
+      "x": 372,
+      "blurOnly": "#1E3A74",
+      "noFilter": "#1E3A75",
+      "shipped": "#123B92",
+      "blurDeltaB": -1,
+      "satDeltaB": 30
+    },
+    {
+      "x": 380,
+      "blurOnly": "#1E3A74",
+      "noFilter": "#1E3A75",
+      "shipped": "#123B92",
+      "blurDeltaB": -1,
+      "satDeltaB": 30
+    }
+  ],
+  "leftEdgeColumn": [
+    {
+      "y": 357,
+      "blurOnly": "#173566",
+      "noFilter": "#173566",
+      "shipped": "#173566",
+      "blurDeltaB": 0,
+      "satDeltaB": 0
+    },
+    {
+      "y": 369,
+      "blurOnly": "#4B73AE",
+      "noFilter": "#4C74AE",
+      "shipped": "#4174C3",
+      "blurDeltaB": 0,
+      "satDeltaB": 21
+    },
+    {
+      "y": 381,
+      "blurOnly": "#234483",
+      "noFilter": "#234483",
+      "shipped": "#1246A3",
+      "blurDeltaB": 0,
+      "satDeltaB": 32
+    },
+    {
+      "y": 393,
+      "blurOnly": "#234482",
+      "noFilter": "#224482",
+      "shipped": "#1345A3",
+      "blurDeltaB": 0,
+      "satDeltaB": 33
+    },
+    {
+      "y": 405,
+      "blurOnly": "#224381",
+      "noFilter": "#22437F",
+      "shipped": "#1244A2",
+      "blurDeltaB": 2,
+      "satDeltaB": 33
+    },
+    {
+      "y": 417,
+      "blurOnly": "#22427F",
+      "noFilter": "#22427F",
+      "shipped": "#12449F",
+      "blurDeltaB": 0,
+      "satDeltaB": 32
+    },
+    {
+      "y": 429,
+      "blurOnly": "#22417F",
+      "noFilter": "#22407E",
+      "shipped": "#12439F",
+      "blurDeltaB": 1,
+      "satDeltaB": 32
+    },
+    {
+      "y": 441,
+      "blurOnly": "#22407E",
+      "noFilter": "#21407D",
+      "shipped": "#12429E",
+      "blurDeltaB": 1,
+      "satDeltaB": 32
+    },
+    {
+      "y": 453,
+      "blurOnly": "#21407C",
+      "noFilter": "#213F7B",
+      "shipped": "#12419B",
+      "blurDeltaB": 1,
+      "satDeltaB": 31
+    },
+    {
+      "y": 465,
+      "blurOnly": "#213F7B",
+      "noFilter": "#203F7B",
+      "shipped": "#12409B",
+      "blurDeltaB": 0,
+      "satDeltaB": 32
+    },
+    {
+      "y": 477,
+      "blurOnly": "#213E7A",
+      "noFilter": "#213E7A",
+      "shipped": "#123F98",
+      "blurDeltaB": 0,
+      "satDeltaB": 30
+    },
+    {
+      "y": 489,
+      "blurOnly": "#203D79",
+      "noFilter": "#203D78",
+      "shipped": "#123E97",
+      "blurDeltaB": 1,
+      "satDeltaB": 30
+    },
+    {
+      "y": 501,
+      "blurOnly": "#203C77",
+      "noFilter": "#203C77",
+      "shipped": "#123D95",
+      "blurDeltaB": 0,
+      "satDeltaB": 30
+    },
+    {
+      "y": 513,
+      "blurOnly": "#1F3C77",
+      "noFilter": "#1F3C77",
+      "shipped": "#123C94",
+      "blurDeltaB": 0,
+      "satDeltaB": 29
+    },
+    {
+      "y": 525,
+      "blurOnly": "#1F3C76",
+      "noFilter": "#1F3A75",
+      "shipped": "#123C93",
+      "blurDeltaB": 1,
+      "satDeltaB": 29
+    },
+    {
+      "y": 537,
+      "blurOnly": "#0E234E",
+      "noFilter": "#0E234E",
+      "shipped": "#0E234E",
+      "blurDeltaB": 0,
+      "satDeltaB": 0
+    }
+  ],
+  "blurMaxAbsDeltaInsideCard": 3,
+  "blurMaxAt": {
+    "x": 190,
+    "y": 363
+  },
+  "blurMeanAbsDeltaInsideCard": 0.78
+}

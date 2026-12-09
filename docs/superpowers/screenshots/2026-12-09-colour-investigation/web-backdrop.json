@@ -1,0 +1,28 @@
+{
+  "_file": "explore400__backdrop-only__top.png",
+  "header": {
+    "hex": "#214B84",
+    "share": 0.022,
+    "n": 20564
+  },
+  "featured": {
+    "hex": "#FFFFFF",
+    "share": 0.013,
+    "n": 165088
+  },
+  "pill": {
+    "hex": "#4264B9",
+    "share": 0.08,
+    "n": 14306
+  },
+  "canvasGutter": {
+    "hex": "#0C193F",
+    "share": 0.024,
+    "n": 5920
+  },
+  "cardSurface": {
+    "hex": "#102753",
+    "share": 0.028,
+    "n": 57024
+  }
+}
