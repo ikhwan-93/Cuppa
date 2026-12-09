@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import UIKit
 
 struct BrewSnapshot: Codable, Sendable {
     var version = 1
@@ -23,11 +24,15 @@ struct BrewSnapshot: Codable, Sendable {
     private let feedback = BrewFeedback()
     private var lastBoundary = 0
     private let file: URL?
+    private let setIdleTimerDisabled: @MainActor (Bool) -> Void
 
-    init(fileURL: URL? = nil) {
+    init(fileURL: URL? = nil,
+         setIdleTimerDisabled: @escaping @MainActor (Bool) -> Void = { UIApplication.shared.isIdleTimerDisabled = $0 }) {
+        self.setIdleTimerDisabled = setIdleTimerDisabled
         file = fileURL ?? (try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
                                            appropriateFor: nil, create: true).appendingPathComponent("cuppa-session-v1.json")
         )
+        updateIdleTimer()
         if let file, let data = try? Data(contentsOf: file), var saved = try? JSONDecoder().decode(BrewSnapshot.self, from: data),
            saved.version == 1, ["running", "paused", "finished"].contains(saved.state),
            saved.elapsed.isFinite, saved.elapsed >= 0, saved.doseTenths >= 50, saved.doseTenths <= 1000 {
@@ -45,6 +50,7 @@ struct BrewSnapshot: Codable, Sendable {
             snapshot = saved
             reconcile()
         }
+        updateIdleTimer()
     }
     var duration: Double { Double(snapshot?.recipe.method.durationSeconds ?? snapshot?.recipe.method.shotTargetSeconds ?? 0) }
     var elapsed: Double {
@@ -54,6 +60,10 @@ struct BrewSnapshot: Codable, Sendable {
         return min(duration, snapshot.elapsed + Double(parts.seconds) + Double(parts.attoseconds) / 1e18)
     }
     var active: Bool { snapshot?.state == "running" || snapshot?.state == "paused" }
+    /// The screen stays awake only while a brew is running or paused; a prepared,
+    /// finished, reset or absent session releases it. The write goes through the
+    /// injectable seam so tests can observe it without touching UIApplication.
+    private func updateIdleTimer() { setIdleTimerDisabled(active) }
     /// A tap reopens a session only while this device still owns the same live
     /// session. After finish, reset or a stale/foreign notification nothing is
     /// presented — in particular a nil snapshot never opens an empty brew.
@@ -129,6 +139,7 @@ struct BrewSnapshot: Codable, Sendable {
         persist()
     }
     func persist() {
+        updateIdleTimer()
         reconcileNotifications()
         guard let file else { errorMessage = "Session storage unavailable."; return }
         do {
