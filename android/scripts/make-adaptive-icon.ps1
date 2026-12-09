@@ -5,18 +5,21 @@
 # Outputs (relative to android/app/src/main/res):
 #   mipmap-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/ic_launcher_foreground.png
 #   mipmap-{...}/ic_launcher_monochrome.png
+#   mipmap-{...}/ic_launcher_round.png
+#   and re-crops the legacy ic_launcher.png to a rounded plate
 #
 # Why a script: the adaptive icon needs the brass mark with a transparent
-# background, while the master is a JPEG with no alpha. The background is
-# keyed by luminance and the colour is unmixed against that background, so the
-# mark composites cleanly over the solid `ic_launcher_background` colour.
-# Re-run after the logo changes; the colours in ic_launcher_background.xml and
-# the 62% content scale are deliberate - see docs/04-ANDROID-SPEC.md.
+# background, while the master is a JPEG with no alpha. The background is keyed
+# by luminance, the colour is unmixed against that background, and the mark is
+# cropped to its bounding box so it scales by the visible glyph rather than by
+# the master's wide empty margin. Re-run after the logo changes; the background
+# colour in ic_launcher_background.xml and the 56% content scale are deliberate
+# - see docs/04-ANDROID-SPEC.md.
 
 param(
     [string]$Source = (Join-Path $PSScriptRoot "..\..\web\src\app\icon.png"),
     [string]$ResDir = (Join-Path $PSScriptRoot "..\app\src\main\res"),
-    [double]$ContentFraction = 0.60
+    [double]$ContentFraction = 0.56
 )
 
 $code = @"
@@ -70,6 +73,8 @@ public static class AdaptiveIcon
             var colour = new Bitmap(w, h, PixelFormat.Format32bppArgb);
             var mono = new Bitmap(w, h, PixelFormat.Format32bppArgb);
 
+            int minX = w, minY = h, maxX = -1, maxY = -1;
+
             for (int y = 0; y < h; y++)
             {
                 for (int x = 0; x < w; x++)
@@ -90,28 +95,45 @@ public static class AdaptiveIcon
 
                     colour.SetPixel(x, y, Color.FromArgb(alpha, r, g, b));
                     mono.SetPixel(x, y, Color.FromArgb(alpha, 255, 255, 255));
+
+                    if (x < minX) minX = x; if (x > maxX) maxX = x;
+                    if (y < minY) minY = y; if (y > maxY) maxY = y;
                 }
             }
 
-            string[] buckets = { "mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi" };
-            int[] sizes = { 108, 162, 216, 324, 432 };
+            if (maxX < 0) { colour.Dispose(); mono.Dispose(); return; }
 
-            for (int i = 0; i < buckets.Length; i++)
+            var crop = new Rectangle(minX, minY, maxX - minX + 1, maxY - minY + 1);
+            using (var colourCrop = colour.Clone(crop, PixelFormat.Format32bppArgb))
+            using (var monoCrop = mono.Clone(crop, PixelFormat.Format32bppArgb))
             {
-                string dir = Path.Combine(resDir, "mipmap-" + buckets[i]);
-                Directory.CreateDirectory(dir);
-                Render(colour, Path.Combine(dir, "ic_launcher_foreground.png"), sizes[i], contentFraction);
-                Render(mono, Path.Combine(dir, "ic_launcher_monochrome.png"), sizes[i], contentFraction);
-
-                // API 24-25 legacy icons: a rounded plate with a small margin so
-                // the icon does not fill every pixel (lint's IconLauncherShape),
-                // and a circular crop for round-mask launchers.
-                string legacy = Path.Combine(dir, "ic_launcher.png");
-                if (File.Exists(legacy))
-                    MakeRounded(legacy, legacy, sizes[i] / 2);
-                if (File.Exists(legacy))
-                    MakeRound(legacy, Path.Combine(dir, "ic_launcher_round.png"), sizes[i] / 2);
+                colour.Dispose();
+                mono.Dispose();
+                WriteAll(resDir, colourCrop, monoCrop, contentFraction);
             }
+        }
+    }
+
+    static void WriteAll(string resDir, Bitmap colour, Bitmap mono, double contentFraction)
+    {
+        string[] buckets = { "mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi" };
+        int[] sizes = { 108, 162, 216, 324, 432 };
+
+        for (int i = 0; i < buckets.Length; i++)
+        {
+            string dir = Path.Combine(resDir, "mipmap-" + buckets[i]);
+            Directory.CreateDirectory(dir);
+            Render(colour, Path.Combine(dir, "ic_launcher_foreground.png"), sizes[i], contentFraction);
+            Render(mono, Path.Combine(dir, "ic_launcher_monochrome.png"), sizes[i], contentFraction);
+
+            // API 24-25 legacy icons: a rounded plate with a small margin so the
+            // icon does not fill every pixel (lint's IconLauncherShape), and a
+            // circular crop for round-mask launchers.
+            string legacy = Path.Combine(dir, "ic_launcher.png");
+            if (File.Exists(legacy))
+                MakeRounded(legacy, legacy, sizes[i] / 2);
+            if (File.Exists(legacy))
+                MakeRound(legacy, Path.Combine(dir, "ic_launcher_round.png"), sizes[i] / 2);
         }
     }
 

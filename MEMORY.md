@@ -319,10 +319,10 @@ $env:Path = "$env:ANDROID_HOME\platform-tools;$env:Path"
 - Background `#2A201B` (doc 01 dark `surface`), chosen because it is within a few points of
   the logo's measured backdrop (`#22150F`-`#3C2E28`), so the layers read as one piece and no
   new palette value was invented. The web cool palette is deliberately not carried over.
-- `mipmap-anydpi-v26/ic_launcher.xml` is the adaptive icon: background colour, foreground at
-  60% of the 108 dp canvas (inside the 66 dp safe zone), and a `<monochrome>` layer for
-  Android 13 themed icons. Lint requires the monochrome tag on the base adaptive file, so
-  there is no -v33 copy.
+- `mipmap-anydpi-v26/ic_launcher.xml` is the adaptive icon: background colour, foreground
+  cropped to the mark's bounding box and scaled to 56% of the 108 dp canvas (inside the
+  66 dp safe zone), and a `<monochrome>` layer for Android 13 themed icons. Lint requires
+  the monochrome tag on the base adaptive file, so there is no -v33 copy.
 - Foreground/monochrome PNGs at all five densities are keyed out of the JPEG by luminance and
   colour-unmixed against the measured background; edges land clean and the dark gaps read as
   the background. API 24-25 keep a rounded `ic_launcher.png` plus a circular
@@ -333,8 +333,37 @@ $env:Path = "$env:ANDROID_HOME\platform-tools;$env:Path"
   round shape and monochrome - were fixed rather than suppressed), `:app:assembleDebug`
   green, `:app:testDebugUnitTest --rerun-tasks` **240 tests / 0 failures**, and
   `aapt2 dump badging` reports `res/mipmap-anydpi-v26/ic_launcher.xml` for every density.
-- Not checked on a device: no emulator or Redmi was attached during the change, so the
-  themed-icon and mask behaviour is authored to spec but unseen on a launcher.
+- First device look (2026-12-09): the launcher masked the icon correctly but the glyph read
+  visibly smaller than its neighbours because the master has a wide empty margin. Fixed by
+  cropping to the mark's bounding box before scaling (56% now refers to the glyph, not the
+  canvas); the script and docs were updated and the launcher now matches neighbouring icons.
+
+### Redmi Note 9S real-device check (2026-12-09)
+- Device: `2fab58ef`, Redmi Note 9S `curtana`, LineageOS 22.2 nightly, **Android 15 (API 35)**,
+  debug APK `com.cuppa.coffee` 1.0.0 (versionCode 1, targetSdk 36).
+- Launcher icon: installed and seen in the app drawer, masked to the launcher's circle,
+  background and brass mark legible; sized with its neighbours after the crop fix. The themed
+  (monochrome) layer was **not** seen because themed icons are off on this launcher.
+- Storage: added a recipe through the UI by duplicating Hoffmann Ultimate V60 and renaming it
+  "Redmi Device Brew" (30 g, 98 C, 500 g, 3:30, 4 stages). Pulled the live DB with `run-as`:
+  `custom_recipes` holds 1 row, `journal_mode=wal`, `PRAGMA integrity_check=ok`,
+  `library_meta.revision=1`, and the JSON has 4 stages. After `am force-stop` and a cold
+  relaunch the recipe still appears in My recipes; no crash/ANR in logcat.
+- Timer/wake behaviour: with notifications denied (default) the app runs foreground-only, so
+  no service or notification exists and no wakelock is held (no `WAKE_LOCK` permission by
+  design). Screen off/lock at 0:29, then unlock at 3:30: the timer had crossed all stage
+  boundaries and finished at its 3:30 cap, with no catch-up cues - elapsed reconciles from
+  `SystemClock.elapsedRealtime`/boot count as specified.
+- Background cues (granted path): enabled the opt-in in Settings, granted
+  `POST_NOTIFICATIONS` at the system prompt. Starting a brew created
+  `BrewTimerService` as `isForeground=true`, `foregroundId=101`, type
+  `0x40000000` (special use), with the silent ongoing notification
+  "Redmi Device Brew · Bloom" and a live chronometer under the Silent section. **Pause** from
+  the notification changed it to "Paused · Finish pouring" with a Resume action and kept the
+  service up; **Finish** stopped the service, removed the notification, and the app showed the
+  finished state at 1:18. No crash/ANR.
+- Not verified: audible cue tones and haptic pulses (needs a human ear/hand), themed icons
+  (off on this launcher), and the API 24-25 legacy rounded plate (device is API 35).
 
 ### Merged to `main` 2026-12-09
 - PRs #5 (`mobile-and-wake-lock`, `b0fa18d`) and #6 (`brand-icons`, `2d0611f`) also merged:
@@ -577,14 +606,20 @@ $env:Path = "$env:ANDROID_HOME\platform-tools;$env:Path"
 2. **Real Safari check** of `prefers-reduced-transparency` on
    `https://cuppa-nine.vercel.app` (Mac or iOS Safari). Chromium cannot test it; the
    opaque fallback is authored but unproven until WebKit sees it.
-3. **Redmi real-device check**: install, add a recipe, run a brew, confirm storage and the
-   wake lock on the physical phone. Emulators only so far.
+3. ~~**Redmi real-device check**: install, add a recipe, run a brew, confirm storage and the
+   wake lock on the physical phone. Emulators only so far.~~ **Done 2026-12-09** on
+   `2fab58ef` (Android 15): recipe persisted through a cold restart, timer reconciled across
+   screen-off, background-cue service/notification and its Pause/Finish controls exercised.
+   See section 4, "Redmi Note 9S real-device check". Open only: audible/haptic cues (needs a
+   human), themed icons (off on this launcher), and API 24-25 legacy icons.
 4. **iOS sign-in and screen-awake on hardware**: one manual sign-in on a Mac or TestFlight
    build, and one brew watched with the screen on. No simulator or Mac here, so both are
    compiled and unit-tested only.
 5. ~~**Adaptive Android icon**~~ **Done 2026-12-09 (`dcf8c96`)**: background `#2A201B`,
-   safe-zone foreground, monochrome layer. See section 4, "Android adaptive icon". Open
-   only: a launcher look on a real device.
+   safe-zone foreground, monochrome layer. See section 4, "Android adaptive icon". First
+   launcher look on the Redmi found the glyph undersized; the mark is now cropped to its
+   bounding box and scaled to 56%, and the launcher matches its neighbours. Themed icons
+   remain unseen (off on this launcher).
 6. ~~**Social/OpenGraph card** for link previews on the live site.~~ **Done 2026-12-09
    (`8b93dde`)** - see section 4, "Social/OpenGraph card". Open only: the owner's visual
    judgement, and a real unfurl check after deploy.
