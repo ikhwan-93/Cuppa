@@ -260,7 +260,7 @@ $env:Path = "$env:ANDROID_HOME\platform-tools;$env:Path"
 - Material system in `web/src/app/globals.css`: **cool Apple palette** (owner's choice;
   the first warm cut was replaced). `--glass-fill` `.30` light / `.28` dark,
   `--glass-fill-strong` `.46` / `.44`, overlay `.66` / `.60`, blur `24px`, saturate `180%`, bright specular
-  rim, two blue/cyan ambient pools at <= .22, no paper texture (opacity 0).
+  rim, two blue/cyan ambient pools at <= .26, no paper texture (opacity 0).
   Classes `.glass-card`, `.glass-raised`, `.glass-overlay`, `.glass-featured`,
   `.glass-bar`, `.glass-pill`, `.glass-edge-b/t`.
 - Palette: canvas `#F0F3F8` / `#080B11`, accentFill `#0066CC` / `#0A84FF`,
@@ -278,7 +278,7 @@ $env:Path = "$env:ANDROID_HOME\platform-tools;$env:Path"
 - Doc 01 amended: the blanket "no material blur" and "opaque faces" rules now allow
   the glass tier for web only, with the .30 fill floor, the web override palette table
   and the fallback list. Android and iOS stay on the warm paper elevation system.
-- Verification: build ok, typecheck clean, lint clean, `npm test` 24 files / 427 tests.
+- Verification: build ok, typecheck clean, lint clean, `npm test` 24 files / 429 tests.
   axe 0 violations over 6 routes x 5 viewports x 2 themes; no overflow at 320-1440;
   8/8 focus rings; forced colors opaque; every composited text-on-glass pair >= AA
   (worst 4.81:1 light, 6.13:1 dark).
@@ -288,8 +288,15 @@ $env:Path = "$env:ANDROID_HOME\platform-tools;$env:Path"
   My recipes state, and gave Settings glass panels.
 - Report: `docs/superpowers/reports/2026-12-09-liquid-glass.md`; glass addendum in
   `docs/superpowers/reports/a11y-2026-12-09/REPORT.md`.
-- Not yet: user's visual sign-off, real Safari for `prefers-reduced-transparency`,
-  and the PR/merge.
+- Merged: PR #7 -> `f187622` (2026-12-09), squash-free merge commit, by the owner's
+  go-ahead after reviewing the cool build. The owner asked twice for more transparency:
+  the final fills are `.30`/`.46` card and strong light, `.28`/`.44` dark, overlay
+  `.66`/`.60`, muted ink `#4E5A73`. Do not thin the glass further without a new
+  substrate behind it; .30 is the AA floor for the palest text.
+- Production `https://cuppa-nine.vercel.app` auto-deployed `f187622` and serves it:
+  the built CSS carries `--glass-fill:#ffffff4d` (.30) and `#141c2847` (.28).
+- Still open from this lane: one real Safari check of `prefers-reduced-transparency`
+  (Chromium drops the feature, so only WebKit can prove the fallback).
 
 ### Merged to `main` 2026-12-09
 - PRs #5 (`mobile-and-wake-lock`, `b0fa18d`) and #6 (`brand-icons`, `2d0611f`) also merged:
@@ -499,6 +506,28 @@ $env:Path = "$env:ANDROID_HOME\platform-tools;$env:Path"
 
 ## 6. Next actions
 
+### Current queue (2026-12-09, after PR #7)
+
+1. ~~Merge the Liquid Glass PR.~~ **Done: PR #7 -> `f187622`; production deployed and
+   verified serving the final build.** Nothing to do here.
+2. **Real Safari check** of `prefers-reduced-transparency` on
+   `https://cuppa-nine.vercel.app` (Mac or iOS Safari). Chromium cannot test it; the
+   opaque fallback is authored but unproven until WebKit sees it.
+3. **Redmi real-device check**: install, add a recipe, run a brew, confirm storage and the
+   wake lock on the physical phone. Emulators only so far.
+4. **iOS sign-in**: one manual sign-in on a Mac or TestFlight build; no simulator here.
+5. **Adaptive Android icon**: needs a background colour from the owner, then regenerate
+   the layer list. Blocked on a decision.
+6. **Social/OpenGraph card** for link previews on the live site.
+7. **Custom domain** (optional; only if the owner still wants it).
+8. **Housekeeping**: delete merged remote branches (`hallmark-glass` and the older
+   feature branches), set the git author identity, and decide on the Apple developer
+   account.
+
+One lane at a time. The user found three parallel sync jobs hard to follow.
+
+### History, newest last
+
 Checked against GitHub and the working trees on 2026-12-08.
 
 1. ~~Confirm the hosted Android run for `fa68249`.~~ **Done: green** (run 47828185269).
@@ -548,6 +577,6 @@ One lane at a time. The user found three parallel sync jobs hard to follow.
 ## 7. Later, not now
 
 - **Liquid Glass UI.** The interface moves to a Liquid Glass look (translucent layered
-  material). **Web is done and cool-blue** (branch `hallmark-glass`, 2026-12-09).
-  Android and iOS are still on the warm paper system; do not start them until the user
-  asks, and do not carry the web blue palette onto them without a new decision.
+  material). **Web is done, merged (`f187622`) and live**, cool-blue by the owner's
+  choice. Android and iOS are still on the warm paper system; do not start them until the
+  user asks, and do not carry the web blue palette onto them without a new decision.
