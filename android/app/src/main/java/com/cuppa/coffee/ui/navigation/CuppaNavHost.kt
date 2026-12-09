@@ -26,7 +26,6 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.cuppa.coffee.AppContainer
 import com.cuppa.coffee.data.preferences.Settings
-import com.cuppa.coffee.data.preferences.ThemeSetting
 import com.cuppa.coffee.ui.explorer.ExplorerScreen
 import com.cuppa.coffee.ui.explorer.ExplorerViewModel
 import com.cuppa.coffee.ui.library.LibraryRoute
@@ -127,7 +126,7 @@ fun CuppaApp(
     brewRequests: Flow<Unit> = emptyFlow(),
 ) {
     val settings by container.settings.settings.collectAsStateWithLifecycle(
-        initialValue = Settings(ThemeSetting.SYSTEM, sound = true, haptics = true, backgroundCues = false),
+        initialValue = Settings(sound = true, haptics = true, backgroundCues = false),
     )
     val dark = CUPPA_IS_DARK
 

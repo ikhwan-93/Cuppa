@@ -13,6 +13,7 @@ import java.io.IOException
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.test.core.app.ApplicationProvider
@@ -123,33 +124,39 @@ class SettingsStoreTest {
     )
 
     @Test
-    fun theDefaultsAreSystemThemeSoundOnHapticsOnAndNoBackgroundCues() = runBlocking {
+    fun theDefaultsAreSoundOnHapticsOnAndNoBackgroundCues() = runBlocking {
         assertEquals(
-            Settings(ThemeSetting.SYSTEM, sound = true, haptics = true, backgroundCues = false),
+            Settings(sound = true, haptics = true, backgroundCues = false),
             settings.settings.first(),
         )
     }
 
     @Test
     fun everySetterRoundTrips() = runBlocking {
-        settings.setTheme(ThemeSetting.DARK)
         settings.setSound(false)
         settings.setHaptics(false)
         settings.setBackgroundCues(true)
 
         assertEquals(
-            Settings(ThemeSetting.DARK, sound = false, haptics = false, backgroundCues = true),
+            Settings(sound = false, haptics = false, backgroundCues = true),
             settings.settings.first(),
         )
-
-        settings.setTheme(ThemeSetting.LIGHT)
-        assertEquals(ThemeSetting.LIGHT, settings.settings.first().theme)
     }
 
     @Test
-    fun anUnknownStoredThemeFallsBackToSystem() = runBlocking {
+    fun aStoredThemeIsIgnoredAndNeverThrows() = runBlocking {
+        settingsData.edit {
+            it[stringPreferencesKey("theme")] = "light"
+            it[booleanPreferencesKey("sound")] = false
+            it[booleanPreferencesKey("haptics")] = false
+            it[booleanPreferencesKey("background_cues")] = true
+        }
+        val expected = Settings(sound = false, haptics = false, backgroundCues = true)
+        assertEquals(expected, settings.settings.first())
+
+        // An unrecognised token from an older or foreign build is just as inert.
         settingsData.edit { it[stringPreferencesKey("theme")] = "sepia" }
-        assertEquals(ThemeSetting.SYSTEM, settings.settings.first().theme)
+        assertEquals(expected, settings.settings.first())
     }
 
     @Test

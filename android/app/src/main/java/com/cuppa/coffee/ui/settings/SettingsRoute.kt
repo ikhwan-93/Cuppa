@@ -21,8 +21,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.cuppa.coffee.AppContainer
 import com.cuppa.coffee.data.backup.BackupContracts
-import com.cuppa.coffee.data.preferences.ThemeSetting
-import com.cuppa.coffee.ui.components.Segmented
 import kotlinx.coroutines.launch
 import java.io.IOException
 
@@ -70,10 +68,6 @@ fun SettingsRoute(container: AppContainer) {
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Settings", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
         settings?.let { current ->
-            Heading("Appearance")
-            Text("Theme")
-            Segmented(ThemeSetting.entries, current.theme, { it.name.lowercase().replaceFirstChar(Char::uppercase) },
-                { save { container.settings.setTheme(it) } })
             Heading("Brew cues")
             PreferenceSwitch("Sound", current.sound) { save { container.settings.setSound(it) } }
             PreferenceSwitch("Haptics", current.haptics) { save { container.settings.setHaptics(it) } }
