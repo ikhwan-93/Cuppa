@@ -27,7 +27,7 @@
   --color-overlay: rgb(16 26 60 / 0.72);
   --color-recessed: rgb(255 255 255 / 0.08);
   --color-surfaceOpaque: #1C2E5A;
-  --color-raisedOpaque: #253B76;
+  --color-raisedOpaque: #1C2C50;
   --color-overlayOpaque: #0F193A;
   --color-ink: #FFFFFF;
   --color-secondaryInk: #DFECFC;
@@ -74,13 +74,15 @@
 
   /* Glass material (doc 01 §Color and §Tactile surfaces, navy amendment
      2026-12-09). A translucent blue face, a bright rim and a top specular
-     over the navy canvas; web keeps the blur, native does not. The fill
-     alpha is the contrast lever, and every composited pair was measured
-     at or above AA. */
+     over the navy canvas. All three platforms blur at `blur(24px)` with NO
+     saturation boost — the old 180% boost was measured as the sole cause of
+     the web-vs-reference divergence (ΔE76 18.85 on the card face; ΔE76 1.50
+     without it) and is banned by doc 01. The fill alpha is the contrast
+     lever, and every composited pair was measured at or above AA. */
   --glass-blur: 24px;
-  --glass-saturate: 180%;
   --glass-fill: rgb(90 140 255 / 0.2);
-  --glass-fill-strong: rgb(90 140 255 / 0.32);
+  --glass-fill-strong: rgb(125 145 250 / 0.13);
+  --glass-fill-pill: rgb(31 46 89 / 0.92);
   --glass-fill-overlay: rgb(16 26 60 / 0.72);
   --glass-line: rgb(150 200 255 / 0.4);
   --glass-spec-top: inset 0 1px 0 rgb(255 255 255 / 0.22);
@@ -90,15 +92,27 @@
   --glass-edge-b-shadow: 0 8px 24px -16px rgb(0 0 0 / 0.65);
   --glass-edge-t-shadow: 0 -8px 24px -12px rgb(0 0 0 / 0.65);
   /* Canvas glow pools the glass refracts (doc 01 ambientPoolA/B). They are
-     the light in the room, not decoration on the chrome. */
-  --ambient: radial-gradient(140% 100% at 18% 4%, rgb(49 103 163 / 0.55), transparent 66%),
-    radial-gradient(100% 80% at 92% 92%, rgb(64 200 255 / 0.16), transparent 60%);
+     the light in the room, not decoration on the chrome.
+     Fitted to the reference's bare canvas, measured band by band: its upper
+     half is a horizontal ramp from #102759 at the left edge to a #2391D3 peak
+     at 98% / 20%, and its lower half is almost untouched canvas. A single
+     corner pool cannot make that shape — it is too wide vertically, so it
+     washes the bottom half the reference leaves dark. Three pools fit it: a
+     wide upper-right ramp, a horizontal mid-right lobe for the long tail, and
+     a tight bright core for the peak. Coordinate-descent over the reference's
+     20 bands; mean dE 13.75, and every pool is edge-anchored so no pool edge
+     lands inside the viewport and bands. */
+  --ambient: radial-gradient(100% 77% at 98% 21%, rgb(36 150 225 / 0.85), transparent 72%),
+    radial-gradient(140% 45% at 100% 37.5%, rgb(36 150 225 / 0.28), transparent 84%),
+    radial-gradient(48% 34% at 130% 19%, rgb(48 188 245 / 0.45), transparent 70%);
 }
 
-/* Doc 01 §Type: one family. Every type role is Manrope, so `--font-sans` is
-   the only family the app declares. */
+/* Doc 01 §Type: two families. Display roles (wordmark, page title, recipe
+   title, section, card title) are a high-contrast serif; every other role is
+   Manrope. The reference sets it that way — see the type table in doc 01. */
 @theme inline {
   --font-sans: var(--font-manrope), system-ui, sans-serif;
+  --font-display: var(--font-playfair), Georgia, serif;
 }
 
 @layer base {
@@ -398,7 +412,7 @@
 
   /* ---------- Type roles ---------- */
   .type-wordmark {
-    font-family: var(--font-sans);
+    font-family: var(--font-display);
     font-weight: 600;
     font-size: 24px;
     line-height: 28px;
@@ -406,7 +420,7 @@
   }
 
   .type-display {
-    font-family: var(--font-sans);
+    font-family: var(--font-display);
     font-weight: 500;
     font-size: 36px;
     line-height: 44px;
@@ -414,7 +428,7 @@
   }
 
   .type-recipe-title {
-    font-family: var(--font-sans);
+    font-family: var(--font-display);
     font-weight: 500;
     font-size: 32px;
     line-height: 40px;
@@ -422,7 +436,7 @@
   }
 
   .type-section {
-    font-family: var(--font-sans);
+    font-family: var(--font-display);
     font-weight: 500;
     font-size: 24px;
     line-height: 32px;
@@ -430,7 +444,7 @@
   }
 
   .type-card-title {
-    font-family: var(--font-sans);
+    font-family: var(--font-display);
     font-weight: 500;
     font-size: 20px;
     line-height: 28px;
@@ -650,8 +664,8 @@
     background-color: var(--glass-fill);
     border: 1px solid var(--glass-line);
     box-shadow: var(--glass-spec-top), var(--glass-shadow);
-    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+    backdrop-filter: blur(var(--glass-blur));
   }
 
   /* E1: the `surface` face. */
@@ -680,10 +694,17 @@
     overflow: hidden;
   }
 
-  /* The nav pill: a `raised` piece of glass, pill-shaped by product request. */
+  /* The nav pill: a `raised` piece of glass, pill-shaped by product request.
+     Doc 01 §Color (floating-face rule): a floating glass face must have a
+     controlled fill, because at 360px the pill scrolls over cards, the bloom
+     and bare canvas — a low-alpha fill makes its colour — and the text
+     contrast on it — depend on whatever happens to be behind it. The
+     dedicated fill is nearly opaque on purpose: measured across four scroll
+     positions the face stays within ΔE76 3.7 of the reference's #1F2E59
+     (spread 3.74, ΔE 3.3), and `secondaryInk` on it holds 11.07:1. */
   .glass-pill {
     border-radius: var(--radius-navBar);
-    background-color: var(--glass-fill-strong);
+    background-color: var(--glass-fill-pill);
     box-shadow: var(--glass-spec-top), var(--glass-shadow-raised);
   }
 

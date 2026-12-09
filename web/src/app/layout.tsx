@@ -15,6 +15,17 @@ const manrope = localFont({
   fallback: ['system-ui'],
 });
 
+/* Display family. The reference sets its wordmark, page title, recipe title,
+   section heading and card title in a high-contrast serif; body, labels,
+   figures and nav stay sans. Measured from the reference, not assumed. */
+const playfair = localFont({
+  src: '../assets/fonts/playfair-display-latin.woff2',
+  variable: '--font-playfair',
+  display: 'swap',
+  weight: '400 600',
+  fallback: ['Georgia', 'serif'],
+});
+
 export const metadata: Metadata = siteMetadata;
 
 /**
@@ -33,7 +44,7 @@ export default function RootLayout({ children }: { children: ReactNode }): React
     <html
       lang="en"
       suppressHydrationWarning
-      className={manrope.variable}
+      className={`${manrope.variable} ${playfair.variable}`}
     >
       <body>
         <AppProviders curatedIds={curatedIds()}>

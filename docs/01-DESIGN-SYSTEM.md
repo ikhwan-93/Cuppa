@@ -12,22 +12,23 @@
 
 Use hex and `rgb()` as the normative sRGB channel values; there is one palette and no alternate scheme. No framework-generated colors, dynamic wallpaper colors, or opacity on text. Material blur is required on all three platforms, with no saturation boost, per Tactile surfaces. Do not use `accentFill` as generic ink.
 
-> **Amendment, 2026-12-09 — navy glass, all platforms.** By explicit product request the whole app adopts one navy glass appearance, measured from the reference screenshot: a deep navy gradient canvas with two glow pools, translucent blue glass faces with a bright rim and a top specular, and no paper texture. The sample has no serif face anywhere: titles, the wordmark, section heads and figures are all set in the one sans face, and the brewer art stays. The app has one appearance and does not follow the system light/dark setting. Text never becomes translucent; it sits on a glass face or on `overlay`, which stays opaque enough for AA.
+> **Amendment, 2026-12-09 - navy glass, all platforms.** By explicit product request the whole app adopts one navy glass appearance, measured from the reference screenshot: a deep navy gradient canvas with two glow pools, translucent blue glass faces with a bright rim and a top specular, and no paper texture. The reference sets **two families**: a high-contrast serif for the wordmark, page title, recipe title, section heading and card title, and a sans for body, labels, figures and navigation. This was corrected after a first pass read the reference as sans-only and deleted the serif; the reference's serif is unmistakable at 3x on the wordmark and the recipe title. Figures are sans, not mono. The brewer art stays. The app has one appearance and does not follow the system light/dark setting. Text never becomes translucent; it sits on a glass face or on `overlay`, which stays opaque enough for AA.
 
 | Token | Value | Usage |
 |---|---|---|
 | `canvas` | `#0B1538` | Bottom band of the app backdrop |
 | `canvasTop` | `#123167` | Top band; the canvas is a vertical gradient from `canvasTop` to `canvas` |
-| `ambientPoolA` | `rgb(49 103 163 / 0.55)` at 18% 4% | Glow pool under the canvas, upper left |
-| `ambientPoolB` | `rgb(64 200 255 / 0.16)` at 92% 92% | Cyan glow pool under the canvas, lower right |
-| `surface` | `rgb(90 140 255 / 0.20)` | Glass card face |
-| `raised` | `rgb(90 140 255 / 0.32)` | Strong glass: current stage, featured face |
+| `ambientPoolA` | `rgb(36 150 225 / 0.85)` at 98% 21%, 100% × 77% | Glow pool under the canvas, upper right. The reference's upper half is a horizontal ramp from `#102759` at the left edge to a `#2391D3` peak at 98% / 20% |
+| `ambientPoolB` | `rgb(36 150 225 / 0.28)` at 100% 37.5%, 140% × 45% | Horizontal lobe under the canvas, mid right; it carries the ramp's long tail. A third tight core, `rgb(48 188 245 / 0.45)` at 130% 19%, 48% × 34%, forms the peak. The reference's lower half is almost untouched canvas, so no pool reaches it |
+| `surface` | `rgb(90 140 255 / 0.20)` | Glass card face. Measured over the canvas as `#1D3771`, ΔE76 2.24 from the reference's `#1F3871` |
+| `raised` | `rgb(125 145 250 / 0.13)` | Strong glass: current stage, featured face. Measured as `#1C3063`, ΔE76 1.41 from the reference's `#1D3163`. It is darker than `surface` because the reference's featured face is |
+| `navPill` | `rgb(31 46 89 / 0.92)` | The floating nav pill's controlled fill (see the floating-face rule). Measured `#1E2D5C` at ΔE76 3.32 from the reference's `#1F2E59`, varying only 3.74 across four scroll positions; `secondaryInk` on it 11.07:1 |
 | `overlay` | `rgb(16 26 60 / 0.72)` | Modal face; must stay opaque enough for AA |
 | `recessed` | `rgb(255 255 255 / 0.08)` | Inset, neutral control fill, disabled face, skeleton, neutral hover |
 | `glassLine` | `rgb(150 200 255 / 0.40)` | 1-unit glass rim (verify 0.30–0.50 against the sample) |
 | `glassSpecTop` | `inset 0 1px 0 rgb(255 255 255 / 0.22)` | 1-unit top specular on a glass face |
 | `surfaceOpaque` | `#1C2E5A` | Web-only opaque stand-in for a `surface` face (see Opaque fallback) |
-| `raisedOpaque` | `#253B76` | Web-only opaque stand-in for a `raised` face |
+| `raisedOpaque` | `#1C2C50` | Web-only opaque stand-in for a `raised` face. Composite of `raised` `rgb(125 145 250 / 0.13)` over the `#0C1536` opaque-fallback backdrop: R 12 + 0.13 × (125 − 12) = 26.7 → 27; G 21 + 0.13 × (145 − 21) = 37.1 → 37; B 54 + 0.13 × (250 − 54) = 79.5 → 80, i.e. `#1B2550`. It is set to the measured composite `#1C2C50` instead, so a fallback face matches the blurred face it replaces |
 | `overlayOpaque` | `#0F193A` | Web-only opaque stand-in for an `overlay` face |
 | `selectedOpaque` | `#2A4282` | Web-only opaque stand-in for a `selected` control fill. Composite of `selected` `rgb(90 140 255 / 0.38)` over the `#0C1536` opaque-fallback backdrop: R 12 + 0.38 × (90 − 12) = 41.6 → 42 `2A`; G 21 + 0.38 × (140 − 21) = 66.2 → 66 `42`; B 54 + 0.38 × (255 − 54) = 130.4 → 130 `82`. `ink` on it is 9.55:1 and `accentInk` 4.51:1, so the selected control's accent outline and check stay legible; it is lighter than `surfaceOpaque` (1.39:1 against it) so a selected chip still reads as selected next to unselected chips in fallback mode. |
 | `ink` | `#FFFFFF` | Titles, digits, body |
@@ -53,11 +54,11 @@ Use hex and `rgb()` as the normative sRGB channel values; there is one palette a
 
 | Role | Family & weight | Compact size/line | Regular size/line | Tracking |
 |---|---|---|---|---|
-| Wordmark | Manrope 600 | 24/28 | 28/32 | −.015 em |
-| Display | Manrope 500 | 36/44 | 56/64 | −.025 em |
-| Recipe title | Manrope 500 | 32/40 | 44/52 | −.020 em |
-| Section | Manrope 500 | 24/32 | 28/36 | −.010 em |
-| Card title | Manrope 500 | 20/28 | 24/32 | 0 |
+| Wordmark | Playfair Display 600 | 24/28 | 28/32 | -.015 em |
+| Display | Playfair Display 500 | 36/44 | 56/64 | -.025 em |
+| Recipe title | Playfair Display 500 | 32/40 | 44/52 | -.020 em |
+| Section | Playfair Display 500 | 24/32 | 28/36 | -.010 em |
+| Card title | Playfair Display 500 | 20/28 | 24/32 | 0 |
 | Body | Manrope 400 | 16/24 | 16/24 | 0 |
 | Control | Manrope 600 | 14/20 | 14/20 | 0 |
 | Meta | Manrope 500 | 12/16 | 12/16 | .015 em |
@@ -65,7 +66,7 @@ Use hex and `rgb()` as the normative sRGB channel values; there is one palette a
 | Live | Manrope 500 | 48/56 | 64/72 | 0 |
 | Numeric inline | Manrope 500 | inherit size/line | inherit size/line | 0 |
 
-Bundle OFL font assets and license files from [Google Fonts](https://fonts.google.com/): Manrope (400/500/600) — the only bundled family, since every role in the table above is Manrope. Bundle only upright faces; generate static instances at those weights for native. Web `next/font/local` WOFF2, `display: swap`; fallbacks `system-ui, sans-serif`. Android `FontFamily(Font(R.font.manrope_regular, FontWeight.Normal), Font(R.font.manrope_medium, FontWeight.Medium), Font(R.font.manrope_semibold, FontWeight.SemiBold))`; `fontFeatureSettings = "'tnum' 1, 'lnum' 1"` on numeric styles. SwiftUI load the corresponding static TTFs using `UIAppFonts` (doc 05), use `.custom("Manrope-Regular", size: …, relativeTo: .title)` and the equivalents `Manrope-Medium`, `Manrope-SemiBold`; `.monospacedDigit()` on numeric text. Check PostScript names via `UIFont` at runtime in debug; if custom fonts fail, use the system default sans on each platform. Web numeric spans/inputs use Manrope and `font-variant-numeric: tabular-nums lining-nums`, not `font-feature-settings` alone. Font fallback must retain equal cell widths. Use geometric sans for unit labels when adjacent to figures; numeric values remain in Manrope, including ratios and temperatures inside prose (prefer structured UI over numeric prose). Right-align numbers in stages and calculator rows; reserve at least `5ch` for `mm:ss`; do not animate digit widths. Respect native accessibility sizes and browser zoom; wrap, stack and scroll before reducing type. No fixed-height text containers at larger sizes.
+Bundle OFL font assets and license files from [Google Fonts](https://fonts.google.com/): **Playfair Display** (400/500/600) for the five display roles (wordmark, display, recipe title, section, card title) and **Manrope** (400/500/600) for every other role. Bundle only upright faces; generate static instances at those weights for native. Web `next/font/local` WOFF2, `display: swap`; fallbacks `Georgia, serif` for display and `system-ui, sans-serif` for the rest. Android `FontFamily(Font(R.font.playfair_display_medium, FontWeight.Medium))` for display and `FontFamily(Font(R.font.manrope_regular, FontWeight.Normal), Font(R.font.manrope_medium, FontWeight.Medium), Font(R.font.manrope_semibold, FontWeight.SemiBold))` for the rest; `fontFeatureSettings = "'tnum' 1, 'lnum' 1"` on numeric styles. SwiftUI load the corresponding static TTFs using `UIAppFonts` (doc 05), use `.custom("PlayfairDisplay-Medium", size: …, relativeTo: .title)` for display and `.custom("Manrope-Regular", size: …, relativeTo: .body)` plus the `Manrope-Medium`, `Manrope-SemiBold` equivalents for the rest; `.monospacedDigit()` on numeric text. Check PostScript names via `UIFont` at runtime in debug; if custom fonts fail, use Georgia for display and the system default sans for the rest on each platform. Web numeric spans/inputs use Manrope and `font-variant-numeric: tabular-nums lining-nums`, not `font-feature-settings` alone. Font fallback must retain equal cell widths. Use geometric sans for unit labels when adjacent to figures; numeric values remain in Manrope, including ratios and temperatures inside prose (prefer structured UI over numeric prose). Right-align numbers in stages and calculator rows; reserve at least `5ch` for `mm:ss`; do not animate digit widths. Respect native accessibility sizes and browser zoom; wrap, stack and scroll before reducing type. No fixed-height text containers at larger sizes.
 
 ## Spacing, shape, and layout
 

@@ -28,7 +28,7 @@ const NAVY_HEX: Record<string, string> = {
   canvas: '#0B1538',
   canvasTop: '#123167',
   surfaceOpaque: '#1C2E5A',
-  raisedOpaque: '#253B76',
+  raisedOpaque: '#1C2C50',
   overlayOpaque: '#0F193A',
   selectedOpaque: '#2A4282',
   ink: '#FFFFFF',
@@ -95,30 +95,30 @@ describe('shape and elevation tokens', () => {
 });
 
 describe('type tokens', () => {
-  test('the only family is Manrope, with a system sans fallback', () => {
+  // Doc 01 §Type: two families, as the reference sets them — a high-contrast
+  // serif for the display roles and Manrope for everything else. No monospace:
+  // the reference's figures are sans (Task 2b measured this).
+  test('the two families are Manrope and Playfair Display', () => {
     expect(css).toMatch(/--font-sans:\s*var\(--font-manrope\), system-ui, sans-serif;/);
-    expect(css).toContain('system-ui');
-    // Doc 01 §Type (Task 2b): one sans face, no serif and no monospace.
-    expect(css).not.toContain('--font-display');
+    expect(css).toMatch(/--font-display:\s*var\(--font-playfair\), Georgia, serif;/);
     expect(css).not.toContain('--font-mono');
-    expect(css).not.toContain('--font-playfair');
     expect(css).not.toContain('--font-plex-mono');
-    expect(css).not.toContain('Georgia');
     expect(css).not.toContain('ui-monospace');
-    // Scoped to `font-family` declaration values, not the whole file: a
-    // comment containing the word "serif" must not fail this suite.
-    const familyValues = [...css.matchAll(/font-family:\s*([^;]+);/g)].map((match) => match[1] ?? '');
-    expect(familyValues.length).toBeGreaterThan(0);
-    for (const value of familyValues) {
-      expect(value).not.toMatch(/(^|[^-])serif/);
-    }
   });
 
-  test('no rule asks for a family other than the sans', () => {
+  test('every font-family rule uses one of the two token families', () => {
     const families = [...css.matchAll(/font-family:\s*([^;]+);/g)].map((match) => (match[1] ?? '').trim());
     expect(families.length).toBeGreaterThan(0);
     for (const family of families) {
-      expect(family).toBe('var(--font-sans)');
+      expect(['var(--font-sans)', 'var(--font-display)']).toContain(family);
+    }
+  });
+
+  test('the five display roles use the serif family', () => {
+    for (const role of ['wordmark', 'display', 'recipe-title', 'section', 'card-title']) {
+      const rule = css.match(new RegExp(`\\.type-${role}\\s*\\{[^}]*\\}`));
+      expect(rule, `.type-${role}`).not.toBeNull();
+      expect(rule?.[0]).toContain('font-family: var(--font-display)');
     }
   });
 
@@ -165,15 +165,23 @@ describe('glass material', () => {
   // Doc 01 §Color: the three glass faces and the rim / specular recipe.
   test('the glass faces use the doc 01 navy values', () => {
     expect(theme).toContain('--glass-fill: rgb(90 140 255 / 0.2);');
-    expect(theme).toContain('--glass-fill-strong: rgb(90 140 255 / 0.32);');
+    expect(theme).toContain('--glass-fill-strong: rgb(125 145 250 / 0.13);');
+    expect(theme).toContain('--glass-fill-pill: rgb(31 46 89 / 0.92);');
     expect(theme).toContain('--glass-fill-overlay: rgb(16 26 60 / 0.72);');
     expect(theme).toContain('--glass-line: rgb(150 200 255 / 0.4);');
     expect(theme).toContain('--glass-spec-top: inset 0 1px 0 rgb(255 255 255 / 0.22);');
   });
 
-  test('web keeps the blur; native does not', () => {
+  // Doc 01 §Color, floating-face rule: a floating glass face needs a
+  // controlled fill, so the nav pill does not inherit the raised card's.
+  test('the nav pill carries its own controlled fill', () => {
+    expect(css).toMatch(/\.glass-pill\s*\{[^}]*background-color:\s*var\(--glass-fill-pill\)/);
+  });
+
+  test('web keeps the blur; no saturation boost (doc 01 bans it)', () => {
     expect(theme).toContain('--glass-blur: 24px;');
-    expect(theme).toContain('--glass-saturate: 180%;');
+    expect(theme).not.toContain('--glass-saturate');
+    expect(css).not.toMatch(/saturate\(/);
   });
 
   test('no isolation: it would create a backdrop root and kill the blur', () => {
