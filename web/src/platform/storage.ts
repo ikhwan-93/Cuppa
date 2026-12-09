@@ -25,11 +25,10 @@ export type WriteOutcome =
   | { ok: false; code: 'unavailable' | 'quota_exceeded' | 'storage_failed' };
 
 export interface Settings {
-  theme: 'system' | 'light' | 'dark';
   sound: boolean;
 }
 
-export const DEFAULT_SETTINGS: Settings = { theme: 'system', sound: true };
+export const DEFAULT_SETTINGS: Settings = { sound: true };
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -129,11 +128,13 @@ export function readSettings(store: KeyValueStore | null): ReadOutcome<Settings>
   if (raw.kind !== 'ok') return raw;
   const parsed = parseJson(raw.value);
   if (!isPlainObject(parsed)) return { kind: 'corrupt', raw: raw.value };
-  const { theme, sound } = parsed;
-  if ((theme !== 'system' && theme !== 'light' && theme !== 'dark') || typeof sound !== 'boolean') {
+  // A stored `theme` from an older build is read and discarded: the app has one
+  // appearance now, so it is not validated and never breaks a returning user.
+  const { sound } = parsed;
+  if (typeof sound !== 'boolean') {
     return { kind: 'corrupt', raw: raw.value };
   }
-  return { kind: 'ok', value: { theme, sound } };
+  return { kind: 'ok', value: { sound } };
 }
 
 export function writeSettings(store: KeyValueStore | null, settings: Settings): WriteOutcome {

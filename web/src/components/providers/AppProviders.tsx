@@ -42,8 +42,7 @@ const SERVER_LIBRARY_STATE: LibraryStoreState = {
 };
 
 const SERVER_SETTINGS_STATE: SettingsState = {
-  settings: { theme: 'system', sound: true },
-  resolvedTheme: 'light',
+  settings: { sound: true },
   status: 'ready',
   corruptRaw: null,
 };

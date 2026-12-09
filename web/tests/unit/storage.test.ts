@@ -134,28 +134,36 @@ describe('writeLibrary', () => {
 });
 
 describe('settings', () => {
-  test('defaults are system theme and sound on', () => {
+  test('defaults are sound on', () => {
     const read = readSettings(new MemoryStore());
     expect(read.kind).toBe('empty');
   });
 
   test('a valid record round-trips', () => {
     const store = new MemoryStore();
-    expect(writeSettings(store, { theme: 'dark', sound: false })).toEqual({ ok: true });
+    expect(writeSettings(store, { sound: false })).toEqual({ ok: true });
     const read = readSettings(store);
     expect(read.kind).toBe('ok');
-    if (read.kind === 'ok') expect(read.value).toEqual({ theme: 'dark', sound: false });
+    if (read.kind === 'ok') expect(read.value).toEqual({ sound: false });
   });
 
-  test('an unknown theme is corrupt', () => {
+  test('a stored theme is tolerated and discarded', () => {
+    const store = new MemoryStore();
+    store.values.set(SETTINGS_KEY, JSON.stringify({ theme: 'light', sound: false }));
+    const read = readSettings(store);
+    expect(read).toEqual({ kind: 'ok', value: { sound: false } });
+  });
+
+  test('an unknown theme with a valid sound is not corrupt', () => {
     const store = new MemoryStore();
     store.values.set(SETTINGS_KEY, JSON.stringify({ theme: 'sepia', sound: true }));
-    expect(readSettings(store).kind).toBe('corrupt');
+    const read = readSettings(store);
+    expect(read).toEqual({ kind: 'ok', value: { sound: true } });
   });
 
-  test('a non-boolean sound flag is corrupt', () => {
+  test('a non-boolean sound flag is still corrupt', () => {
     const store = new MemoryStore();
-    store.values.set(SETTINGS_KEY, JSON.stringify({ theme: 'light', sound: 'yes' }));
+    store.values.set(SETTINGS_KEY, JSON.stringify({ theme: 'light', sound: 'x' }));
     expect(readSettings(store).kind).toBe('corrupt');
   });
 });

@@ -5,22 +5,14 @@ import { useAccount, useSettings, useStores } from '@/components/providers/AppPr
 import { StorageNotice } from '@/components/shell/StorageNotice';
 import { Button } from '@/components/ui/Button';
 import { Segmented } from '@/components/ui/Segmented';
-import type { Settings } from '@/platform/storage';
 import { AccountSection } from './AccountSection';
 import { BackupSection } from './BackupSection';
-
-type ThemeChoice = Settings['theme'];
 
 export function SettingsScreen(): ReactNode {
   const { settings, audio } = useStores();
   const state = useSettings();
   const account = useAccount();
   const [message, setMessage] = useState<string | null>(null);
-
-  const setTheme = (theme: ThemeChoice): void => {
-    const result = settings.setTheme(theme);
-    setMessage(result.ok ? null : 'This browser is blocking storage, so the theme change lasts for this visit only.');
-  };
 
   const setSound = (sound: boolean): void => {
     const result = settings.setSound(sound);
@@ -45,26 +37,6 @@ export function SettingsScreen(): ReactNode {
       <h1 className="type-display">Settings</h1>
 
       <div className="mt-10 grid gap-6 lg:grid-cols-2 lg:gap-8">
-        <section aria-labelledby="appearance-heading" className="glass-card p-4 sm:p-5 lg:p-6">
-          <h2 id="appearance-heading" className="type-section">
-            Appearance
-          </h2>
-          <div className="mt-4">
-            <Segmented<ThemeChoice>
-              name="theme"
-              legend="Theme"
-              value={state.settings.theme}
-              options={[
-                { value: 'system', label: 'System' },
-                { value: 'light', label: 'Light' },
-                { value: 'dark', label: 'Dark' },
-              ]}
-              onChange={setTheme}
-              hint={`Currently showing the ${state.resolvedTheme} theme.`}
-            />
-          </div>
-        </section>
-
         <section aria-labelledby="sound-heading" className="glass-card p-4 sm:p-5 lg:p-6">
           <h2 id="sound-heading" className="type-section">
             Sound
