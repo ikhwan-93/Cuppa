@@ -4,7 +4,7 @@
 
 **Goal:** Make Android, iOS and web render one identical interface — the dark navy glass look in `sample.jpeg` — with no light mode.
 
-**Architecture:** Doc 01 is the design authority, so the change starts there: one navy palette, one glass material, one navigation shape, one theme. Each platform then replaces its own token source with the shared values and deletes its light-mode branch. Type scale, spacing scale and breakpoints are unchanged. **All three platforms blur and saturate behind a glass face — `blur(24px)` plus `saturate(180%)`** — per the owner's ruling after the glass-colour investigation. This supersedes the original "native gets no blur" decision: measurement showed the web-only filter made the header differ by ΔE76 15–22 from an unfiltered native face, so native without blur would not match web. Parity is verified against doc 01's measured per-face hex targets, not against the token arithmetic.
+**Architecture:** Doc 01 is the design authority, so the change starts there: one navy palette, one glass material, one navigation shape, one theme. Each platform then replaces its own token source with the shared values and deletes its light-mode branch. Type scale, spacing scale and breakpoints are unchanged. **All three platforms blur at `blur(24px)` with no saturation boost** — per the owner's final ruling ("Match sample.jpeg") after the glass-colour investigation. This supersedes both earlier decisions ("native gets no blur" and "all three blur + saturate"): measurement showed `saturate(180%)` alone moved the web face ΔE76 18.85–28.04 from the reference while the unfiltered face measured ΔE76 1.50, so saturate is the defect and blur alone is colour-neutral. Parity is verified against the reference's measured per-face hex targets (header `#13417C`, `surface` `#1F3871`, `raised` `#1D3163`, pill `#1F2E59`, canvas `#0D2E5C`), not against the token arithmetic.
 
 **Tech Stack:** Web — Next.js, Tailwind v4, CSS custom properties in `web/src/app/globals.css`, Playwright audit in `web/tests/e2e/audit.spec.ts`. Android — Compose, `CuppaColors`/`CuppaElevation`/`CuppaShape` tokens, JUnit + instrumented tests. iOS — SwiftUI, `UserDefaults` settings, XCTest.
 
@@ -54,7 +54,7 @@
 | Textures | linen 0, fiber 0 | no paper texture under glass |
 | `mutedInk` | `#B6C4DE` | **Controller ruling after Task 2, superseding the measured `#7D8FB5`.** The sample's `#7D8FB5` fails AA almost everywhere once composited: 2.45:1 on a `raised` glass face, 2.94:1 on a `surface` face, 3.89:1 on bare canvas top, reaching 5.49:1 only at the darkest canvas bottom. It is used at 48 small-label sites (12px meta), so it must clear 4.5:1. `#B6C4DE` is the closest value to the sample's hue that clears 4.5:1 on the worst glass face (`#294E98`) and everywhere lighter. Lightening the ink, not darkening the glass, is the fix: no face alpha from 0.32 down to 0.05 brings `#7D8FB5` to 4.5:1. |
 
-Glass material, identical on all three: translucent fill, 1-unit rim, 1-unit top specular, downward shadow. **All three platforms blur and saturate behind a glass face — `blur(24px)` plus `saturate(180%)`** — web via `backdrop-filter`, Android via `RenderEffect`/`BlurEffect` plus a saturation boost, iOS via `UIBlurEffect`/material plus a saturation boost. Blur alone is NOT parity: measured, the saturate boost accounts for the entire filtered/unfiltered colour difference. Parity is verified against measured per-face hex targets, not token arithmetic.
+Glass material, identical on all three: translucent fill, 1-unit rim, 1-unit top specular, downward shadow. **All three platforms blur at `blur(24px)` with no saturation boost** — web via `backdrop-filter`, Android via `RenderEffect`/`BlurEffect`, iOS via `UIBlurEffect`/material. A saturation boost is BANNED (measured sole cause of the reference divergence); native must match blur only. Parity is verified against the reference's measured per-face hex targets, not token arithmetic.
 
 Radii: `control` 10, `card` 16, `featured` 24, `overlay` 28 (unchanged from web today), plus two new pill tokens `chip` and `navBar` at 999. This amends doc 01's "no pills except round icon targets" rule: the sample's filter chips and tab bar are pills.
 
@@ -74,7 +74,7 @@ The plan's "Type scale … unchanged" covered **sizes only**. Comparing font *fa
 - **Contrast after removing the light scheme.** The audit currently proves AA by testing both themes; with one theme the safety net is thinner. Every text/background pair on a glass face must be measured as composited, worst case, and the audit must fail if any pair drops below 4.5:1 (3:1 for focus and control edges).
 - **`prefers-reduced-transparency` and `forced-colors` on web, and Increase Contrast on iOS.** With one dark scheme these still must fall back to an opaque surface rather than an unreadable translucent one. Pin with a test that forces the media query and asserts an opaque background.
 - **A user who relied on light mode for daylight readability.** Removing it is the owner's decision, but the app must not become unreadable outdoors: the accent on canvas and the muted label on glass must both clear AA at their real composited values.
-- **Android API 24–25.** Blur is now required on all three platforms, so this IS a capability gap: `RenderEffect`/`BlurEffect` needs API 31+, and the saturate boost must be reproducible on older levels too. Decide and document the API 24–30 path explicitly (a pre-blurred/downsampled backdrop or an explicit fallback), because silently dropping the blur there reintroduces the measured ΔE76 15–22 divergence on those devices. Pin with the instrumented suite on the API 24 emulator, not only on the Redmi.
+- **Android API 24–25.** Blur is now required on all three platforms, so this IS a capability gap: `RenderEffect`/`BlurEffect` needs API 31+. Decide and document the API 24–30 path explicitly (a pre-blurred/downsampled backdrop or an explicit fallback), because silently dropping the blur there breaks the shared material on those devices. No saturation is involved, so nothing to reproduce there. Pin with the instrumented suite on the API 24 emulator, not only on the Redmi.
 - **The audit is structurally blind over the gradient canvas.** `resolveBackground` in `web/tests/e2e/audit.spec.ts` marks any pair sitting over a non-flat `background-image` as `unverified` and pushes it into the `composited` bucket. Doc 01's mandated canvas is a `linear-gradient`, so **every text pair on the page becomes unmeasurable** and the audit fails by refusing to measure rather than by finding a real failure. That blindness is how the `mutedInk` AA failure above reached a commit. Task 12 must make the audit able to measure over the gradient (sample the gradient's worst-case stop, or composite against the darkest and lightest stops and take the worse ratio) — otherwise the plan's own "the audit must fail if any pair drops below 4.5:1" requirement is unenforceable and every later AA claim is unverified.
 
 ---
@@ -105,13 +105,13 @@ Stop and report if the tree changes unexpectedly at any point.
 | `android/.../ui/theme/Elevation.kt` | One `CuppaElevation`; `LightElevations` deleted |
 | `android/.../ui/theme/Shape.kt` | Radii plus the two new pill tokens |
 | `android/.../ui/theme/Theme.kt` | Always the navy scheme; `isSystemInDarkTheme` gone |
-| `android/.../ui/components/CuppaCard.kt` | Glass face: translucent fill, rim, top specular, **blur + saturate behind it** |
+| `android/.../ui/components/CuppaCard.kt` | Glass face: translucent fill, rim, top specular, **blur behind it (no saturate)** |
 | `android/.../ui/components/CanvasBackdrop.kt` | **New.** The gradient canvas and glow pools, drawn once behind the shell |
 | `android/.../ui/navigation/Shell.kt` | Floating pill nav bar replaces `NavigationBar` and `NavigationRail` |
 | `android/.../data/preferences/SettingsStore.kt` | `ThemeSetting` deleted; stored token tolerated |
 | `android/.../ui/settings/SettingsRoute.kt` | Theme row removed |
 | `ios/Cuppa/Design/CuppaTheme.swift` | **New.** The palette, type and shapes for SwiftUI |
-| `ios/Cuppa/Design/CuppaGlass.swift` | **New.** The glass face modifier and canvas backdrop, **blur + saturate behind it** |
+| `ios/Cuppa/Design/CuppaGlass.swift` | **New.** The glass face modifier and canvas backdrop, **blur behind it (no saturate)** |
 | `ios/Cuppa/App/CuppaApp.swift` | Pill tab bar replaces `TabView`; `.preferredColorScheme` removed |
 | `ios/Cuppa/Features/Settings/SettingsView.swift` | Appearance picker removed; stored `cuppa.theme.v1` tolerated |
 | `web/tests/e2e/audit.spec.ts` | Single-theme audit, opaque-fallback assertions |
@@ -138,7 +138,7 @@ In Spacing/shape, replace "No pills except round icon targets if visually necess
 
 - [ ] **Step 3: Replace the Tactile surfaces section**
 
-One elevation table (E0–E3) with the navy shadow values; state that the glass face is a translucent fill plus 1-unit rim plus 1-unit top specular, that **all three platforms blur and saturate behind a glass face (`blur(24px)` plus `saturate(180%)`)**, and that parity is verified against measured per-face hex targets rather than the token arithmetic — because the recipe alone does not guarantee identical rendering. Include the measured backdrop-dependence finding and the rule that a floating face must have a controlled fill.
+One elevation table (E0–E3) with the navy shadow values; state that the glass face is a translucent fill plus 1-unit rim plus 1-unit top specular, that **all three platforms blur at `blur(24px)` with no saturation boost**, and that parity is verified against the reference's measured per-face hex targets rather than the token arithmetic — because the recipe alone does not guarantee identical rendering. Include the measured backdrop-dependence finding and the rule that a floating face must have a controlled fill.
 
 - [ ] **Step 4: Verify the doc has no light-mode claim left**
 
@@ -609,7 +609,7 @@ Assert that the backdrop's top colour differs from its bottom colour and that a 
 
 - [ ] **Step 3: Make `CuppaCard` a glass face**
 
-Replace the opaque fill with the translucent glass fill, keep the 1-unit rim at `glassLine`, keep the 1-unit top specular at `glassSpecTop`, and keep the downward shadows from `NavyElevations`. **Add blur and saturate behind the face** — `blur(24px)` plus `saturate(180%)` — via `RenderEffect`/`BlurEffect` on API 31+ with an explicit documented path for API 24–30, and verify the rendered face against doc 01's measured per-face hex targets rather than the token arithmetic. Remove the linen and fiber texture calls.
+Replace the opaque fill with the translucent glass fill, keep the 1-unit rim at `glassLine`, keep the 1-unit top specular at `glassSpecTop`, and keep the downward shadows from `NavyElevations`. **Add blur behind the face** — `blur(24px)` — via `RenderEffect`/`BlurEffect` on API 31+ with an explicit documented path for API 24–30. **Do not add any saturation boost** (banned by doc 01). Verify the rendered face against the reference's measured per-face hex targets rather than the token arithmetic. Remove the linen and fiber texture calls.
 
 - [ ] **Step 4: Place the backdrop behind the shell**
 
@@ -726,7 +726,7 @@ Assert `CuppaPalette.canvas` resolves to `#0B1538`, `ink` to `#FFFFFF`, `accentI
 
 - [ ] **Step 3: Create the glass modifier**
 
-`CuppaGlass.swift` provides a `ViewModifier` applying the translucent fill, the 1pt rim at `glassLine`, the 1pt top specular and the downward shadow, plus `.canvasBackdrop()` for the gradient canvas and two glow pools. It must also blur and saturate the backdrop behind the face — `blur(24px)` plus `saturate(180%)`, matching web — because measurement showed blur alone does not reproduce the web face: the saturate boost accounts for the entire filtered/unfiltered colour difference. Verify the iOS face against doc 01's measured per-face hex targets, not the token arithmetic.
+`CuppaGlass.swift` provides a `ViewModifier` applying the translucent fill, the 1pt rim at `glassLine`, the 1pt top specular and the downward shadow, plus `.canvasBackdrop()` for the gradient canvas and two glow pools. It must also blur the backdrop behind the face — `blur(24px)`, matching web — via `UIBlurEffect`/material, with **no saturation boost** (banned by doc 01; measured as the sole cause of the reference divergence). Verify the iOS face against the reference's measured per-face hex targets, not the token arithmetic.
 
 - [ ] **Step 4: Apply the tokens across the views**
 
