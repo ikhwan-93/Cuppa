@@ -7,9 +7,14 @@
   draws under it.
 -->
 <resources>
-    <style name="Theme.Cuppa" parent="android:Theme.Material.Light.NoActionBar">
+    <!--
+      One appearance only: the dark platform theme, so the window's own
+      defaults (splash, scrollbars, system-bar icons) are dark too. The window
+      starts on the navy canvas rather than a white background.
+    -->
+    <style name="Theme.Cuppa" parent="android:Theme.Material.NoActionBar">
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
-        <item name="android:windowBackground">?android:attr/colorBackground</item>
+        <item name="android:windowBackground">@color/canvas</item>
     </style>
 </resources>

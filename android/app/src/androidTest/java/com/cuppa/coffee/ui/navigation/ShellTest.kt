@@ -17,9 +17,12 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
@@ -38,14 +41,17 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.cuppa.coffee.AppContainer
 import com.cuppa.coffee.CuppaApplication
 import com.cuppa.coffee.data.room.CuppaDatabase
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.RuleChain
+import org.junit.rules.TestRule
+import org.junit.runner.Description
 import org.junit.runner.RunWith
+import org.junit.runners.model.Statement
 
 /**
  * The shell and the routes. Doc 01 chooses the navigation shape from the
@@ -55,8 +61,30 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class ShellTest {
 
+    private val compose = createAndroidComposeRule<ComponentActivity>()
+
+    /**
+     * Closes the test's database only after the compose rule has torn the
+     * activity down. A plain `@After` runs while the composition is still
+     * mounted, so a `LibraryDao.observeRecipes` collector that Room had already
+     * dispatched could reach a closed connection pool on its query executor,
+     * and the next test would be handed the error.
+     */
+    private val closeDatabase = object : TestRule {
+        override fun apply(base: Statement, description: Description): Statement =
+            object : Statement() {
+                override fun evaluate() {
+                    try {
+                        base.evaluate()
+                    } finally {
+                        if (::database.isInitialized) database.close()
+                    }
+                }
+            }
+    }
+
     @get:Rule
-    val compose = createAndroidComposeRule<ComponentActivity>()
+    val rules: RuleChain = RuleChain.outerRule(closeDatabase).around(compose)
 
     private lateinit var database: CuppaDatabase
     private lateinit var container: AppContainer
@@ -78,11 +106,6 @@ class ShellTest {
             settings = application.container.settings,
             session = application.container.session,
         )
-    }
-
-    @After
-    fun close() {
-        database.close()
     }
 
     private fun launch(widthDp: Int, thenNavigateTo: String? = null) {
@@ -211,39 +234,50 @@ class ShellTest {
         waitForText("Start")
     }
 
-    @Test
-    fun atCompactWidthThePrimaryNavigationIsABottomBar() {
-        launch(widthDp = 400)
-
-        compose.onNodeWithText("Explore").assertIsDisplayed()
-        compose.onNodeWithText("My recipes").assertIsDisplayed()
-        compose.onNodeWithTag("primary-nav-bar").assertExists()
-        compose.onNodeWithTag("primary-nav-rail").assertDoesNotExist()
-    }
-
     /**
-     * Doc 04 puts the rail at 960 and above, so a medium-width window keeps the
-     * bottom bar even though doc 01 gives it the two-column grid.
+     * Doc 01 makes the primary navigation one floating glass pill at every
+     * width, so a compact window and an expanded one get the same bar. The
+     * bar floats clear of the window bottom and exactly one destination is
+     * selected.
      */
-    @Test
-    fun atMediumWidthThePrimaryNavigationIsStillABottomBar() {
-        launch(widthDp = 700)
+    private fun assertOneFloatingPillAt(widthDp: Int) {
+        launch(widthDp = widthDp)
 
+        compose.onNodeWithText("Explore").assertIsDisplayed()
+        compose.onNodeWithText("My recipes").assertIsDisplayed()
         compose.onNodeWithTag("primary-nav-bar").assertExists()
         compose.onNodeWithTag("primary-nav-rail").assertDoesNotExist()
+        compose.onAllNodesWithTag("primary-nav-item").assertCountEquals(3)
+        compose.onAllNodes(hasTestTag("primary-nav-item") and isSelected()).assertCountEquals(1)
+
+        val bar = compose.onNodeWithTag("primary-nav-bar").getUnclippedBoundsInRoot()
+        val root = compose.onRoot().getUnclippedBoundsInRoot()
+        assertTrue("the pill must have width, was $bar", bar.right > bar.left)
+        assertTrue("the pill must have height, was $bar", bar.bottom > bar.top)
+
+        // The pill must clear the system navigation-bar inset and still float
+        // just above it, never glued to the window edge.
+        val activity = compose.activity
+        val density = activity.resources.displayMetrics.density
+        val navBottomPx = androidx.core.view.ViewCompat.getRootWindowInsets(activity.window.decorView)
+            ?.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars())?.bottom ?: 0
+        val navBottomDp = (navBottomPx / density).dp
+        val gap = root.bottom - bar.bottom
+        assertTrue("the pill must clear the navigation-bar inset ($navBottomDp), gap was $gap", gap >= navBottomDp)
+        assertTrue(
+            "the pill must float within 24dp above the inset (gap $gap, inset $navBottomDp)",
+            gap <= navBottomDp + 24.dp,
+        )
     }
 
     @Test
-    fun atExpandedWidthThePrimaryNavigationIsARail() {
-        launch(widthDp = 1000)
+    fun atCompactWidthThePrimaryNavigationIsAFloatingPill() {
+        assertOneFloatingPillAt(widthDp = 400)
+    }
 
-        compose.onNodeWithTag("primary-nav-bar").assertDoesNotExist()
-        compose.onNodeWithText("Explore").assertIsDisplayed()
-        compose.onNodeWithText("My recipes").assertIsDisplayed()
-
-        val rail = compose.onNodeWithTag("primary-nav-rail").getUnclippedBoundsInRoot()
-        assertEquals("the rail must start at the shell's leading edge", 0.dp, rail.left)
-        assertTrue("the rail must have width, was $rail", rail.right > rail.left)
+    @Test
+    fun atExpandedWidthThePrimaryNavigationIsStillAFloatingPill() {
+        assertOneFloatingPillAt(widthDp = 1100)
     }
 
     @Test
@@ -273,12 +307,43 @@ class ShellTest {
     }
 
     /**
+     * The app has one appearance. The window itself must be dark and start on
+     * the navy canvas, not the platform's light background, or the cold-start
+     * splash flashes white before Compose draws.
+     */
+    @Test
+    fun theWindowThemeIsDarkAndStartsOnTheNavyCanvas() {
+        val scenario = androidx.test.core.app.ActivityScenario.launch(MainActivity::class.java)
+        try {
+            scenario.onActivity { activity ->
+                val background = android.util.TypedValue()
+                assertTrue(
+                    "Theme.Cuppa must set a windowBackground",
+                    activity.theme.resolveAttribute(android.R.attr.windowBackground, background, true),
+                )
+                assertEquals(
+                    "the window must start on the navy canvas",
+                    0xFF0B1538.toInt(),
+                    androidx.core.content.ContextCompat.getColor(activity, background.resourceId),
+                )
+
+                val light = android.util.TypedValue()
+                activity.theme.resolveAttribute(android.R.attr.isLightTheme, light, true)
+                assertEquals("Theme.Cuppa must not be a light theme", 0, light.data)
+            }
+        } finally {
+            scenario.close()
+        }
+    }
+
+    /**
      * The way back to a running brew, and every screen's first content,
      * must sit clear of the wordmark.
      */
     @Test
     fun contentSitsClearOfTheWordmark() {
         launch(widthDp = 400, thenNavigateTo = Routes.recipe("hoffmann-ultimate-v60"))
+        waitForText("Start guided brew")
         compose.onNodeWithText("Start guided brew").performScrollTo().performClick()
         waitForText("Start")
         compose.onNodeWithText("Start").performScrollTo().performClick()
@@ -299,6 +364,9 @@ class ShellTest {
         launch(widthDp = 400)
         assertEquals(Routes.EXPLORE, currentRoute())
 
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithTag("featured-spread").fetchSemanticsNodes().isNotEmpty()
+        }
         compose.onNodeWithTag("featured-spread").performClick()
         waitForText("Start guided brew")
 
@@ -312,6 +380,7 @@ class ShellTest {
         assertEquals(Routes.EXPLORE, currentRoute())
 
         // The first grid card's summary text: a spot that is not the title and not the heart.
+        waitForText("A large cone brew with a swirl and continuous main pour.")
         compose.onNodeWithText("A large cone brew with a swirl and continuous main pour.").performScrollTo().performClick()
         waitForText("Start guided brew")
 

@@ -3,47 +3,51 @@ package com.cuppa.coffee.ui.navigation
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
-import androidx.compose.material3.NavigationRailItemDefaults
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.cuppa.coffee.R
 import com.cuppa.coffee.ui.components.CanvasBackdrop
 import com.cuppa.coffee.ui.components.CuppaIcon
 import com.cuppa.coffee.ui.components.CuppaIcons
+import com.cuppa.coffee.ui.components.GlassBackdropLayer
 import com.cuppa.coffee.ui.components.Wordmark
 import com.cuppa.coffee.ui.theme.CuppaShape
+import com.cuppa.coffee.ui.theme.CuppaSpace
 import com.cuppa.coffee.ui.theme.CuppaTheme
 import com.cuppa.coffee.ui.theme.CuppaWidth
 import com.cuppa.coffee.ui.theme.ProvideCuppaMetrics
 import com.cuppa.coffee.ui.theme.cuppaWidthFor
 import kotlin.math.roundToInt
 
-/** The same destinations are available in the bottom bar and the rail. */
+/** The same destinations are available everywhere, in the one floating pill. */
 private enum class TopLevel(
     val route: String,
     @StringRes val label: Int,
@@ -57,7 +61,8 @@ private enum class TopLevel(
 /**
  * The app shell: the wordmark header and the primary navigation, over a canvas
  * backdrop. Doc 01 chooses the layout from the **available width**, never the
- * device name, and doc 04 puts the rail at 960 and above.
+ * device name; the navigation itself is the same floating glass pill at every
+ * width, which is the one piece of chrome the reference keeps on top.
  *
  * The brewer's rule is deliberately not rendered here: it belongs to content,
  * below a recipe title or beside the live target heading.
@@ -71,35 +76,23 @@ fun Shell(
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val width = cuppaWidthFor(maxWidth.value.roundToInt())
-        val useRail = width == CuppaWidth.EXPANDED
 
         // The canvas is the room the glass refracts; every screen sits on it.
         CanvasBackdrop(Modifier.matchParentSize())
 
         ProvideCuppaMetrics(width) {
-            val colors = CuppaTheme.colors
-
             Scaffold(
                 containerColor = Color.Transparent,
                 contentWindowInsets = WindowInsets.safeDrawing,
                 topBar = { WordmarkBar() },
-                bottomBar = {
-                    if (!useRail) PrimaryNavBar(currentRoute, onNavigate)
-                },
+                bottomBar = { PrimaryNavBar(currentRoute, onNavigate) },
             ) { padding ->
-                Row(
+                Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(padding),
                 ) {
-                    if (useRail) PrimaryNavRail(currentRoute, onNavigate)
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight(),
-                    ) {
-                        content()
-                    }
+                    content()
                 }
             }
         }
@@ -127,102 +120,131 @@ private fun WordmarkBar() {
 }
 
 /**
- * Doc 01 forbids pills, so the selected destination does not use Material's
- * pill indicator: it gets the `selected` fill and an `accentInk` outline, and
- * the icon tint and label weight change with it.
+ * One destination in the pill. Selection is never colour alone (doc 01
+ * §Color, Controls): the active item takes the `selected` fill and an
+ * `accentInk` ring, and its icon tint and label weight change with it. The
+ * [selectable] semantics expose the state to assistive technology.
  */
 @Composable
-private fun NavIcon(item: TopLevel, selected: Boolean) {
+private fun NavItem(
+    item: TopLevel,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val colors = CuppaTheme.colors
+    val type = CuppaTheme.type
 
-    Box(
-        modifier = Modifier
+    Column(
+        modifier = modifier
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
             .then(
                 if (selected) {
-                    Modifier
-                        .background(colors.selected, CuppaShape.control)
-                        .border(1.dp, colors.accentInk, CuppaShape.control)
+                    Modifier.shadow(
+                        elevation = 8.dp,
+                        shape = CuppaShape.chip,
+                        clip = false,
+                        ambientColor = colors.accentInk,
+                        spotColor = colors.accentInk,
+                    )
                 } else {
                     Modifier
                 },
             )
-            .padding(horizontal = 12.dp, vertical = 4.dp),
-        contentAlignment = Alignment.Center,
+            .clip(CuppaShape.chip)
+            .then(
+                if (selected) {
+                    Modifier
+                        .background(colors.selected)
+                        .border(1.dp, colors.accentInk, CuppaShape.chip)
+                } else {
+                    Modifier
+                },
+            )
+            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+            .testTag("primary-nav-item")
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
         CuppaIcon(
             icon = item.icon,
             tint = if (selected) colors.accentInk else colors.secondaryInk,
         )
+        Text(
+            text = stringResource(item.label),
+            style = if (selected) type.control else type.meta,
+            color = if (selected) colors.ink else colors.secondaryInk,
+        )
     }
 }
 
-@Composable
-private fun NavLabel(item: TopLevel, selected: Boolean) {
-    val colors = CuppaTheme.colors
-    val type = CuppaTheme.type
-
-    Text(
-        text = stringResource(item.label),
-        style = if (selected) type.control else type.meta,
-        color = if (selected) colors.ink else colors.secondaryInk,
-    )
-}
-
+/**
+ * The primary navigation: one floating glass pill at every width, centred and
+ * inset from the screen edges. It sits in the Scaffold's bottom bar, so the
+ * content slot reserves its height and no screen's last element hides under
+ * it, and it pads for the navigation-bar inset itself. The pill is a
+ * `navBar` capsule over the blurred canvas rather than a Material container,
+ * so the rim, specular and fill stay under doc 01's control.
+ */
 @Composable
 private fun PrimaryNavBar(currentRoute: String?, onNavigate: (String) -> Unit) {
     val colors = CuppaTheme.colors
+    val spacing = CuppaTheme.spacing
 
-    NavigationBar(
-        modifier = Modifier.testTag("primary-nav-bar"),
-        containerColor = colors.surface,
-        contentColor = colors.ink,
-        tonalElevation = 0.dp,
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.navigationBars)
+            .padding(horizontal = spacing.margin, vertical = CuppaSpace.s12),
+        contentAlignment = Alignment.BottomCenter,
     ) {
-        TopLevel.entries.forEach { item ->
-            val selected = currentRoute == item.route
-            NavigationBarItem(
-                selected = selected,
-                onClick = { onNavigate(item.route) },
-                icon = { NavIcon(item, selected) },
-                label = { NavLabel(item, selected) },
-                alwaysShowLabel = true,
-                colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = colors.accentInk,
-                    unselectedIconColor = colors.secondaryInk,
-                    selectedTextColor = colors.ink,
-                    unselectedTextColor = colors.secondaryInk,
-                    indicatorColor = Color.Transparent,
-                ),
-            )
-        }
-    }
-}
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .shadow(
+                    elevation = 12.dp,
+                    shape = CuppaShape.navBar,
+                    clip = false,
+                    ambientColor = colors.shadowInk,
+                    spotColor = colors.shadowInk,
+                )
+                .testTag("primary-nav-bar"),
+        ) {
+            GlassBackdropLayer(Modifier.matchParentSize().clip(CuppaShape.navBar))
 
-@Composable
-private fun PrimaryNavRail(currentRoute: String?, onNavigate: (String) -> Unit) {
-    val colors = CuppaTheme.colors
-
-    NavigationRail(
-        modifier = Modifier.testTag("primary-nav-rail"),
-        containerColor = colors.surface,
-        contentColor = colors.ink,
-    ) {
-        TopLevel.entries.forEach { item ->
-            val selected = currentRoute == item.route
-            NavigationRailItem(
-                selected = selected,
-                onClick = { onNavigate(item.route) },
-                icon = { NavIcon(item, selected) },
-                label = { NavLabel(item, selected) },
-                alwaysShowLabel = true,
-                colors = NavigationRailItemDefaults.colors(
-                    selectedIconColor = colors.accentInk,
-                    unselectedIconColor = colors.secondaryInk,
-                    selectedTextColor = colors.ink,
-                    unselectedTextColor = colors.secondaryInk,
-                    indicatorColor = Color.Transparent,
-                ),
-            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(CuppaShape.navBar)
+                    .background(colors.navPill)
+                    .border(1.dp, colors.glassLine, CuppaShape.navBar)
+                    .drawWithContent {
+                        drawContent()
+                        // The 1-unit top specular, inset so it stays inside
+                        // the capsule's rounded ends.
+                        val inset = size.height / 2f
+                        val y = 0.5.dp.toPx()
+                        drawLine(
+                            color = colors.glassSpecTop,
+                            start = Offset(inset, y),
+                            end = Offset(size.width - inset, y),
+                            strokeWidth = 1.dp.toPx(),
+                        )
+                    }
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TopLevel.entries.forEach { item ->
+                    NavItem(
+                        item = item,
+                        selected = currentRoute == item.route,
+                        onClick = { onNavigate(item.route) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
         }
     }
 }

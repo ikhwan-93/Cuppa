@@ -68,23 +68,30 @@ fun FeaturedSpread(
                     Modifier
                 },
             )
-            .clip(CuppaShape.featured)
-            .background(colors.raised)
-            .border(1.dp, colors.glassLine, CuppaShape.featured)
-            .drawWithContent {
-                drawContent()
-                // The 1-unit top specular, inset so it stays inside the corners.
-                val inset = 24.dp.toPx()
-                val y = 0.5.dp.toPx()
-                drawLine(
-                    color = colors.glassSpecTop,
-                    start = Offset(inset, y),
-                    end = Offset(size.width - inset, y),
-                    strokeWidth = 1.dp.toPx(),
-                )
-            },
+            .clip(CuppaShape.featured),
     ) {
         GlassBackdropLayer(Modifier.matchParentSize())
+
+        // The fill, rim and specular sit above the blurred canvas so the glass
+        // reads as one material; content is drawn above both.
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .background(colors.raised)
+                .border(1.dp, colors.glassLine, CuppaShape.featured)
+                .drawWithContent {
+                    drawContent()
+                    // The 1-unit top specular, inset so it stays inside the corners.
+                    val inset = 24.dp.toPx()
+                    val y = 0.5.dp.toPx()
+                    drawLine(
+                        color = colors.glassSpecTop,
+                        start = Offset(inset, y),
+                        end = Offset(size.width - inset, y),
+                        strokeWidth = 1.dp.toPx(),
+                    )
+                },
+        )
 
         if (wide) {
             Row(

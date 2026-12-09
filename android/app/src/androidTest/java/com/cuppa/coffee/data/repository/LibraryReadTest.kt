@@ -98,15 +98,23 @@ class LibraryReadTest {
     fun observeLibraryEmitsAndReEmitsAfterAChange() = runBlocking {
         val emissions = mutableListOf<LibrarySnapshot>()
         val job = launch { repository.observeLibrary().collect { emissions.add(it) } }
-        delay(400)
 
+        // Wait for the emission rather than sleeping a fixed time: this suite
+        // shares the device with the UI tests, so a loaded emulator can take
+        // longer than a fixed delay and drop a legitimate invalidation.
+        suspend fun awaitEmissions(count: Int) {
+            withTimeout(10_000) {
+                while (emissions.size < count) delay(10)
+            }
+        }
+
+        awaitEmissions(1)
         database.libraryDao().upsertRecipes(listOf(entityOf(valid(idA(), "One", "2026-02-01T00:00:00.000Z"))))
-        delay(400)
+        awaitEmissions(2)
         database.libraryDao().upsertFavorites(listOf(FavoriteEntity("latte")))
-        delay(400)
+        awaitEmissions(3)
         job.cancel()
 
-        assertTrue("expected at least three emissions, got ${emissions.size}", emissions.size >= 3)
         assertEquals(emptyList<String>(), emissions.first().favoriteIds)
         assertEquals(listOf("latte"), emissions.last().favoriteIds)
         assertEquals(listOf(idA()), emissions.last().recipes.map { it.wire.id })

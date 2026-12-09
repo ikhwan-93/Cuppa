@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Doc 01 canvas. The window uses it before Compose draws, so the
+         cold-start splash never flashes white. -->
+    <color name="canvas">#FF0B1538</color>
+</resources>
