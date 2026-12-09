@@ -108,6 +108,7 @@ describe('type tokens', () => {
     // Scoped to `font-family` declaration values, not the whole file: a
     // comment containing the word "serif" must not fail this suite.
     const familyValues = [...css.matchAll(/font-family:\s*([^;]+);/g)].map((match) => match[1] ?? '');
+    expect(familyValues.length).toBeGreaterThan(0);
     for (const value of familyValues) {
       expect(value).not.toMatch(/(^|[^-])serif/);
     }

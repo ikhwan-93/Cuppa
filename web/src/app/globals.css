@@ -629,12 +629,22 @@
 
   /* Filter chips: the `surface` face as a pill. Selection is never signalled
      by colour alone (doc 01 §Color, Controls): the pressed chip takes the
-     `selected` fill, an `accentInk` inset ring that sits inside the 1-unit
-     `glassLine` rim (so the rim and the `glassSpecTop` specular that every
-     glass face carries are untouched), and a check indicator. The check is
-     the app's existing `check` glyph (Icon.tsx, Lucide `M20 6 9 17l-5-5`)
-     drawn by a pseudo-element, so a chip needs no extra markup; it is
-     decorative to AT, which reads `aria-pressed`. */
+     `selected` fill, an `accentInk` inset ring drawn INSIDE the 1-unit
+     `glassLine` rim (so the rim is never replaced by the accent), and a check
+     indicator. The check is the app's existing `check` glyph (Icon.tsx, Lucide
+     `M20 6 9 17l-5-5`); it is decorative to AT, which reads `aria-pressed`.
+
+     Box-shadow order is load-bearing: CSS paints shadows front to back, the
+     FIRST shadow is drawn ON TOP. So `glassSpecTop` is listed before the inset
+     ring, and the ring must never move above it — a 2-unit ring listed first
+     would paint over the 1-unit specular band and a selected chip would lose
+     the top specular every glass face is required to carry.
+
+     Under `forced-colors: active` the browser strips `box-shadow`, so the
+     accent ring does not exist in that mode; the `::after` check survives
+     (its `background-color` is forced to a system colour while `mask-image`
+     still masks it) and carries the non-colour signal alone. Correct, but do
+     not assume the ring is part of the selected contract in every mode. */
   .glass-chip {
     display: inline-flex;
     align-items: center;
@@ -646,19 +656,25 @@
   .glass-chip[aria-pressed='true'] {
     background-color: var(--color-selected);
     color: var(--color-ink);
-    /* Inset ring: drawn inside the rim, so the rim stays 1 unit of
-       `glassLine` and the top specular stays on top of it. */
-    box-shadow: inset 0 0 0 2px var(--color-accentInk), var(--glass-spec-top), var(--glass-shadow);
+    /* Specular FIRST so it paints on top of the inset ring (see above); the
+       ring is second so it sits under the specular but inside the rim; the
+       outer `--glass-shadow` goes last, and its position does not matter
+       because outer shadows always paint below the box. */
+    box-shadow: var(--glass-spec-top), inset 0 0 0 2px var(--color-accentInk), var(--glass-shadow);
   }
 
-  /* The check indicator, laid out by the chip's own flex gap. A drawn SVG
-     in a data URI rather than a text glyph, so it needs no font. The path is
-     the app's existing `check` icon (Icon.tsx). */
-  .glass-chip[aria-pressed='true']::after {
+  /* The check indicator. Present on EVERY chip so its 18x18 box is always
+     reserved and selecting a chip cannot reflow the row (doc 01: no reflow on
+     a state change); it is only painted when pressed. This mirrors the app's
+     existing segmented pattern, which always renders the `check` icon and
+     toggles `visible`/`invisible`. A drawn SVG in a data URI rather than a text
+     glyph, so it needs no font. The path is Icon.tsx's `check`. */
+  .glass-chip::after {
     content: '';
     flex: none;
     width: 18px;
     height: 18px;
+    visibility: hidden;
     background-color: var(--color-accentInk);
     -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
     mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
@@ -666,6 +682,10 @@
     mask-repeat: no-repeat;
     -webkit-mask-position: center;
     mask-position: center;
+  }
+
+  .glass-chip[aria-pressed='true']::after {
+    visibility: visible;
   }
 
   /* Sparse paper fiber on the featured plate only, kept from doc 01. */
