@@ -315,6 +315,27 @@ $env:Path = "$env:ANDROID_HOME\platform-tools;$env:Path"
 - Remaining for this lane: the owner's visual judgement of the card, and a real link-preview
   unfurl (Slack/X/Facebook) after the deploy.
 
+### Android adaptive icon (2026-12-09, `dcf8c96`)
+- Background `#2A201B` (doc 01 dark `surface`), chosen because it is within a few points of
+  the logo's measured backdrop (`#22150F`-`#3C2E28`), so the layers read as one piece and no
+  new palette value was invented. The web cool palette is deliberately not carried over.
+- `mipmap-anydpi-v26/ic_launcher.xml` is the adaptive icon: background colour, foreground at
+  60% of the 108 dp canvas (inside the 66 dp safe zone), and a `<monochrome>` layer for
+  Android 13 themed icons. Lint requires the monochrome tag on the base adaptive file, so
+  there is no -v33 copy.
+- Foreground/monochrome PNGs at all five densities are keyed out of the JPEG by luminance and
+  colour-unmixed against the measured background; edges land clean and the dark gaps read as
+  the background. API 24-25 keep a rounded `ic_launcher.png` plus a circular
+  `ic_launcher_round.png` (the manifest now names the round one).
+- `android/scripts/make-adaptive-icon.ps1` regenerates every layer from
+  `web/src/app/icon.png`; re-run it after a logo change. Docs 04 records the contract.
+- Evidence: `:app:lintDebug` **0 errors / 16 warnings** (was 17; the two new icon checks -
+  round shape and monochrome - were fixed rather than suppressed), `:app:assembleDebug`
+  green, `:app:testDebugUnitTest --rerun-tasks` **240 tests / 0 failures**, and
+  `aapt2 dump badging` reports `res/mipmap-anydpi-v26/ic_launcher.xml` for every density.
+- Not checked on a device: no emulator or Redmi was attached during the change, so the
+  themed-icon and mask behaviour is authored to spec but unseen on a launcher.
+
 ### Merged to `main` 2026-12-09
 - PRs #5 (`mobile-and-wake-lock`, `b0fa18d`) and #6 (`brand-icons`, `2d0611f`) also merged:
   wake lock during a brew plus touch-target fixes, and the owner's logo wired into Android
@@ -511,9 +532,9 @@ $env:Path = "$env:ANDROID_HOME\platform-tools;$env:Path"
    - Still open: someone must watch the Hedrick 1-2-1 video before its note counts as
      verified.
 2. ~~Logo decision~~ **Done 2026-12-09:** the supplied `shared/brand/icon.jpg` is now the
-   app icon on Android and web (iOS already had it). Remaining visual work: an adaptive
-   Android icon (needs a background decision, the master has no transparency) and a social
-   card; plus the doc 06 copy and visual judgement passes.
+   app icon on Android and web (iOS already had it), and Android carries an adaptive icon
+   with a monochrome layer (`dcf8c96`). Remaining visual work: the owner's visual judgement
+   of the social card and the launcher, plus the doc 06 copy and visual judgement passes.
 3. Git author identity.
 4. ~~Merge the Phase 1 PR, push `mobile-and-wake-lock`, deploy to Vercel.~~ **All done:** Phase
    1 PR merged (`511fe38`), `mobile-and-wake-lock` merged (`b0fa18d`), and the site is live at
@@ -533,8 +554,9 @@ $env:Path = "$env:ANDROID_HOME\platform-tools;$env:Path"
 3. **Redmi real-device check**: install, add a recipe, run a brew, confirm storage and the
    wake lock on the physical phone. Emulators only so far.
 4. **iOS sign-in**: one manual sign-in on a Mac or TestFlight build; no simulator here.
-5. **Adaptive Android icon**: needs a background colour from the owner, then regenerate
-   the layer list. Blocked on a decision.
+5. ~~**Adaptive Android icon**~~ **Done 2026-12-09 (`dcf8c96`)**: background `#2A201B`,
+   safe-zone foreground, monochrome layer. See section 4, "Android adaptive icon". Open
+   only: a launcher look on a real device.
 6. ~~**Social/OpenGraph card** for link previews on the live site.~~ **Done 2026-12-09
    (`8b93dde`)** - see section 4, "Social/OpenGraph card". Open only: the owner's visual
    judgement, and a real unfurl check after deploy.
