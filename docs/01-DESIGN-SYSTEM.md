@@ -12,7 +12,7 @@
 
 Use hex and `rgb()` as the normative sRGB channel values; there is one palette and no alternate scheme. No framework-generated colors, dynamic wallpaper colors, or opacity on text. Material blur is permitted on web only, per Tactile surfaces. Do not use `accentFill` as generic ink.
 
-> **Amendment, 2026-12-09 — navy glass, all platforms.** By explicit product request the whole app adopts one navy glass appearance, measured from the reference screenshot: a deep navy gradient canvas with two glow pools, translucent blue glass faces with a bright rim and a top specular, and no paper texture. The serif display face and the brewer art stay. The app has one appearance and does not follow the system light/dark setting. Text never becomes translucent; it sits on a glass face or on `overlay`, which stays opaque enough for AA.
+> **Amendment, 2026-12-09 — navy glass, all platforms.** By explicit product request the whole app adopts one navy glass appearance, measured from the reference screenshot: a deep navy gradient canvas with two glow pools, translucent blue glass faces with a bright rim and a top specular, and no paper texture. The sample has no serif face anywhere: titles, the wordmark, section heads and figures are all set in the one sans face, and the brewer art stays. The app has one appearance and does not follow the system light/dark setting. Text never becomes translucent; it sits on a glass face or on `overlay`, which stays opaque enough for AA.
 
 | Token | Value | Usage |
 |---|---|---|
@@ -52,19 +52,19 @@ Use hex and `rgb()` as the normative sRGB channel values; there is one palette a
 
 | Role | Family & weight | Compact size/line | Regular size/line | Tracking |
 |---|---|---|---|---|
-| Wordmark | Playfair Display 600 | 24/28 | 28/32 | −.015 em |
-| Display | Playfair Display 500 | 36/44 | 56/64 | −.025 em |
-| Recipe title | Playfair Display 500 | 32/40 | 44/52 | −.020 em |
-| Section | Playfair Display 500 | 24/32 | 28/36 | −.010 em |
-| Card title | Playfair Display 500 | 20/28 | 24/32 | 0 |
+| Wordmark | Manrope 600 | 24/28 | 28/32 | −.015 em |
+| Display | Manrope 500 | 36/44 | 56/64 | −.025 em |
+| Recipe title | Manrope 500 | 32/40 | 44/52 | −.020 em |
+| Section | Manrope 500 | 24/32 | 28/36 | −.010 em |
+| Card title | Manrope 500 | 20/28 | 24/32 | 0 |
 | Body | Manrope 400 | 16/24 | 16/24 | 0 |
 | Control | Manrope 600 | 14/20 | 14/20 | 0 |
 | Meta | Manrope 500 | 12/16 | 12/16 | .015 em |
-| Figure | IBM Plex Mono 500 | 22/32 | 24/32 | 0 |
-| Live | IBM Plex Mono 500 | 48/56 | 64/72 | 0 |
-| Numeric inline | IBM Plex Mono 500 | inherit size/line | inherit size/line | 0 |
+| Figure | Manrope 500 | 22/32 | 24/32 | 0 |
+| Live | Manrope 500 | 48/56 | 64/72 | 0 |
+| Numeric inline | Manrope 500 | inherit size/line | inherit size/line | 0 |
 
-Bundle OFL font assets and license files from [Google Fonts](https://fonts.google.com/): Playfair Display (500/600), Manrope (400/500/600), IBM Plex Mono (500). Bundle only upright faces; generate static instances at those weights for native. Web `next/font/local` WOFF2, `display: swap`; fallbacks Georgia, system-ui, ui-monospace respectively. Android `FontFamily(Font(R.font.playfair_display_medium, FontWeight.Medium), …)` and equivalent families for Manrope and Plex; `fontFeatureSettings = "'tnum' 1, 'lnum' 1"` on numeric styles. SwiftUI load the corresponding static TTFs using `UIAppFonts` (doc 05), use `.custom("PlayfairDisplay-Medium", size: …, relativeTo: .title)` and equivalents `Manrope-Regular`, `Manrope-Medium`, `Manrope-SemiBold`, `IBMPlexMono-Medium`; `.monospacedDigit()` on numeric text. Check PostScript names via `UIFont` at runtime in debug; if custom fonts fail, use system serif/default/monospaced respectively. Web numeric spans/inputs use Plex and `font-variant-numeric: tabular-nums lining-nums`, not `font-feature-settings` alone. Font fallback must retain equal cell widths. Use geometric sans for unit labels when adjacent to figures; numeric values remain in Plex, including ratios and temperatures inside prose (prefer structured UI over numeric prose). Right-align numbers in stages and calculator rows; reserve at least `5ch` for `mm:ss`; do not animate digit widths. Respect native accessibility sizes and browser zoom; wrap, stack and scroll before reducing type. No fixed-height text containers at larger sizes.
+Bundle OFL font assets and license files from [Google Fonts](https://fonts.google.com/): Manrope (400/500/600) — the only bundled family, since every role in the table above is Manrope. Bundle only upright faces; generate static instances at those weights for native. Web `next/font/local` WOFF2, `display: swap`; fallbacks `system-ui, sans-serif`. Android `FontFamily(Font(R.font.manrope_regular, FontWeight.Normal), Font(R.font.manrope_medium, FontWeight.Medium), Font(R.font.manrope_semibold, FontWeight.SemiBold))`; `fontFeatureSettings = "'tnum' 1, 'lnum' 1"` on numeric styles. SwiftUI load the corresponding static TTFs using `UIAppFonts` (doc 05), use `.custom("Manrope-Regular", size: …, relativeTo: .title)` and the equivalents `Manrope-Medium`, `Manrope-SemiBold`; `.monospacedDigit()` on numeric text. Check PostScript names via `UIFont` at runtime in debug; if custom fonts fail, use the system default sans on each platform. Web numeric spans/inputs use Manrope and `font-variant-numeric: tabular-nums lining-nums`, not `font-feature-settings` alone. Font fallback must retain equal cell widths. Use geometric sans for unit labels when adjacent to figures; numeric values remain in Manrope, including ratios and temperatures inside prose (prefer structured UI over numeric prose). Right-align numbers in stages and calculator rows; reserve at least `5ch` for `mm:ss`; do not animate digit widths. Respect native accessibility sizes and browser zoom; wrap, stack and scroll before reducing type. No fixed-height text containers at larger sizes.
 
 ## Spacing, shape, and layout
 
