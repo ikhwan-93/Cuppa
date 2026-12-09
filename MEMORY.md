@@ -338,6 +338,27 @@ $env:Path = "$env:ANDROID_HOME\platform-tools;$env:Path"
   cropping to the mark's bounding box before scaling (56% now refers to the glyph, not the
   canvas); the script and docs were updated and the launcher now matches neighbouring icons.
 
+### Android header overlap and card taps (2026-12-09, `4849786`)
+- Root cause of the header hiding content: `MainActivity` had no `android:theme`, so it ran
+  under the platform default with a window ActionBar. A second "Cuppa" title bar stacked
+  above the Compose wordmark and threw off the Scaffold's insets, so content drew under the
+  header. Fixed with `res/values/themes.xml` (`Theme.Cuppa`, parent
+  `android:Theme.Material.Light.NoActionBar`) named in the manifest, plus
+  `windowInsetsPadding(WindowInsets.statusBars)` on the wordmark row, because the Scaffold
+  applies safe insets to its content slot but not to a custom top bar.
+- Featured plate and grid cards now open the recipe from anywhere on them; the favourite
+  toggle stays a separate hit area and a tap on it does not navigate. Web keeps its
+  title-only link (not changed here).
+- Guided brew + Back: by design the timer keeps running in the foreground service, the app
+  returns to the previous screen and a "Return to brew" button appears above the content.
+  That button was the element hidden under the header; it is fully visible after the fix.
+- Evidence (Redmi Note 9S, API 35): 118/118 instrumented tests, lint 0 errors / 55 warnings,
+  and the real flow run by hand: card body tap -> detail -> Start guided brew -> Start ->
+  Back -> "Return to brew" visible, no crash. The new instrumented tests cover the real
+  activity's ActionBar, the wordmark's status-bar clearance, both card tap targets, and the
+  Return-to-brew clearance. Two unit tests fail (`HardcodedCopyTest`) from the separate
+  hardcoded-strings lane that is still in the working tree; they are not from this change.
+
 ### Redmi Note 9S real-device check (2026-12-09)
 - Device: `2fab58ef`, Redmi Note 9S `curtana`, LineageOS 22.2 nightly, **Android 15 (API 35)**,
   debug APK `com.cuppa.coffee` 1.0.0 (versionCode 1, targetSdk 36).
@@ -610,8 +631,13 @@ $env:Path = "$env:ANDROID_HOME\platform-tools;$env:Path"
    wake lock on the physical phone. Emulators only so far.~~ **Done 2026-12-09** on
    `2fab58ef` (Android 15): recipe persisted through a cold restart, timer reconciled across
    screen-off, background-cue service/notification and its Pause/Finish controls exercised.
-   See section 4, "Redmi Note 9S real-device check". Open only: audible/haptic cues (needs a
-   human), themed icons (off on this launcher), and API 24-25 legacy icons.
+   See section 4, "Redmi Note 9S real-device check". The owner has since confirmed the tone
+   and haptic pulse work on the phone. Open only: themed icons (off on this launcher) and
+   the API 24-25 legacy icons.
+   Follow-up found and fixed the same day (`4849786`): the header hid content on the home
+   and recipe screens (missing NoActionBar theme + un-padded wordmark) and only the recipe
+   title opened it; the whole card is now the tap target. See "Android header overlap and
+   card taps".
 4. **iOS sign-in and screen-awake on hardware**: one manual sign-in on a Mac or TestFlight
    build, and one brew watched with the screen on. No simulator or Mac here, so both are
    compiled and unit-tested only.
@@ -633,7 +659,11 @@ $env:Path = "$env:ANDROID_HOME\platform-tools;$env:Path"
 9. **Android release build** still does not exist: `app/build.gradle.kts` has no
    `buildTypes`/`signingConfig`, and `versionCode = 1` / `versionName = "1.0.0"`. Debug-only
    today. Hard-coded English also remains in `BrewScreen`, `EditorRoute`, `SettingsRoute`,
-   `RecipeDetailScreen` and `CuppaNavHost`.
+   `RecipeDetailScreen` and `CuppaNavHost`. **In progress in the working tree (not committed,
+   not mine to commit in the header lane):** `HardcodedCopyTest.kt` (untracked, currently red
+   with 2 failures) plus partial `stringResource` moves in `BrewScreen`, `StorageNotice`,
+   `LibraryScreen`, `RecipeDetailScreen` and `strings.xml`; the remaining literals are in
+   `EditorRoute`, `CuppaNavHost` and `SettingsRoute`.
 
 One lane at a time. The user found three parallel sync jobs hard to follow.
 
