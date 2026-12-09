@@ -32,7 +32,7 @@ const NAVY_HEX: Record<string, string> = {
   overlayOpaque: '#0F193A',
   ink: '#FFFFFF',
   secondaryInk: '#DFECFC',
-  mutedInk: '#7D8FB5',
+  mutedInk: '#B6C4DE',
   accentInk: '#5CBAFF',
   accentFill: '#5CBAFF',
   onAccent: '#06122E',

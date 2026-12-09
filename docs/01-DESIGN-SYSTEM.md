@@ -31,7 +31,7 @@ Use hex and `rgb()` as the normative sRGB channel values; there is one palette a
 | `overlayOpaque` | `#0F193A` | Web-only opaque stand-in for an `overlay` face |
 | `ink` | `#FFFFFF` | Titles, digits, body |
 | `secondaryInk` | `#DFECFC` | Metadata and instructions |
-| `mutedInk` | `#7D8FB5` | Helpers, never disabled by color alone |
+| `mutedInk` | `#B6C4DE` | Helpers, never disabled by color alone. Lightened from the sample's measured `#7D8FB5`, which composites to 2.45:1 on a `raised` glass face, 2.94:1 on a `surface` face and 3.89:1 on the canvas top, clearing 4.5:1 only at the canvas bottom; it is used at 48 small-label sites. `#B6C4DE` is the closest value to the sample's hue that clears 4.5:1 on the worst glass face. |
 | `accentInk` | `#5CBAFF` | Links, current target marker, focus outline |
 | `accentFill` | `#5CBAFF` | Primary button |
 | `onAccent` | `#06122E` | Primary button text; must clear 4.5:1 on `accentFill` |
