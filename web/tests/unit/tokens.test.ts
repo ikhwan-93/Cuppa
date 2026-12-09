@@ -94,13 +94,25 @@ describe('shape and elevation tokens', () => {
 });
 
 describe('type tokens', () => {
-  test('the three families map to bundled fonts with documented fallbacks', () => {
-    expect(css).toContain('Georgia');
+  test('the only family is Manrope, with a system sans fallback', () => {
+    expect(css).toMatch(/--font-sans:\s*var\(--font-manrope\), system-ui, sans-serif;/);
     expect(css).toContain('system-ui');
-    expect(css).toContain('ui-monospace');
-    expect(css).toMatch(/--font-display:[^;]*var\(--font-playfair\)/);
-    expect(css).toMatch(/--font-sans:[^;]*var\(--font-manrope\)/);
-    expect(css).toMatch(/--font-mono:[^;]*var\(--font-plex-mono\)/);
+    // Doc 01 §Type (Task 2b): one sans face, no serif and no monospace.
+    expect(css).not.toContain('--font-display');
+    expect(css).not.toContain('--font-mono');
+    expect(css).not.toContain('--font-playfair');
+    expect(css).not.toContain('--font-plex-mono');
+    expect(css).not.toContain('Georgia');
+    expect(css).not.toContain('ui-monospace');
+    expect(css).not.toMatch(/(^|[^-])serif/);
+  });
+
+  test('no rule asks for a family other than the sans', () => {
+    const families = [...css.matchAll(/font-family:\s*([^;]+);/g)].map((match) => (match[1] ?? '').trim());
+    expect(families.length).toBeGreaterThan(0);
+    for (const family of families) {
+      expect(family).toBe('var(--font-sans)');
+    }
   });
 
   test('numeric styles use tabular lining figures', () => {

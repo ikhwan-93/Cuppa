@@ -95,11 +95,10 @@
     radial-gradient(100% 80% at 92% 92%, rgb(64 200 255 / 0.16), transparent 60%);
 }
 
-/* Font families delegate to the bundled next/font/local variables. */
+/* Doc 01 §Type: one family. Every type role is Manrope, so `--font-sans` is
+   the only family the app declares. */
 @theme inline {
-  --font-display: var(--font-playfair), Georgia, serif;
   --font-sans: var(--font-manrope), system-ui, sans-serif;
-  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
 }
 
 @layer base {
@@ -171,7 +170,7 @@
   h1,
   h2,
   h3 {
-    font-family: var(--font-display);
+    font-family: var(--font-sans);
     font-weight: 500;
     color: var(--color-ink);
     text-wrap: balance;
@@ -399,7 +398,7 @@
 
   /* ---------- Type roles ---------- */
   .type-wordmark {
-    font-family: var(--font-display);
+    font-family: var(--font-sans);
     font-weight: 600;
     font-size: 24px;
     line-height: 28px;
@@ -407,7 +406,7 @@
   }
 
   .type-display {
-    font-family: var(--font-display);
+    font-family: var(--font-sans);
     font-weight: 500;
     font-size: 36px;
     line-height: 44px;
@@ -415,7 +414,7 @@
   }
 
   .type-recipe-title {
-    font-family: var(--font-display);
+    font-family: var(--font-sans);
     font-weight: 500;
     font-size: 32px;
     line-height: 40px;
@@ -423,7 +422,7 @@
   }
 
   .type-section {
-    font-family: var(--font-display);
+    font-family: var(--font-sans);
     font-weight: 500;
     font-size: 24px;
     line-height: 32px;
@@ -431,7 +430,7 @@
   }
 
   .type-card-title {
-    font-family: var(--font-display);
+    font-family: var(--font-sans);
     font-weight: 500;
     font-size: 20px;
     line-height: 28px;
@@ -451,7 +450,7 @@
   }
 
   .type-figure {
-    font-family: var(--font-mono);
+    font-family: var(--font-sans);
     font-weight: 500;
     font-size: 22px;
     line-height: 32px;
@@ -459,7 +458,7 @@
   }
 
   .type-live {
-    font-family: var(--font-mono);
+    font-family: var(--font-sans);
     font-weight: 500;
     font-size: 48px;
     line-height: 56px;
@@ -735,7 +734,7 @@
   }
 
   .figure {
-    font-family: var(--font-mono);
+    font-family: var(--font-sans);
     font-weight: 500;
     font-variant-numeric: tabular-nums lining-nums;
     font-feature-settings: 'tnum' 1, 'lnum' 1;

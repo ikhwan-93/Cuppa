@@ -8,28 +8,12 @@ import { curatedIds } from '@/core/catalog';
 import { siteMetadata } from './site-metadata';
 import './globals.css';
 
-const playfair = localFont({
-  src: '../assets/fonts/playfair-display-latin.woff2',
-  variable: '--font-playfair',
-  display: 'swap',
-  weight: '500 600',
-  fallback: ['Georgia'],
-});
-
 const manrope = localFont({
   src: '../assets/fonts/manrope-latin.woff2',
   variable: '--font-manrope',
   display: 'swap',
   weight: '400 600',
   fallback: ['system-ui'],
-});
-
-const plexMono = localFont({
-  src: '../assets/fonts/ibm-plex-mono-500-latin.woff2',
-  variable: '--font-plex-mono',
-  display: 'swap',
-  weight: '500',
-  fallback: ['ui-monospace'],
 });
 
 export const metadata: Metadata = siteMetadata;
@@ -58,7 +42,7 @@ export default function RootLayout({ children }: { children: ReactNode }): React
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${playfair.variable} ${manrope.variable} ${plexMono.variable}`}
+      className={manrope.variable}
     >
       <body>
         <Script id="cuppa-theme-bootstrap" strategy="beforeInteractive">
