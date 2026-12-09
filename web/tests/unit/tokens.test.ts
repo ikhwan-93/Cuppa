@@ -21,54 +21,49 @@ function block(selector: string): string {
   throw new Error(`unterminated block ${selector}`);
 }
 
-const light = block('@theme {');
-const dark = block(':root[data-theme=\'dark\']');
+const theme = block('@theme {');
 
-const LIGHT_HEX: Record<string, string> = {
-  canvas: '#F0F3F8',
-  surface: '#FFFFFF',
-  raised: '#FFFFFF',
-  recessed: '#E8EDF5',
-  ink: '#0B1220',
-  secondaryInk: '#46536A',
-  mutedInk: '#4E5A73',
-  accentInk: '#0B57C2',
-  accentFill: '#0066CC',
-  onAccent: '#FFFFFF',
-  selected: '#DCE9FF',
-  controlLine: '#8491A5',
-  hairline: '#D9E0EB',
-  errorInk: '#B3261E',
-  successInk: '#2E6B3E',
-  shadowInk: '#0B1220',
-};
-
-const DARK_HEX: Record<string, string> = {
-  canvas: '#080B11',
-  surface: '#121823',
-  raised: '#1A2230',
-  recessed: '#0D121A',
-  ink: '#F2F6FC',
-  secondaryInk: '#B7C3D6',
-  mutedInk: '#93A0B5',
-  accentInk: '#7CBBFF',
-  accentFill: '#0A84FF',
-  onAccent: '#06101F',
-  selected: '#123456',
-  controlLine: '#5A6A82',
-  hairline: '#27313F',
+// Doc 01 §Color: one navy palette, no alternate scheme.
+const NAVY_HEX: Record<string, string> = {
+  canvas: '#0B1538',
+  canvasTop: '#123167',
+  surfaceOpaque: '#1C2E5A',
+  raisedOpaque: '#253B76',
+  overlayOpaque: '#0F193A',
+  ink: '#FFFFFF',
+  secondaryInk: '#DFECFC',
+  mutedInk: '#7D8FB5',
+  accentInk: '#5CBAFF',
+  accentFill: '#5CBAFF',
+  onAccent: '#06122E',
   errorInk: '#FF8A80',
   successInk: '#8FD6A0',
   shadowInk: '#000000',
 };
 
+// The translucent faces are authored as rgb() with an alpha channel.
+const NAVY_RGB: Record<string, string> = {
+  surface: 'rgb(90 140 255 / 0.2)',
+  raised: 'rgb(90 140 255 / 0.32)',
+  overlay: 'rgb(16 26 60 / 0.72)',
+  recessed: 'rgb(255 255 255 / 0.08)',
+  selected: 'rgb(90 140 255 / 0.38)',
+  controlLine: 'rgb(150 200 255 / 0.55)',
+  hairline: 'rgb(150 200 255 / 0.18)',
+};
+
 describe('color tokens', () => {
-  test.each(Object.entries(LIGHT_HEX))('light %s uses the web doc 01 hex', (role, hex) => {
-    expect(light).toContain(`--color-${role}: ${hex};`);
+  test.each(Object.entries(NAVY_HEX))('navy %s uses the web doc 01 hex', (role, hex) => {
+    expect(theme).toContain(`--color-${role}: ${hex};`);
   });
 
-  test.each(Object.entries(DARK_HEX))('dark %s uses the web doc 01 hex', (role, hex) => {
-    expect(dark).toContain(`--color-${role}: ${hex};`);
+  test.each(Object.entries(NAVY_RGB))('navy %s uses the web doc 01 rgb face', (role, value) => {
+    expect(theme).toContain(`--color-${role}: ${value};`);
+  });
+
+  test('there is no second scheme block', () => {
+    expect(css).not.toContain(":root[data-theme='dark']");
+    expect(css).not.toContain('[data-theme=');
   });
 
   test('no framework-generated colors are declared', () => {
@@ -77,28 +72,24 @@ describe('color tokens', () => {
 });
 
 describe('shape and elevation tokens', () => {
-  test('radii are control 10, card 16, featured 24, overlay 28', () => {
-    expect(light).toContain('--radius-control: 10px;');
-    expect(light).toContain('--radius-card: 16px;');
-    expect(light).toContain('--radius-featured: 24px;');
-    expect(light).toContain('--radius-overlay: 28px;');
+  test('radii are control 10, card 16, featured 24, overlay 28, chip and navBar 999', () => {
+    expect(theme).toContain('--radius-control: 10px;');
+    expect(theme).toContain('--radius-card: 16px;');
+    expect(theme).toContain('--radius-featured: 24px;');
+    expect(theme).toContain('--radius-overlay: 28px;');
+    expect(theme).toContain('--radius-chip: 999px;');
+    expect(theme).toContain('--radius-navBar: 999px;');
   });
 
-  test('light elevation uses both directional layers', () => {
-    expect(light).toMatch(/--shadow-e1:[^;]*0 1px 2px[^;]*0 4px 10px/);
-    expect(light).toMatch(/--shadow-e2:[^;]*0 2px 4px[^;]*0 8px 20px/);
-    expect(light).toMatch(/--shadow-e3:[^;]*0 4px 8px[^;]*0 16px 36px/);
+  test('elevation uses the doc 01 navy shadow layers', () => {
+    expect(theme).toMatch(/--shadow-e1:[^;]*0 2px 6px/);
+    expect(theme).toMatch(/--shadow-e2:[^;]*0 4px 12px/);
+    expect(theme).toMatch(/--shadow-e3:[^;]*0 8px 24px/);
   });
 
-  test('dark elevation uses the single dark layers', () => {
-    expect(dark).toMatch(/--shadow-e1:[^;]*0 2px 6px/);
-    expect(dark).toMatch(/--shadow-e2:[^;]*0 4px 12px/);
-    expect(dark).toMatch(/--shadow-e3:[^;]*0 8px 24px/);
-  });
-
-  test('paper faces keep the 1px top highlight in both themes', () => {
+  test('faces keep the 1px top specular', () => {
     expect(css).toMatch(/inset 0 1px 0/);
-    expect(dark).toMatch(/--paper-highlight:[^;]*0\.08/);
+    expect(theme).toMatch(/--paper-highlight:[^;]*0\.22/);
   });
 });
 
@@ -119,11 +110,11 @@ describe('type tokens', () => {
 
 describe('motion tokens', () => {
   test('durations are 100/140/200/140 ms on the shared curve', () => {
-    expect(light).toContain('--duration-gesture: 100ms;');
-    expect(light).toContain('--duration-color: 140ms;');
-    expect(light).toContain('--duration-modal-in: 200ms;');
-    expect(light).toContain('--duration-modal-out: 140ms;');
-    expect(light).toContain('--ease-standard: cubic-bezier(0.2, 0, 0, 1);');
+    expect(theme).toContain('--duration-gesture: 100ms;');
+    expect(theme).toContain('--duration-color: 140ms;');
+    expect(theme).toContain('--duration-modal-in: 200ms;');
+    expect(theme).toContain('--duration-modal-out: 140ms;');
+    expect(theme).toContain('--ease-standard: cubic-bezier(0.2, 0, 0, 1);');
   });
 
   test('reduced motion removes positional and scale motion', () => {
@@ -139,13 +130,10 @@ describe('tactile surfaces', () => {
     expect(css).toMatch(/width='64' height='64'|width="64" height="64"/);
   });
 
-  // The web cool palette drops the paper texture entirely (doc 01 amendment).
-  // Android/iOS keep the warm ceilings of .035/.018 and .022/.014.
-  test('web omits the paper texture in both themes', () => {
-    expect(light).toContain('--texture-linen-opacity: 0;');
-    expect(light).toContain('--texture-fiber-opacity: 0;');
-    expect(dark).toContain('--texture-linen-opacity: 0;');
-    expect(dark).toContain('--texture-fiber-opacity: 0;');
+  // Doc 01 §Color, Textures: linen 0, fiber 0 — no paper texture under glass.
+  test('web omits the paper texture', () => {
+    expect(theme).toContain('--texture-linen-opacity: 0;');
+    expect(theme).toContain('--texture-fiber-opacity: 0;');
   });
 
   test('textures are omitted under forced colors and increased contrast', () => {
@@ -155,14 +143,18 @@ describe('tactile surfaces', () => {
 });
 
 describe('glass material', () => {
-  // The fill alpha is the contrast lever; doc 01 sets the floor at .40 light.
-  test('glass fills stay at or above the documented floor', () => {
-    expect(light).toContain('--glass-fill: rgb(255 255 255 / 0.3);');
-    expect(light).toContain('--glass-fill-strong: rgb(255 255 255 / 0.46);');
-    expect(light).toContain('--glass-fill-overlay: rgb(255 255 255 / 0.66);');
-    expect(dark).toContain('--glass-fill: rgb(20 28 40 / 0.28);');
-    expect(dark).toContain('--glass-fill-strong: rgb(28 38 52 / 0.44);');
-    expect(dark).toContain('--glass-fill-overlay: rgb(28 38 52 / 0.6);');
+  // Doc 01 §Color: the three glass faces and the rim / specular recipe.
+  test('the glass faces use the doc 01 navy values', () => {
+    expect(theme).toContain('--glass-fill: rgb(90 140 255 / 0.2);');
+    expect(theme).toContain('--glass-fill-strong: rgb(90 140 255 / 0.32);');
+    expect(theme).toContain('--glass-fill-overlay: rgb(16 26 60 / 0.72);');
+    expect(theme).toContain('--glass-line: rgb(150 200 255 / 0.4);');
+    expect(theme).toContain('--glass-spec-top: inset 0 1px 0 rgb(255 255 255 / 0.22);');
+  });
+
+  test('web keeps the blur; native does not', () => {
+    expect(theme).toContain('--glass-blur: 24px;');
+    expect(theme).toContain('--glass-saturate: 180%;');
   });
 
   test('no isolation: it would create a backdrop root and kill the blur', () => {

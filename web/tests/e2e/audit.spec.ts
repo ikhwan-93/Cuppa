@@ -842,6 +842,51 @@ for (const route of ROUTES) {
   }
 }
 
+/**
+ * Doc 01 §Color: one navy appearance. The canvas is `#0B1538` (the bottom
+ * band of the gradient) and a glass face is a translucent blue fill, never
+ * an opaque surface — native platforms render the same translucent face, so
+ * a fully opaque web card would break parity.
+ */
+test('doc 01 §Color: the canvas is navy and a glass card is a translucent blue face', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await openAt(page, '/', 'light');
+
+  const measured = await page.evaluate(() => {
+    const parse = (value: string): { r: number; g: number; b: number; a: number } | null => {
+      const match = /^rgba?\(([^)]+)\)$/.exec(value.trim());
+      if (match === null) return null;
+      const parts = (match[1] ?? '').split(/[\s,/]+/).filter((part) => part !== '');
+      if (parts.length < 3) return null;
+      return {
+        r: Number.parseFloat(parts[0] ?? ''),
+        g: Number.parseFloat(parts[1] ?? ''),
+        b: Number.parseFloat(parts[2] ?? ''),
+        a: parts.length > 3 ? Number.parseFloat(parts[3] ?? '1') : 1,
+      };
+    };
+    const card = document.querySelector('.glass-card');
+    return {
+      body: parse(getComputedStyle(document.body).backgroundColor),
+      card: card === null ? null : parse(getComputedStyle(card).backgroundColor),
+    };
+  });
+
+  expect(measured.body, 'body background-color').not.toBeNull();
+  expect(measured.body?.r, 'body red channel').toBe(11);
+  expect(measured.body?.g, 'body green channel').toBe(21);
+  expect(measured.body?.b, 'body blue channel').toBe(56);
+  expect(measured.body?.a, 'body alpha').toBe(1);
+
+  expect(measured.card, 'first .glass-card background-color').not.toBeNull();
+  const card = measured.card;
+  if (card === null) return;
+  expect(card.a, `card fill alpha ${card.a}`).toBeLessThan(1);
+  expect(card.a, `card fill alpha ${card.a}`).toBeGreaterThan(0);
+  expect(card.b, `card fill ${card.r},${card.g},${card.b} is blue-dominant`).toBeGreaterThan(card.r);
+  expect(card.b, `card fill ${card.r},${card.g},${card.b} is blue-dominant`).toBeGreaterThan(card.g);
+});
+
 test('doc 06 audit: the expanded attribution disclosure', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 });
   await openAt(page, '/recipes/philocoffea-iced-v60', 'light');
