@@ -12,7 +12,7 @@
 
 Use hex and `rgb()` as the normative sRGB channel values; there is one palette and no alternate scheme. No framework-generated colors, dynamic wallpaper colors, or opacity on text. Material blur is permitted on web only, per Tactile surfaces. Do not use `accentFill` as generic ink.
 
-> **Amendment, 2026-12-09 — navy glass, all platforms.** By explicit product request the whole app adopts one navy glass appearance, measured from the reference screenshot: a deep navy gradient canvas with two glow pools, translucent blue glass faces with a bright rim and a top specular, and no paper texture. The serif display face and the brewer art stay. The app has one appearance and does not follow the system light/dark setting. Text never becomes translucent; it sits on a glass face or on `overlay`, which stays opaque enough for AA. Where the engine lacks `backdrop-filter`, or the reader asks for reduced transparency, increased contrast, or forced colors, the same surfaces fall back to opaque `surface`/`raised`.
+> **Amendment, 2026-12-09 — navy glass, all platforms.** By explicit product request the whole app adopts one navy glass appearance, measured from the reference screenshot: a deep navy gradient canvas with two glow pools, translucent blue glass faces with a bright rim and a top specular, and no paper texture. The serif display face and the brewer art stay. The app has one appearance and does not follow the system light/dark setting. Text never becomes translucent; it sits on a glass face or on `overlay`, which stays opaque enough for AA.
 
 | Token | Value | Usage |
 |---|---|---|
@@ -23,8 +23,10 @@ Use hex and `rgb()` as the normative sRGB channel values; there is one palette a
 | `surface` | `rgb(90 140 255 / 0.20)` | Glass card face |
 | `raised` | `rgb(90 140 255 / 0.32)` | Strong glass: current stage, featured face |
 | `overlay` | `rgb(16 26 60 / 0.72)` | Modal face; must stay opaque enough for AA |
+| `recessed` | `rgb(255 255 255 / 0.08)` | Inset, neutral control fill, disabled face, skeleton, neutral hover |
 | `glassLine` | `rgb(150 200 255 / 0.40)` | 1-unit glass rim (verify 0.30–0.50 against the sample) |
 | `glassSpecTop` | `inset 0 1px 0 rgb(255 255 255 / 0.22)` | 1-unit top specular on a glass face |
+| `surfaceOpaque` | `#1C2E5A` | Web-only fully opaque stand-in for every glass face (see Opaque fallback) |
 | `ink` | `#FFFFFF` | Titles, digits, body |
 | `secondaryInk` | `#DFECFC` | Metadata and instructions |
 | `mutedInk` | `#7D8FB5` | Helpers, never disabled by color alone |
@@ -40,7 +42,7 @@ Use hex and `rgb()` as the normative sRGB channel values; there is one palette a
 | `modalWash` | `rgb(3 6 18 / 0.64)` | Wash behind modals |
 | Textures | linen 0, fiber 0 | No paper texture under glass |
 
-- Controls: default accent fill / on-accent; hover/press adds `ink` overlay α .06/.12 for filled primary; AA must hold in pressed state. Selected uses `selected` + `accentInk` outline and check, not color alone. Destructive uses error text and a confirmation dialog, not permanent red chrome. Disabled subtracts elevation and uses `mutedInk`; label or companion text explains why.
+- Controls: default accent fill / on-accent; hover/press adds `ink` overlay α .06/.12 for filled primary; AA must hold in pressed state. Neutral hover uses `recessed`; selected uses `selected` + `accentInk` outline and check, not color alone. Destructive uses error text and a confirmation dialog, not permanent red chrome. Disabled subtracts elevation and uses `recessed` plus `mutedInk`; label or companion text explains why.
 - Focus: 2 units `accentInk` outside the shape with 2 units canvas-colored gap, no clipping; put keyboard focus on the actionable element, not its container. System accessibility overrides take precedence; Web forced colors uses Canvas/CanvasText/Highlight and removes nonessential backgrounds.
 - Screen wash for modals: `modalWash` on all three platforms. Only decorative assets use blend/opacity; controls and text sit on a glass face or on `overlay`. Check AA against rendered composites: ≥4.5:1 for functional text (including large data), ≥3:1 for focus, control edges where needed, meaningful icons and states. Use `ink`, not `accentInk`, for small text on a filled `selected` control if placement fails the target.
 
@@ -76,9 +78,10 @@ Bundle OFL font assets and license files from [Google Fonts](https://fonts.googl
 | `E0` | none | Canvas gradient, no border |
 | `E1` | `0 2 6 .22` | `surface` glass face / 1 `glassLine` rim |
 | `E2` | `0 4 12 .28` | `raised` glass face / 1 `glassLine` rim |
-| `E3` | `0 8 24 .36` | `raised` glass face / 1 `glassLine` rim, modal only |
+| `E3` | `0 8 24 .36` | `overlay` face / 1 `glassLine` rim, modal only |
 
-- **Glass material, identical on all three platforms.** A glass face is a translucent fill (`surface`, `raised` or `overlay`) plus a 1-unit rim at `glassLine` plus a 1-unit top specular at `glassSpecTop`, with a downward shadow from the elevation table. Web adds `backdrop-filter: blur(24px) saturate(180%)`; Android and iOS deliberately do not blur, so all three render the same face. Do not add `isolation`/`z-index` to a glass element that would create a backdrop root and kill the blur; the ambient layer sits at `z-index: 0` and the app shell at `1`.
+- **Glass material, identical on all three platforms.** A glass face is a translucent fill (`surface` at E1, `raised` at E2, `overlay` at E3) plus a 1-unit rim at `glassLine` plus a 1-unit top specular at `glassSpecTop`, with a downward shadow from the elevation table. Web adds `backdrop-filter: blur(24px) saturate(180%)`; Android and iOS deliberately do not blur, so all three render the same face. A modal always uses `overlay`, never `raised`. Do not add `isolation`/`z-index` to a glass element that would create a backdrop root and kill the blur; the ambient layer sits at `z-index: 0` and the app shell at `1`.
+- **Opaque fallback (web only).** Where the browser lacks `backdrop-filter`, or the reader asks for reduced transparency, increased contrast, or forced colors, web glass faces lose the blur and take the fully opaque `surfaceOpaque` instead of their translucent fill; forced colors uses Canvas/CanvasText/Highlight and removes nonessential backgrounds. Android and iOS never take this fallback: they have no `backdrop-filter` to lose and always render the translucent face, so the three platforms keep one material.
 - **Layers.** Bottom to top: canvas gradient with the two glow pools → E1 glass cards → E2 focused contents → E3 editor. Not every group is boxed: use whitespace and hairlines inside cards. Compose shadows with platform approximations (diffuse radius ±2), no tonal overlay. SwiftUI composite shadows in the stated order; web `box-shadow` layers. Use outline overlays drawn inward, except focus, and do not clip shadows with content masks.
 - Texture: linen 0, fiber 0 — there is no paper texture under glass. No moving or generated-per-frame noise, no added grain in controls/live figures. Use a faint tone-on-tone directional light on featured illustration only; no hue gradient on chrome.
 - Gesture feedback `100 ms`, color/state `140 ms`, modal enter `200 ms` / exit `140 ms`; curve cubic Bézier `(0.2,0,0,1)` (CSS/Compose/SwiftUI). Row hover changes border/face only, overlay enter opacity + 4-unit rise, button press optional `scale(.98)` with no reflow. Reduced Motion: remove positional/scale motion, no animated numeric roll, use instantaneous state changes. Progress updates at elapsed seconds, never pulses; stage switch holds the new text until the next cue. Haptics/audio are separate preferences, not required to follow the brew.
