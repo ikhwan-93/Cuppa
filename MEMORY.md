@@ -544,7 +544,32 @@ $env:Path = "$env:ANDROID_HOME\platform-tools;$env:Path"
 
 ## 6. Next actions
 
-### Current queue (2026-12-09, after PR #7)
+### iOS wake lock and doc 05 (2026-12-09, `eb19d90`)
+
+- **Gap closed: iOS had no wake lock.** Web and Android keep the screen awake during a
+  brew; iOS had no `isIdleTimerDisabled` write anywhere in its 30 Swift files.
+- `BrewStore` gained an injectable seam: `init(fileURL:setIdleTimerDisabled:)`, defaulting to
+  `{ UIApplication.shared.isIdleTimerDisabled = $0 }`. `updateIdleTimer()` writes `active`
+  and runs in `init` (before and after a restore), and at the top of `persist()`, which every
+  transition already calls. So running and paused hold the screen; prepare, finish, reset,
+  an idle snapshot and a restored finished session release it.
+- Red first: two `TimerTests` cases (`testABrewHoldsTheScreenAwakeWhileRunningOrPaused`,
+  `testRestoringARunningBrewHoldsTheScreenAwake`) were committed as `7fec37e` and pushed.
+  Hosted run **#30 at `7fec37e` failed in the simulator step** for the missing seam - the
+  real red, seen on CI because this PC has no Xcode.
+- Green: `9120bc4`; hosted run **#31 at `9120bc4` is success**, job `verify` success, and the
+  test-count gate passed at `EXPECTED_TESTS: '42'` (was 40). Merged to `main` as `eb19d90`
+  with no conflicts.
+- Tests inject a recorder closure, so no test touches the real `UIApplication`. Still unseen
+  on a device: the actual screen staying on during a brew (no simulator or Mac here).
+- **Doc 05 corrected** (same commits): its "No iCloud/CloudKit, remote analytics or
+  networking" line now names the opt-in account lane; a new "Accounts and sync" section
+  records `ios/Cuppa/Sync/`, the pull/merge/write/push cycle with the `?revision=eq.N` guard,
+  the 401/429 rules, the wiring and the `Supabase.xcconfig` seam; the "Guided brew" section
+  records the screen-awake rule; and the embedded workflow copy was stale (`branches: [ios]`,
+  `EXPECTED_TESTS: '22'`) and now matches the real file (`[ios, main]`, `42`).
+
+### Current queue (2026-12-09, after the iOS wake lock)
 
 1. ~~Merge the Liquid Glass PR.~~ **Done: PR #7 -> `f187622`; production deployed and
    verified serving the final build.** Nothing to do here.
@@ -553,7 +578,9 @@ $env:Path = "$env:ANDROID_HOME\platform-tools;$env:Path"
    opaque fallback is authored but unproven until WebKit sees it.
 3. **Redmi real-device check**: install, add a recipe, run a brew, confirm storage and the
    wake lock on the physical phone. Emulators only so far.
-4. **iOS sign-in**: one manual sign-in on a Mac or TestFlight build; no simulator here.
+4. **iOS sign-in and screen-awake on hardware**: one manual sign-in on a Mac or TestFlight
+   build, and one brew watched with the screen on. No simulator or Mac here, so both are
+   compiled and unit-tested only.
 5. ~~**Adaptive Android icon**~~ **Done 2026-12-09 (`dcf8c96`)**: background `#2A201B`,
    safe-zone foreground, monochrome layer. See section 4, "Android adaptive icon". Open
    only: a launcher look on a real device.
@@ -563,8 +590,14 @@ $env:Path = "$env:ANDROID_HOME\platform-tools;$env:Path"
 7. **Custom domain** (optional; only if the owner still wants it).
 8. **Housekeeping**: ~~delete merged remote branches~~ **Done 2026-12-09** - GitHub now lists
    only `ios` and `main`; a local prune left `memory/post-glass`, `web-sync` and
-   `a27d640-phase1-tmp` as local-only refs. Still open: set the git author identity, and
-   decide on the Apple developer account.
+   `a27d640-phase1-tmp` as local-only refs. The `ios` branch is now fully merged into `main`
+   (`eb19d90`) and only exists to give the iOS workflow a push target; it can be deleted if
+   the workflow's `branches` list is left on `main`. Still open: set the git author identity,
+   and decide on the Apple developer account.
+9. **Android release build** still does not exist: `app/build.gradle.kts` has no
+   `buildTypes`/`signingConfig`, and `versionCode = 1` / `versionName = "1.0.0"`. Debug-only
+   today. Hard-coded English also remains in `BrewScreen`, `EditorRoute`, `SettingsRoute`,
+   `RecipeDetailScreen` and `CuppaNavHost`.
 
 One lane at a time. The user found three parallel sync jobs hard to follow.
 
