@@ -1,65 +1,153 @@
 import SwiftUI
+import Foundation
 
+/// The explorer, laid out like the reference: wordmark and two circular actions,
+/// a full-width category control, a compact serving control, one featured card,
+/// then the recipe list. The floating pill nav is added by `RootView`.
 struct Explorer: View {
     let recipes: [Recipe]
+    var onAddRecipe: () -> Void = {}
+
     @State private var category: Category?
     @State private var temperature: Temperature?
-    @State private var favoritesOnly = false
+    @State private var searching = false
+    @State private var search = ""
+
     @Environment(LibraryStore.self) private var library
     @Environment(AccountStore.self) private var account
+    @Environment(BrewStore.self) private var brew
+
     private var favorites: Set<String> { library.favorites }
-    @Environment(\.dynamicTypeSize) private var textSize
 
     private var results: [Recipe] {
-        (recipes + library.recipes).filter { (category == nil || category == $0.category) &&
-            (temperature == nil || temperature == $0.temperature) && (!favoritesOnly || favorites.contains($0.id)) }
+        (recipes + library.recipes).filter { recipe in
+            (category == nil || recipe.category == category)
+                && (temperature == nil || recipe.temperature == temperature)
+                && (search.isEmpty
+                    || recipe.title.localizedCaseInsensitiveContains(search)
+                    || recipe.summary.localizedCaseInsensitiveContains(search))
+        }
     }
-    private var unfiltered: Bool { category == nil && temperature == nil && !favoritesOnly }
+
+    private var featured: Recipe? { results.first }
+    private var listed: [Recipe] { Array(results.dropFirst()) }
 
     var body: some View {
-        GeometryReader { geometry in
-            let width = geometry.size.width
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    if unfiltered, let recipe = recipes.first(where: { $0.id == "hoffmann-ultimate-v60" }) {
-                        Text("Featured recipe").font(.caption).accessibilityAddTraits(.isHeader)
-                        NavigationLink { RecipeDetail(recipe: recipe) } label: {
-                            Label(recipe.title, systemImage: "cup.and.saucer").font(.custom("PlayfairDisplay-Medium", size: 28, relativeTo: .title))
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                header
+
+                if searching {
+                    searchField
+                }
+
+                CuppaSegmentedControl(
+                    options: [nil, .espresso, .pourOver],
+                    label: { $0?.label ?? "All" },
+                    selection: $category
+                )
+
+                HStack {
+                    Spacer(minLength: 0)
+                    CuppaSegmentedControl(
+                        options: [nil, .hot, .iced],
+                        label: { $0.map { $0.rawValue.capitalized } ?? "All" },
+                        selection: $temperature,
+                        compact: true
+                    )
+                    Spacer(minLength: 0)
+                }
+
+                if let featured {
+                    FeaturedRecipeCard(
+                        recipe: featured,
+                        favorite: favorites.contains(featured.id),
+                        onStart: { start(featured) },
+                        onToggleFavorite: { toggleFavorite(featured) }
+                    )
+                }
+
+                if results.isEmpty {
+                    Text("No recipes match these filters.")
+                        .cuppaType(.body)
+                        .foregroundStyle(CuppaPalette.mutedInk)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.vertical, 24)
+                }
+
+                ForEach(listed) { recipe in
+                    ZStack(alignment: .topTrailing) {
+                        NavigationLink {
+                            RecipeDetail(recipe: recipe)
+                        } label: {
+                            RecipeListCard(recipe: recipe)
                         }
-                    }
-                    Picker("Category", selection: $category) {
-                        Text("All").tag(nil as Category?)
-                        ForEach(Category.allCases, id: \.self) { Text($0.label).tag(Optional($0)) }
-                    }
-                    Picker("Serving", selection: $temperature) {
-                        Text("All").tag(nil as Temperature?)
-                        ForEach(Temperature.allCases, id: \.self) { Text($0.rawValue.capitalized).tag(Optional($0)) }
-                    }
-                    Toggle("Favorites only", isOn: $favoritesOnly)
-                    if !unfiltered { Button("Clear filters") { category = nil; temperature = nil; favoritesOnly = false } }
-                    Text("\(results.count) recipes").font(.headline)
-                    if results.isEmpty { Text(favoritesOnly && favorites.isEmpty ? "No favorites yet." : "No recipes match these filters.") }
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), alignment: .topLeading), count: textSize.isAccessibilitySize || width < 600 ? 1 : width < 960 ? 2 : 3), alignment: .leading, spacing: 20) {
-                        ForEach(results) { recipe in
-                            VStack(alignment: .leading, spacing: 8) {
-                                Divider()
-                                NavigationLink { RecipeDetail(recipe: recipe) } label: {
-                                    VStack(alignment: .leading, spacing: 6) {
-                                        Text(recipe.temperature.rawValue.capitalized + " · " + recipe.category.label).font(.caption)
-                                        Text(recipe.title).font(.custom("PlayfairDisplay-SemiBold", size: 22, relativeTo: .title2))
-                                        Text(recipe.summary).font(.custom("Manrope-Regular", size: 16, relativeTo: .body))
-                                    }.accessibilityElement(children: .combine)
-                                }.buttonStyle(.plain)
-                                Button { library.toggleFavorite(recipe.id); account.pushAfterLocalWrite(library: library) } label: {
-                                    Image(systemName: favorites.contains(recipe.id) ? "heart.fill" : "heart").frame(minWidth: 44, minHeight: 44)
-                                }.accessibilityLabel((favorites.contains(recipe.id) ? "Unfavorite " : "Favorite ") + recipe.title)
-                                    .disabled(!library.available)
-                            }
+                        .buttonStyle(.plain)
+
+                        Button {
+                            toggleFavorite(recipe)
+                        } label: {
+                            Image(systemName: favorites.contains(recipe.id) ? "heart.fill" : "heart")
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(favorites.contains(recipe.id)
+                                                 ? CuppaPalette.accentInk
+                                                 : CuppaPalette.mutedInk)
+                                .frame(width: 44, height: 44)
+                                .contentShape(Rectangle())
                         }
+                        .buttonStyle(.plain)
+                        .padding(6)
+                        .accessibilityLabel((favorites.contains(recipe.id) ? "Unfavorite " : "Favorite ")
+                                            + recipe.title)
                     }
-                }.padding(width < 600 ? 16 : 24).frame(maxWidth: 1280)
-                    .pickerStyle(.menu)
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 6)
+            .padding(.bottom, 24)
+        }
+        .scrollIndicators(.hidden)
+        .toolbar(.hidden, for: .navigationBar)
+    }
+
+    private var header: some View {
+        HStack(alignment: .center, spacing: 10) {
+            Text("Cuppa")
+                .cuppaType(.wordmark)
+                .foregroundStyle(CuppaPalette.ink)
+                .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 8)
+            GlassIconButton(systemName: "plus", label: "Add recipe", action: onAddRecipe)
+            GlassIconButton(systemName: "magnifyingglass", label: "Search") {
+                withAnimation(.easeOut(duration: 0.14)) { searching.toggle() }
+                if !searching { search = "" }
             }
         }
+    }
+
+    private var searchField: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(CuppaPalette.mutedInk)
+            TextField("Search recipes", text: $search)
+                .font(.custom("Manrope-Regular", size: 16, relativeTo: .body))
+                .foregroundStyle(CuppaPalette.ink)
+                .tint(CuppaPalette.accentInk)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .cuppaGlass(.surface)
+    }
+
+    private func toggleFavorite(_ recipe: Recipe) {
+        library.toggleFavorite(recipe.id)
+        account.pushAfterLocalWrite(library: library)
+    }
+
+    private func start(_ recipe: Recipe) {
+        brew.prepare(recipe, dose: Int((recipe.doseGrams * 10).rounded()))
+        brew.presented = true
     }
 }

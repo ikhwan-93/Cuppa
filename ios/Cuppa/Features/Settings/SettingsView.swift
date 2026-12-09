@@ -17,7 +17,6 @@ struct SettingsView: View {
     @AppStorage("cuppa.backgroundCues.v1") private var backgroundCues = false
     @AppStorage("cuppa.sound.v1") private var sound = true
     @AppStorage("cuppa.haptics.v1") private var haptics = true
-    @AppStorage("cuppa.theme.v1") private var theme = "System"
     @State private var exporting = false
     @State private var document: BackupDocument?
     @State private var error: String?
@@ -33,9 +32,6 @@ struct SettingsView: View {
     @State private var signingOut = false
     var body: some View {
         Form {
-            Picker("Appearance", selection: $theme) {
-                ForEach(["System", "Light", "Dark"], id: \.self) { Text($0) }
-            }
             if account.configured { accountSection }
             Section("Backup") {
                 Button("Import backup") { importing = true }.disabled(!library.available || reading)
@@ -78,6 +74,7 @@ struct SettingsView: View {
             if let error { Text(error).foregroundStyle(.red) }
         }
         .navigationTitle("Settings")
+        .scrollContentBackground(.hidden)
         .onChange(of: sound) { brew.reconcileNotifications() }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
             guard case .success(let url) = result else { return }

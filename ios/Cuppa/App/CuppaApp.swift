@@ -12,30 +12,47 @@ struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var catalog: [Recipe]?
     @State private var failed = false
-    @AppStorage("cuppa.theme.v1") private var theme = "System"
+    @State private var tab = 0
+
+    private let tabs = [
+        CuppaTab(id: 0, title: "Explore", systemName: "safari"),
+        CuppaTab(id: 1, title: "My Recipes", systemName: "bookmark"),
+        CuppaTab(id: 2, title: "Settings", systemName: "gearshape"),
+    ]
 
     var body: some View {
-        TabView {
-            NavigationStack {
-                Group {
-                    if let catalog { Explorer(recipes: catalog) }
-                    else if failed { ContentUnavailableView("Catalog unavailable", systemImage: "book.closed") }
-                    else { ProgressView("Opening catalog") }
-                }.navigationTitle("Explore")
-            }.tabItem { Label("Explore", systemImage: "book") }
-            NavigationStack {
-                LibraryView()
-            }.tabItem { Label("My recipes", systemImage: "books.vertical") }
-            NavigationStack {
-                SettingsView()
-            }.tabItem { Label("Settings", systemImage: "gearshape") }
+        ZStack(alignment: .bottom) {
+            CanvasBackdrop()
+
+            selectedTab
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    Color.clear.frame(height: brew.active ? 130 : 82)
+                }
+
+            VStack(spacing: 8) {
+                if brew.active {
+                    Button {
+                        brew.presented = true
+                    } label: {
+                        Label("Return to brew", systemImage: "timer")
+                            .font(.custom("Manrope-SemiBold", size: 13, relativeTo: .subheadline))
+                            .foregroundStyle(CuppaPalette.ink)
+                            .padding(.horizontal, 18)
+                            .padding(.vertical, 10)
+                            .cuppaGlass(.pill)
+                    }
+                    .buttonStyle(.plain)
+                }
+                CuppaPillNav(tabs: tabs, selection: $tab)
+            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 8)
         }
+        .tint(CuppaPalette.accentInk)
         .environment(library)
         .environment(brew)
         .environment(account)
-        .safeAreaInset(edge: .bottom) {
-            if brew.active { Button("Return to brew") { brew.presented = true }.padding(8) }
-        }
+        .preferredColorScheme(.dark)
         .sheet(isPresented: $brew.presented) { BrewView().environment(brew) }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { brew.reconcile(); brew.reconcileNotifications(); Task { await account.refresh(library: library) } }
@@ -48,7 +65,6 @@ struct RootView: View {
         .alert("Saved data", isPresented: Binding(get: { library.errorMessage != nil }, set: { if !$0 { library.errorMessage = nil } })) {
             Button("OK") { library.errorMessage = nil }
         } message: { Text(library.errorMessage ?? "") }
-        .preferredColorScheme(theme == "Light" ? .light : theme == "Dark" ? .dark : nil)
         .task {
             guard catalog == nil, !failed else { return }
             do {
@@ -58,6 +74,37 @@ struct RootView: View {
             }
             catch { failed = true }
             await account.refresh(library: library)
+        }
+    }
+
+    @ViewBuilder private var selectedTab: some View {
+        switch tab {
+        case 1:
+            NavigationStack {
+                LibraryView()
+                    .toolbarBackground(.hidden, for: .navigationBar)
+            }
+        case 2:
+            NavigationStack {
+                SettingsView()
+                    .toolbarBackground(.hidden, for: .navigationBar)
+            }
+        default:
+            NavigationStack {
+                Group {
+                    if let catalog { Explorer(recipes: catalog, onAddRecipe: { tab = 1 }) }
+                    else if failed {
+                        ContentUnavailableView("Catalog unavailable", systemImage: "book.closed")
+                            .foregroundStyle(CuppaPalette.secondaryInk)
+                    }
+                    else {
+                        ProgressView("Opening catalog")
+                            .foregroundStyle(CuppaPalette.secondaryInk)
+                            .tint(CuppaPalette.accentInk)
+                    }
+                }
+                .toolbarBackground(.hidden, for: .navigationBar)
+            }
         }
     }
 }

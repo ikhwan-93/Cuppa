@@ -60,6 +60,7 @@ struct LibraryView: View {
                 .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending } ?? []
         }
         .navigationTitle(RecipeCopy.customHeading)
+        .scrollContentBackground(.hidden)
         .toolbar { Button(RecipeCopy.addRecipe) { creating = true }.disabled(!library.available) }
         .sheet(isPresented: $creating) { RecipeEditor(recipe: RecipeEditor.blank(), duplicate: false) }
         .sheet(item: $editing) { RecipeEditor(recipe: $0, duplicate: false) }

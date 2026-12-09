@@ -1,0 +1,487 @@
+import SwiftUI
+import Foundation
+
+// MARK: - Shared labels
+
+enum CuppaLabel {
+    static func brewer(_ raw: String?) -> String? {
+        guard let raw, !raw.isEmpty else { return nil }
+        switch raw {
+        case "v60": return "V60"
+        case "kalita-wave": return "Kalita Wave"
+        case "chemex": return "Chemex"
+        case "other": return "Other brewer"
+        default: return raw.replacingOccurrences(of: "-", with: " ").capitalized
+        }
+    }
+
+    static func grind(_ raw: String?) -> String? {
+        guard let raw, !raw.isEmpty else { return nil }
+        switch raw {
+        case "fine": return "Fine"
+        case "medium-fine": return "Medium-fine"
+        case "medium": return "Medium"
+        case "medium-coarse": return "Medium-coarse"
+        case "coarse": return "Coarse"
+        default: return raw.replacingOccurrences(of: "-", with: " ").capitalized
+        }
+    }
+}
+
+// MARK: - Recipe facts
+
+/// The figures the explorer shows for a recipe. Every value is read from the
+/// recipe's own data; nothing is rounded beyond a tenth or invented.
+struct RecipeFacts {
+    let dose: String
+    let water: String?
+    let ice: String?
+    let time: String?
+    let ratio: String?
+    let temperature: String?
+    let grind: String?
+    let shotYield: String?
+
+    init(recipe: Recipe) {
+        let method = recipe.method
+        dose = "\(CuppaFormat.tenths(recipe.doseGrams))g"
+        water = method.hotWaterGrams.map { "\(CuppaFormat.tenths($0))g" }
+        ice = method.iceGrams.map { "\(CuppaFormat.tenths($0))g" }
+        shotYield = method.yieldGrams.map { "\(CuppaFormat.tenths($0))g" }
+        let seconds = recipe.category == .pourOver ? method.durationSeconds : method.shotTargetSeconds
+        time = seconds.map(CuppaFormat.clock)
+        temperature = "\(method.waterTempCelsius)°C"
+        grind = CuppaLabel.grind(method.grind)
+
+        let total = recipe.category == .pourOver ? method.hotWaterGrams : method.yieldGrams
+        if let total, recipe.doseGrams > 0, total > 0 {
+            ratio = "1:" + CuppaFormat.tenths(total / recipe.doseGrams)
+        } else {
+            ratio = nil
+        }
+    }
+
+    /// The one-line summary under the title on a list card, e.g.
+    /// `1:16.7 · 92°C · Medium`.
+    var summaryLine: String {
+        [ratio.map { "\($0) ratio" }, temperature, grind]
+            .compactMap { $0 }
+            .joined(separator: " · ")
+    }
+
+    /// `18g · 36g Yield · 1:2 ratio · 65°C`
+    var figureLine: String {
+        var parts: [String] = [dose]
+        if let water { parts.append(water) }
+        if let ice { parts.append("\(ice) ice") }
+        if let shotYield { parts.append("\(shotYield) yield") }
+        if let ratio { parts.append("\(ratio) ratio") }
+        if let temperature { parts.append(temperature) }
+        return parts.joined(separator: " · ")
+    }
+}
+
+// MARK: - Controls
+
+/// A circular glass button. The sample carries two in the header: add and
+/// search. Minimum tap target stays 48 × 48 (doc 01 §Spacing).
+struct GlassIconButton: View {
+    let systemName: String
+    let label: String
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: systemName)
+                .font(.system(size: 19, weight: .medium))
+                .foregroundStyle(CuppaPalette.ink)
+                .frame(width: 52, height: 64)
+                .cuppaGlass(.pill)
+                .contentShape(Capsule(style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+    }
+}
+
+/// A segmented glass control. The container is one glass face; the selected
+/// segment is an inset capsule so state is never carried by colour alone
+/// (doc 01 §State).
+struct CuppaSegmentedControl<Value: Hashable>: View {
+    let options: [Value]
+    let label: (Value) -> String
+    @Binding var selection: Value
+    var compact = false
+
+    var body: some View {
+        HStack(spacing: compact ? 2 : 4) {
+            ForEach(options, id: \.self) { option in
+                let selected = selection == option
+                Button {
+                    withAnimation(.easeOut(duration: 0.14)) { selection = option }
+                } label: {
+                    Text(label(option))
+                        .font(.custom("Manrope-SemiBold",
+                                      size: compact ? 12 : 12.5,
+                                      relativeTo: .subheadline))
+                        .foregroundStyle(selected ? CuppaPalette.ink : CuppaPalette.mutedInk)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                        .frame(maxWidth: .infinity, minHeight: compact ? 32 : 40)
+                        .padding(.horizontal, compact ? 14 : 6)
+                        .background {
+                            if selected {
+                                Capsule(style: .continuous)
+                                    .fill(CuppaPalette.selected)
+                                    .overlay {
+                                        Capsule(style: .continuous)
+                                            .strokeBorder(Color.white.opacity(0.30), lineWidth: 1)
+                                    }
+                                    .shadow(color: CuppaPalette.accentInk.opacity(0.20), radius: 8, y: 2)
+                            }
+                        }
+                        .contentShape(Capsule(style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
+        .padding(compact ? 4 : 5)
+        .frame(maxWidth: compact ? nil : .infinity)
+        .background {
+            ZStack {
+                CuppaBlur()
+                CuppaPalette.surfaceFill
+            }
+            .clipShape(Capsule(style: .continuous))
+        }
+        .overlay {
+            Capsule(style: .continuous).strokeBorder(CuppaPalette.glassLine, lineWidth: 1)
+        }
+    }
+}
+
+/// The primary action on the featured card: a glass capsule with the accent
+/// tint, matching the sample's `Start Brew`.
+struct StartBrewButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Image(systemName: "stopwatch")
+                    .font(.system(size: 14, weight: .medium))
+                Text("Start Brew")
+                    .font(.custom("Manrope-SemiBold", size: 13, relativeTo: .subheadline))
+            }
+            .foregroundStyle(CuppaPalette.ink)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 11)
+            .background {
+                ZStack {
+                    CuppaBlur()
+                    Color.rgba(0x5A8CFF, 0.30)
+                }
+                .clipShape(Capsule(style: .continuous))
+            }
+            .overlay {
+                Capsule(style: .continuous)
+                    .strokeBorder(Color.white.opacity(0.28), lineWidth: 1)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Start brew")
+    }
+}
+
+// MARK: - Brewer art
+
+/// Decorative brewer silhouette: a paper cone over a glass server with ice,
+/// drawn from the same monochrome line language as the web's illustration.
+/// It is ornamental only and never carries meaning.
+struct BrewerArt: View {
+    var body: some View {
+        Canvas { context, size in
+            let w = size.width
+            let h = size.height
+            func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+                CGPoint(x: x * w, y: y * h)
+            }
+            let stroke = Color.white.opacity(0.62)
+            let softStroke = Color.white.opacity(0.34)
+            let glass = Color.rgba(0xBFE4FF, 0.14)
+            let line: CGFloat = 1.4
+
+            // Cone
+            var cone = Path()
+            cone.move(to: point(0.14, 0.05))
+            cone.addLine(to: point(0.86, 0.05))
+            cone.addLine(to: point(0.63, 0.34))
+            cone.addLine(to: point(0.37, 0.34))
+            cone.closeSubpath()
+            context.fill(cone, with: .linearGradient(
+                Gradient(colors: [glass, glass.opacity(0.4)]),
+                startPoint: point(0.5, 0.05), endPoint: point(0.5, 0.34)))
+            context.stroke(cone, with: .color(stroke), lineWidth: line)
+
+            // Paper filter, drawn as the cone's inner fold
+            var filter = Path()
+            filter.move(to: point(0.26, 0.11))
+            filter.addLine(to: point(0.74, 0.11))
+            filter.addLine(to: point(0.60, 0.30))
+            filter.addLine(to: point(0.40, 0.30))
+            filter.closeSubpath()
+            context.stroke(filter, with: .color(softStroke), lineWidth: 1)
+
+            // Rim
+            context.stroke(
+                Path(ellipseIn: CGRect(x: 0.14 * w, y: 0.035 * h, width: 0.72 * w, height: 0.05 * h)),
+                with: .color(stroke), lineWidth: line)
+
+            // Collar
+            var collar = Path()
+            collar.addRect(CGRect(x: 0.30 * w, y: 0.34 * h, width: 0.40 * w, height: 0.045 * h))
+            context.fill(collar, with: .color(Color.white.opacity(0.16)))
+            context.stroke(collar, with: .color(stroke), lineWidth: line)
+
+            // Server body
+            var server = Path()
+            server.move(to: point(0.32, 0.385))
+            server.addLine(to: point(0.68, 0.385))
+            server.addLine(to: point(0.74, 0.60))
+            server.addLine(to: point(0.74, 0.86))
+            server.addLine(to: point(0.69, 0.93))
+            server.addLine(to: point(0.31, 0.93))
+            server.addLine(to: point(0.26, 0.86))
+            server.addLine(to: point(0.26, 0.60))
+            server.closeSubpath()
+            context.fill(server, with: .linearGradient(
+                Gradient(colors: [Color.white.opacity(0.13), Color.white.opacity(0.05)]),
+                startPoint: point(0.3, 0.39), endPoint: point(0.7, 0.93)))
+            context.stroke(server, with: .color(stroke), lineWidth: line)
+
+            // Handle
+            var handle = Path()
+            handle.move(to: point(0.74, 0.52))
+            handle.addCurve(to: point(0.72, 0.76),
+                            control1: point(0.90, 0.56),
+                            control2: point(0.88, 0.74))
+            context.stroke(handle, with: .color(softStroke), lineWidth: 1.2)
+
+            // Ice
+            let ice = CGRect(x: 0.38 * w, y: 0.72 * h, width: 0.11 * w, height: 0.09 * h)
+            let ice2 = CGRect(x: 0.52 * w, y: 0.755 * h, width: 0.10 * w, height: 0.08 * h)
+            for cube in [ice, ice2] {
+                let path = Path(roundedRect: cube, cornerRadius: 1.5)
+                context.fill(path, with: .color(Color.white.opacity(0.32)))
+                context.stroke(path, with: .color(Color.white.opacity(0.55)), lineWidth: 0.8)
+            }
+
+            // Water line
+            var water = Path()
+            water.move(to: point(0.28, 0.66))
+            water.addLine(to: point(0.72, 0.66))
+            water.addQuadCurve(to: point(0.70, 0.70), control: point(0.50, 0.665))
+            water.addQuadCurve(to: point(0.28, 0.66), control: point(0.50, 0.695))
+            context.stroke(water, with: .color(softStroke), lineWidth: 1)
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+// MARK: - Cards
+
+/// The featured recipe: the sample's hero card. Title and chip at the top, the
+/// brewer art floating to the right, four figures across, then the ratio line
+/// and the start action.
+struct FeaturedRecipeCard: View {
+    let recipe: Recipe
+    let favorite: Bool
+    let onStart: () -> Void
+    let onToggleFavorite: () -> Void
+
+    private var facts: RecipeFacts { RecipeFacts(recipe: recipe) }
+    private var chip: String {
+        [CuppaLabel.brewer(recipe.method.brewer), facts.grind]
+            .compactMap { $0 }
+            .joined(separator: " · ")
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .top, spacing: 8) {
+                VStack(alignment: .leading, spacing: 10) {
+                    NavigationLink {
+                        RecipeDetail(recipe: recipe)
+                    } label: {
+                        Text(recipe.title)
+                            .cuppaType(.recipeTitle)
+                            .foregroundStyle(CuppaPalette.ink)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .buttonStyle(.plain)
+
+                    if !chip.isEmpty {
+                        Text(chip)
+                            .cuppaType(.meta)
+                            .foregroundStyle(CuppaPalette.secondaryInk)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
+                            .background {
+                                Capsule(style: .continuous)
+                                    .strokeBorder(CuppaPalette.controlLine, lineWidth: 1)
+                            }
+                            .accessibilityLabel("Brewer and grind: \(chip)")
+                    }
+                }
+                Spacer(minLength: 0)
+                BrewerArt()
+                    .frame(width: 116, height: 168)
+                    .offset(y: -6)
+            }
+
+            figures
+                .padding(.top, 18)
+
+            HStack(alignment: .center, spacing: 10) {
+                Text(facts.summaryLine)
+                    .cuppaType(.meta)
+                    .foregroundStyle(CuppaPalette.secondaryInk)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 6)
+                Button(action: onToggleFavorite) {
+                    Image(systemName: favorite ? "heart.fill" : "heart")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(favorite ? CuppaPalette.accentInk : CuppaPalette.mutedInk)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel((favorite ? "Unfavorite " : "Favorite ") + recipe.title)
+                StartBrewButton(action: onStart)
+            }
+            .padding(.top, 12)
+        }
+        .padding(18)
+        .cuppaGlass(.featured)
+        .contentShape(RoundedRectangle(cornerRadius: CuppaShapes.featured, style: .continuous))
+    }
+
+    /// Four figures divided by hairlines, exactly as the sample sets them.
+    private var figures: some View {
+        let columns: [(String, String)] = [
+            (facts.dose, "Coffee"),
+            (facts.water ?? "—", "Water"),
+            (facts.ice ?? "—", "Ice"),
+            (facts.time ?? "—", "Time"),
+        ]
+        return HStack(alignment: .top, spacing: 0) {
+            ForEach(Array(columns.enumerated()), id: \.offset) { pair in
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(pair.element.0)
+                        .font(.custom("Manrope-Medium", size: 19, relativeTo: .title3))
+                        .monospacedDigit()
+                        .foregroundStyle(CuppaPalette.ink)
+                    Text(pair.element.1)
+                        .cuppaType(.meta)
+                        .foregroundStyle(CuppaPalette.mutedInk)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                if pair.offset < columns.count - 1 {
+                    Rectangle()
+                        .fill(CuppaPalette.hairline)
+                        .frame(width: 1, height: 40)
+                }
+            }
+        }
+    }
+}
+
+/// A list card under the featured one. Title, summary, then the figures line.
+struct RecipeListCard: View {
+    let recipe: Recipe
+
+    private var facts: RecipeFacts { RecipeFacts(recipe: recipe) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(recipe.title)
+                .cuppaType(.cardTitle)
+                .foregroundStyle(CuppaPalette.ink)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.trailing, 44)
+
+            Text(recipe.summary)
+                .cuppaType(.body)
+                .foregroundStyle(CuppaPalette.secondaryInk)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Text(facts.figureLine)
+                .font(.custom("Manrope-Medium", size: 14, relativeTo: .subheadline))
+                .monospacedDigit()
+                .foregroundStyle(CuppaPalette.secondaryInk)
+                .padding(.top, 4)
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .cuppaGlass(.surface)
+        .contentShape(RoundedRectangle(cornerRadius: CuppaShapes.card, style: .continuous))
+    }
+}
+
+// MARK: - Floating pill nav
+
+struct CuppaTab: Identifiable {
+    let id: Int
+    let title: String
+    let systemName: String
+}
+
+/// The one piece of chrome that stays on top: a floating glass pill with the
+/// current tab in an inset capsule. Doc 01 gives a floating face a controlled
+/// fill, so this bar keeps its colour over any content.
+struct CuppaPillNav: View {
+    let tabs: [CuppaTab]
+    @Binding var selection: Int
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(tabs) { tab in
+                let selected = selection == tab.id
+                Button {
+                    withAnimation(.easeOut(duration: 0.14)) { selection = tab.id }
+                } label: {
+                    VStack(spacing: 3) {
+                        Image(systemName: tab.systemName)
+                            .font(.system(size: 18, weight: .medium))
+                            .frame(height: 22)
+                        Text(tab.title)
+                            .font(.custom("Manrope-Medium", size: 10.5, relativeTo: .caption2))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                    }
+                    .foregroundStyle(selected ? CuppaPalette.accentInk : CuppaPalette.mutedInk)
+                    .frame(maxWidth: .infinity, minHeight: 50)
+                    .background {
+                        if selected {
+                            Capsule(style: .continuous)
+                                .fill(CuppaPalette.recessed)
+                                .overlay {
+                                    Capsule(style: .continuous)
+                                        .strokeBorder(Color.white.opacity(0.14), lineWidth: 1)
+                                }
+                        }
+                    }
+                    .contentShape(Capsule(style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
+        .padding(5)
+        .cuppaGlass(.pill)
+    }
+}

@@ -1,0 +1,89 @@
+import XCTest
+import SwiftUI
+import UIKit
+@testable import Cuppa
+
+/// Doc 01 §Color, §Spacing, and the two-family type table. These assertions pin
+/// the native tokens to the values the web palette was measured against, so the
+/// three platforms cannot drift apart silently.
+final class CuppaThemeTests: XCTestCase {
+    private func components(_ color: Color) -> (CGFloat, CGFloat, CGFloat, CGFloat) {
+        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
+        XCTAssertTrue(UIColor(color).getRed(&red, green: &green, blue: &blue, alpha: &alpha))
+        return (red, green, blue, alpha)
+    }
+
+    func testCanvasAndInkMatchTheReference() {
+        let canvas = components(CuppaPalette.canvas)
+        XCTAssertEqual(canvas.0, 0x12 / 255, accuracy: 0.005)
+        XCTAssertEqual(canvas.1, 0x31 / 255, accuracy: 0.005)
+        XCTAssertEqual(canvas.2, 0x67 / 255, accuracy: 0.005)
+
+        let ink = components(CuppaPalette.ink)
+        XCTAssertEqual(ink.0, 1, accuracy: 0.005)
+        XCTAssertEqual(ink.1, 1, accuracy: 0.005)
+        XCTAssertEqual(ink.2, 1, accuracy: 0.005)
+
+        let accent = components(CuppaPalette.accentInk)
+        XCTAssertEqual(accent.0, 0x5C / 255, accuracy: 0.005)
+        XCTAssertEqual(accent.1, 0xBA / 255, accuracy: 0.005)
+        XCTAssertEqual(accent.2, 0xFF / 255, accuracy: 0.005)
+
+        let muted = components(CuppaPalette.mutedInk)
+        XCTAssertEqual(muted.0, 0xB6 / 255, accuracy: 0.005)
+        XCTAssertEqual(muted.1, 0xC4 / 255, accuracy: 0.005)
+        XCTAssertEqual(muted.2, 0xDE / 255, accuracy: 0.005)
+    }
+
+    func testGlassFillsMatchDoc01() {
+        let surface = components(CuppaPalette.surfaceFill)
+        XCTAssertEqual(surface.0, 0x5A / 255, accuracy: 0.005)
+        XCTAssertEqual(surface.3, 0.20, accuracy: 0.01)
+
+        let raised = components(CuppaPalette.raisedFill)
+        XCTAssertEqual(raised.0, 0x7D / 255, accuracy: 0.005)
+        XCTAssertEqual(raised.3, 0.13, accuracy: 0.01)
+
+        // The floating pill keeps a controlled fill so scroll cannot change it.
+        let pill = components(CuppaPalette.pillFill)
+        XCTAssertEqual(pill.0, 0x1F / 255, accuracy: 0.005)
+        XCTAssertEqual(pill.1, 0x2E / 255, accuracy: 0.005)
+        XCTAssertEqual(pill.2, 0x59 / 255, accuracy: 0.005)
+        XCTAssertEqual(pill.3, 0.92, accuracy: 0.01)
+    }
+
+    func testPillsAreCapsules() {
+        XCTAssertEqual(CuppaShapes.control, 10)
+        XCTAssertEqual(CuppaShapes.card, 16)
+        XCTAssertEqual(CuppaShapes.featured, 24)
+        XCTAssertEqual(CuppaShapes.overlay, 28)
+        XCTAssertEqual(CuppaShapes.pill, 999)
+        XCTAssertEqual(CuppaGlassRole.pill.radius, 999)
+        XCTAssertEqual(CuppaGlassRole.featured.radius, 24)
+    }
+
+    func testTypeTableMatchesTheCompactColumn() {
+        XCTAssertEqual(CuppaType.wordmark.size, 24)
+        XCTAssertEqual(CuppaType.display.size, 36)
+        XCTAssertEqual(CuppaType.recipeTitle.size, 32)
+        XCTAssertEqual(CuppaType.section.size, 24)
+        XCTAssertEqual(CuppaType.cardTitle.size, 20)
+        XCTAssertEqual(CuppaType.body.size, 16)
+        XCTAssertEqual(CuppaType.control.size, 14)
+        XCTAssertEqual(CuppaType.meta.size, 12)
+        XCTAssertEqual(CuppaType.figure.size, 22)
+    }
+
+    func testFactsAreDerivedFromTheRecipe() throws {
+        let recipe = try XCTUnwrap(
+            try Catalog.bundled().first { $0.id == "hoffmann-ultimate-v60" }
+        )
+        let facts = RecipeFacts(recipe: recipe)
+        XCTAssertEqual(facts.dose, "30g")
+        XCTAssertEqual(facts.water, "500g")
+        XCTAssertEqual(facts.time, "3:30")
+        XCTAssertEqual(facts.ratio, "1:16.7")
+        XCTAssertEqual(facts.temperature, "98°C")
+        XCTAssertTrue(facts.summaryLine.contains("1:16.7 ratio"))
+    }
+}

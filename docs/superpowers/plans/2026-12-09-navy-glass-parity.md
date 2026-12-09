@@ -112,7 +112,7 @@ Stop and report if the tree changes unexpectedly at any point.
 | `android/.../ui/settings/SettingsRoute.kt` | Theme row removed |
 | `ios/Cuppa/Design/CuppaTheme.swift` | **New.** The palette, type and shapes for SwiftUI |
 | `ios/Cuppa/Design/CuppaGlass.swift` | **New.** The glass face modifier and canvas backdrop, **blur behind it (no saturate)** |
-| `ios/Cuppa/App/CuppaApp.swift` | Pill tab bar replaces `TabView`; `.preferredColorScheme` removed |
+| `ios/Cuppa/App/CuppaApp.swift` | Pill tab bar replaces `TabView`; the one dark scheme is pinned, so a system light setting cannot leak in |
 | `ios/Cuppa/Features/Settings/SettingsView.swift` | Appearance picker removed; stored `cuppa.theme.v1` tolerated |
 | `web/tests/e2e/audit.spec.ts` | Single-theme audit, opaque-fallback assertions |
 | `android/app/src/test/java/.../ThemeTokensTest.kt` | Pins the navy tokens, radii and single scheme |
