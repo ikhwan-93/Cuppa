@@ -21,12 +21,12 @@ mojibake under PowerShell; use `->` and `-`.
 - The **shared catalog** is `shared/recipes.json`, 18 recipes, single source of truth.
 - Specs: `docs/00-ARCHITECTURE.md` through `docs/06-UNSLOP-QA-CHECKLIST.md`.
 - **Never** change a recipe's weights, times or source labels. Flag problems with
-  evidence instead (two findings still open, see section 5).
+  evidence instead (decided and implemented 2026-12-08, see section 5; one video watch open).
 - Android: pinned exact dependency versions, no DI framework, TDD (failing test first),
   no new Gradle dependencies without the user's approval.
 - **Never** stage or commit: `.env.local` (Supabase key), `docs/superpowers/reports/2026-12-07-recipe-fidelity.md`
-  (user's report, untracked by design), `android/.kotlin/`, `.github/workflows/ios-build.yml`
-  (a stray copy in this checkout; the real one belongs to the `ios` branch).
+  (user's report, untracked by design), `android/.kotlin/`. `.github/workflows/ios-build.yml`
+  is tracked on `main` now; never commit a stray empty copy over it.
 - Leave `docs/superpowers/plans/2026-12-07-android-storage.md` alone; its changes are the user's.
 - Git author is repo-local `ikhwan-93`, derived from the URL, never confirmed. Open item.
 - **One writer per tree.** Two agents editing Android concurrently destroyed an hour of
@@ -254,7 +254,7 @@ $env:Path = "$env:ANDROID_HOME\platform-tools;$env:Path"
 
 ## 4. What is done, with evidence
 
-### Liquid Glass on web (branch `hallmark-glass`, 2026-12-09)
+### Liquid Glass on web (merged to `main` as `f187622`, PR #7, 2026-12-09)
 - Base: `main` @ `5a36754`. The doc 06 web accessibility pass landed first as `4b56fc1`
   (one serious axe defect fixed: a `<dt>` nested two levels under `<dl>` in `AtAGlance`).
 - Material system in `web/src/app/globals.css`: **cool Apple palette** (owner's choice;
@@ -500,8 +500,8 @@ $env:Path = "$env:ANDROID_HOME\platform-tools;$env:Path"
 3. Git author identity.
 4. ~~Merge the Phase 1 PR, push `mobile-and-wake-lock`, deploy to Vercel.~~ **All done:** Phase
    1 PR merged (`511fe38`), `mobile-and-wake-lock` merged (`b0fa18d`), and the site is live at
-   https://cuppa-nine.vercel.app (see "Web deploy" above). Remaining user choices: a custom
-   domain, and whether to switch accounts on for the deployed build.
+   https://cuppa-nine.vercel.app (see "Web deploy" above). Remaining user choice: a custom
+   domain. Accounts are switched on for the deployed build already.
 5. Apple developer account for signed iOS builds.
 
 ## 6. Next actions
@@ -558,10 +558,9 @@ Checked against GitHub and the working trees on 2026-12-08.
 7. **Then** real-device checks with the Redmi, plus the deferred visual/accessibility passes.
 8. **Open the four PRs and merge in order.** **Done 2026-12-09:** PR #1 -> `511fe38`,
    PR #2 -> `74031b5`, PR #3 -> `1d36f35`, PR #4 -> `538c577`; all on `main`. CI on `main`
-   green (Android verification success, Web verification success). Still open: the
-   iOS-workflow macOS job does not run on `main` (its `push:` is `branches: [ios]` only), so
-   iOS is verified only on its branch and at the PR, not on merged `main`.
-8. ~~Recipe fidelity work.~~ **Done 2026-12-08 on `android-phase-2`.** F1 temperatures and
+   green (Android verification success, Web verification success). The iOS-workflow macOS job
+   also runs on `main` now (`push: branches: [ios, main]`), so merged `main` is iOS-checked.
+9. ~~Recipe fidelity work.~~ **Done 2026-12-08 on `android-phase-2`.** F1 temperatures and
    the F2/F3/F4/F5/F7 notes are in `shared/recipes.json`; `web/scripts/audit-recipes.mjs`
    (with `audit-recipes.d.mts`, `web/tests/unit/audit-recipes.test.ts` and
    `npm run audit:recipes`) checks every figure a note claims about its own recipe.
