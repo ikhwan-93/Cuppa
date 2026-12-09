@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "audit:recipes": "node scripts/audit-recipes.mjs",
+    "og:card": "node scripts/make-og-card.mjs",
     "test:e2e": "playwright test"
   },
   "dependencies": {

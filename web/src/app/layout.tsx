@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { AppProviders } from '@/components/providers/AppProviders';
 import { Shell } from '@/components/shell/Shell';
 import { curatedIds } from '@/core/catalog';
+import { siteMetadata } from './site-metadata';
 import './globals.css';
 
 const playfair = localFont({
@@ -31,13 +32,7 @@ const plexMono = localFont({
   fallback: ['ui-monospace'],
 });
 
-export const metadata: Metadata = {
-  title: {
-    default: 'Cuppa',
-    template: '%s · Cuppa',
-  },
-  description: 'A recipe book and bench-side guide for home brewers who weigh what they pour.',
-};
+export const metadata: Metadata = siteMetadata;
 
 /**
  * `viewport-fit=cover` is what makes `env(safe-area-inset-*)` non-zero on a
