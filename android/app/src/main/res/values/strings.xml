@@ -155,4 +155,93 @@
     <string name="sync_offline">Offline. Your changes will sync later.</string>
     <string name="sync_not_on_account">Some changes are not on the account yet.</string>
     <string name="sync_signed_out">Signed out. Recipes stay on this device.</string>
+
+    <!-- Shared actions -->
+    <string name="cancel">Cancel</string>
+    <string name="add_recipe">Add recipe</string>
+    <string name="edit_recipe">Edit recipe</string>
+    <string name="duplicate_recipe">Duplicate recipe</string>
+    <string name="return_to_brew">Return to brew</string>
+    <string name="storage_open_settings">Open Settings</string>
+
+    <!-- Brew screen -->
+    <string name="brew_no_selection">No brew selected</string>
+    <string name="brew_status_line">%1$s · %2$s</string>
+    <string name="brew_status_idle">Idle</string>
+    <string name="brew_status_running">Running</string>
+    <string name="brew_status_paused">Paused</string>
+    <string name="brew_status_finished">Finished</string>
+    <string name="brew_stop_at_weight">Stop at target weight: %1$.1f g</string>
+    <string name="brew_target_pour">Target %1$.1f g · this pour %2$.1f g</string>
+    <string name="brew_next_stage">Next: %1$s</string>
+    <string name="brew_start">Start</string>
+    <string name="brew_pause">Pause</string>
+    <string name="brew_resume">Resume</string>
+    <string name="brew_time_check">Time check — stop at target weight</string>
+    <string name="brew_check_drawdown">Check drawdown</string>
+    <string name="brew_start_over">Start over</string>
+    <string name="brew_back_to_recipe">Back to recipe</string>
+    <string name="brew_stop_shot">Stop shot</string>
+    <string name="brew_finish">Finish brew</string>
+    <string name="brew_reset">Reset</string>
+    <string name="brew_reset_title">Reset this brew?</string>
+    <string name="brew_reset_body">Elapsed time will be cleared.</string>
+    <string name="brew_reset_confirm">Reset brew</string>
+    <string name="brew_keep_brewing">Keep brewing</string>
+
+    <!-- Editor chrome -->
+    <string name="editor_discard_action">Discard</string>
+    <string name="editor_keep_editing">Keep editing</string>
+    <string name="editor_field_value">%1$s: %2$s</string>
+    <string name="editor_stage_heading">Stage %1$d</string>
+    <string name="editor_actions_no_water">Actions have no water target.</string>
+    <string name="editor_move_stage">Move stage %1$d %2$s</string>
+    <string name="editor_move_up">up</string>
+    <string name="editor_move_down">down</string>
+    <string name="editor_remove_stage">Remove stage %1$d</string>
+    <string name="editor_add_kind">Add %1$s</string>
+    <string name="editor_remove_step">Remove %1$s %2$d</string>
+    <string name="editor_add_step">Add %1$s step</string>
+    <string name="editor_step_name">%1$s %2$d</string>
+
+    <!-- Recipe detail actions -->
+    <string name="recipe_start_brew">Start guided brew</string>
+    <string name="recipe_delete_recipe">Delete recipe</string>
+    <string name="recipe_delete_title">Delete %1$s?</string>
+    <string name="recipe_delete_body">This recipe will be permanently removed from My recipes.</string>
+    <string name="recipe_delete_action">Delete</string>
+    <string name="recipe_brew_conflict">A brew is already in progress</string>
+    <string name="recipe_brew_conflict_discard">Discard and start new</string>
+
+    <!-- Navigation -->
+    <string name="nav_discard_body">Your unsaved recipe changes will be lost.</string>
+
+    <!-- Settings -->
+    <!-- settings_appearance and settings_theme_label are slated for removal with the theme setting. -->
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_theme_label">Theme</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_brew_cues">Brew cues</string>
+    <string name="settings_sound">Sound</string>
+    <string name="settings_haptics">Haptics</string>
+    <string name="settings_background_cues">Background brew cues</string>
+    <string name="settings_background_cues_body">Background cues use an ongoing notification with timer controls. Device sleep or stopping the app can delay or prevent cues.</string>
+    <string name="settings_background_cues_off">Background cues are off. Elapsed time will recover when you return.</string>
+    <string name="settings_preference_error">Could not save the preference. Try again.</string>
+    <string name="settings_manual_backup">Manual backup</string>
+    <string name="settings_backup_body">Backups include your custom recipe text and favorites. Nothing is uploaded by Cuppa. Clearing app data or uninstalling removes the local library; keep a manual backup to restore it.</string>
+    <string name="settings_export">Export backup</string>
+    <string name="settings_import">Import backup</string>
+    <string name="settings_library_recovery">Library recovery</string>
+    <string name="settings_recovery_body">Couldn\'t load your saved data. Bundled recipes are still available. Your saved records have been left untouched.</string>
+    <string name="settings_reset_library">Reset local library</string>
+    <string name="settings_reset_library_title">Reset local library?</string>
+    <string name="settings_reset_library_body">This permanently deletes all custom recipes and favorites, including unreadable records. Bundled recipes and preferences are kept.</string>
+    <string name="settings_reset_library_action">Reset library</string>
+    <string name="settings_import_preview">Import preview</string>
+    <string name="settings_import_preview_body">Recipes to add: %1$d\nRecipes to replace: %2$d\nExisting recipes kept: %3$d\nFavorites to add: %4$d\nUnknown favorites skipped: %5$d</string>
+    <string name="settings_confirm_import">Confirm import</string>
+    <string name="settings_no_picker">No document picker is available.</string>
 </resources>
