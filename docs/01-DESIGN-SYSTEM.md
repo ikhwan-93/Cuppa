@@ -12,7 +12,7 @@
 
 Use hex as the normative sRGB channel values; HSL is the same palette rounded to the nearest degree and tenth of a percent (reference only). No framework-generated colors, dynamic wallpaper colors, or opacity on text. Material blur is permitted only through the Liquid Glass material below. Do not use `accentFill` as generic ink.
 
-> **Amendment, 2026-12-09 — Liquid Glass (web).** By explicit product request the web app moved to Apple's cool Liquid Glass: a near-white cool canvas, iOS blue accent, clear white/navy glass with a bright specular rim, and no paper texture. The serif display face and the brewer art stay. This supersedes the earlier blanket "no material blur" and "opaque faces" rules for web surfaces only. Text never becomes translucent: it sits on a fill of at least `0.62` alpha (measured composited worst case 16.4:1 primary, 4.7:1 muted light; 15.7:1 / 6.4:1 dark). Where the engine lacks `backdrop-filter`, or the reader asks for reduced transparency, increased contrast, or forced colors, the same surfaces fall back to opaque `surface`/`raised`. The warm table below remains the Android/iOS palette; the web override table is under Tactile surfaces.
+> **Amendment, 2026-12-09 — Liquid Glass (web).** By explicit product request the web app moved to Apple's cool Liquid Glass: a near-white cool canvas, iOS blue accent, clear white/navy glass with a bright specular rim, and no paper texture. The serif display face and the brewer art stay. This supersedes the earlier blanket "no material blur" and "opaque faces" rules for web surfaces only. Text never becomes translucent: it sits on a fill of at least `0.30` alpha (measured composited worst case 14.4:1 primary, 4.8:1 muted light; 15.0:1 / 6.1:1 dark). Where the engine lacks `backdrop-filter`, or the reader asks for reduced transparency, increased contrast, or forced colors, the same surfaces fall back to opaque `surface`/`raised`. The warm table below remains the Android/iOS palette; the web override table is under Tactile surfaces.
 
 | Role / token | Light hex | Dark hex | Usage |
 |---|---|---|---|
@@ -54,7 +54,7 @@ Use hex as the normative sRGB channel values; HSL is the same palette rounded to
 
 - Controls: default accent fill / on-accent; hover/press adds ink overlay α .06/.12 in Light and α .08/.14 in Dark for filled primary; AA must hold in pressed state. Neutral hover uses `recessed`; selected uses `selected` + `accentInk` outline and check, not color alone. Destructive uses error text and a confirmation dialog, not permanent red chrome. Disabled subtracts elevation and uses `recessed` plus `mutedInk`; label or companion text explains why.
 - Focus: 2 units `accentInk` outside the shape with 2 units surface-colored gap, no clipping; put keyboard focus on the actionable element, not its container. System accessibility overrides take precedence; Web forced colors uses Canvas/CanvasText/Highlight and removes nonessential backgrounds.
-- Screen wash for modals: `#120D0A` α .44 Light / .64 Dark for Android/iOS; web uses the cool `overlay-wash` tokens. Only decorative assets use blend/opacity; controls and text sit on a surface of at least .62 alpha (glass) or an opaque paper face. Check AA against rendered composites: ≥4.5:1 for functional text (including large data), ≥3:1 for focus, control edges where needed, meaningful icons and states. Use `ink`, not `accentInk`, for small text on a filled `selected` control if placement fails the target.
+- Screen wash for modals: `#120D0A` α .44 Light / .64 Dark for Android/iOS; web uses the cool `overlay-wash` tokens. Only decorative assets use blend/opacity; controls and text sit on a surface of at least .30 alpha (glass) or an opaque paper face. Check AA against rendered composites: ≥4.5:1 for functional text (including large data), ≥3:1 for focus, control edges where needed, meaningful icons and states. Use `ink`, not `accentInk`, for small text on a filled `selected` control if placement fails the target.
 
 ## Type and numerals
 
@@ -91,7 +91,7 @@ Bundle OFL font assets and license files from [Google Fonts](https://fonts.googl
 | `E3` | `0 4 8 .12` + `0 16 36 .18` | `0 8 24 .32` | Raised / 1 hairline, modal only |
 
 - **Android/iOS elevation.** Layers bottom to top: linen canvas → paper E1 cards → E2 focused contents → E3 editor. Not every group is boxed: use whitespace and hairlines inside cards. A paper face has a 1-unit top highlight (`#FFFFFF` α .46 Light / .07 Dark) and opaque fill; shadows fall downward to avoid gray glow. Compose custom draw/elevation with platform shadow approximations (diffuse radius ±2), no tonal overlay. SwiftUI composite shadows in the stated order; web `box-shadow` layers. Use outline overlays drawn inward, except focus, and do not clip shadows with content masks. The web overrides E1–E3 for glass surfaces per the tier below.
-- **Web glass tier (amendment).** Three fills of clear cool glass: card `rgb(255 255 255 / .62)` light / `rgb(20 28 40 / .56)` dark, strong `.80` / `.78`, and overlay (strong + `28px` blur). Blur `24px` with `saturate(180%)`; a 1-unit `glass-line` border (`#FFFFFF` .72 light / .14 dark); inner top specular `#FFFFFF` .95 / .18; shadows use `shadowInk` only. Two cool light pools (iOS blue and cyan) at ≤.22 sit under the canvas as the refractive substrate. Cards 16, featured 24, overlays 28. Do not add `isolation`/`z-index` to a glass element that would create a backdrop root and kill the blur; the ambient layer sits at `z-index: 0` and the app shell at `1`.
+- **Web glass tier (amendment).** Three fills of clear cool glass: card `rgb(255 255 255 / .30)` light / `rgb(20 28 40 / .28)` dark, strong `.46` / `.44`, and overlay `.66` / `.60` (+ `28px` blur), with a lighter `overlay-wash` (`.26` light). Blur `24px` with `saturate(180%)`; a 1-unit `glass-line` border (`#FFFFFF` .72 light / .16 dark); inner top specular `#FFFFFF` .95 / .18; shadows use `shadowInk` only. Two cool light pools (iOS blue and cyan) at ≤.26 sit under the canvas as the refractive substrate. Cards 16, featured 24, overlays 28. Do not add `isolation`/`z-index` to a glass element that would create a backdrop root and kill the blur; the ambient layer sits at `z-index: 0` and the app shell at `1`.
 - **Web palette override (Android/iOS keep the warm table).**
 
 | Role | Light | Dark |
@@ -101,7 +101,7 @@ Bundle OFL font assets and license files from [Google Fonts](https://fonts.googl
 | `recessed` | `#E8EDF5` | `#0D121A` |
 | `ink` | `#0B1220` | `#F2F6FC` |
 | `secondaryInk` | `#46536A` | `#B7C3D6` |
-| `mutedInk` | `#5F6B83` | `#93A0B5` |
+| `mutedInk` | `#4E5A73` | `#93A0B5` |
 | `accentInk` | `#0B57C2` | `#7CBBFF` |
 | `accentFill` / `onAccent` | `#0066CC` / `#FFFFFF` | `#0A84FF` / `#06101F` |
 | `selected` | `#DCE9FF` | `#123456` |

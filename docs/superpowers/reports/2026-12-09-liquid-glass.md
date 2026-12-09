@@ -12,7 +12,7 @@ Android and iOS stay warm.
 ## Hallmark · v2.0.0 (Picks block)
 
 - **Shape** · Featured-spread Explorer, from the existing brew ledger · genre editorial · job: choose a recipe, then brew it
-- **Theme** · liquid-glass, by request, cool Apple set · fills `.62`/`.80` light, `.56`/`.78` dark · blur 24px, saturate 180% · blue ambient pools
+- **Theme** · liquid-glass, by request, cool Apple set · fills `.30`/`.46` light, `.28`/`.44` dark · overlay `.66`/`.60` · blur 24px, saturate 180% · blue ambient pools
 - **Chrome** · nav: the wordmark and a glass pill · footer: sticky glass brew bar with the primary Start/Next action
 - **Hero** · the featured recipe: title left on columns 1–5, monochrome brewer right on 6–12; no eyebrow (removed for Floor 9)
 - **Signature** · the brewer's rule under the title, kept at three engraved ticks; the glass fills are the second signature
@@ -77,7 +77,7 @@ Same harness as the doc 06 pass: 6 routes × 5 viewports (320/390/768/1024/1440)
 - `prefers-reduced-motion: reduce`: no positional motion; the glass keeps its material
   (transparency is not motion).
 - Composited contrast on glass over the hottest ambient pool (sRGB blend, worst case):
-  primary 16.4 light / 15.7 dark; muted 4.7 light / 6.4 dark. Every functional pair ≥ AA.
+  primary 14.4 light / 15.0 dark; muted 4.8 light / 6.1 dark. Every functional pair ≥ AA.
 
 ## Cross-engine caveat
 

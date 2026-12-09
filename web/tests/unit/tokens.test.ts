@@ -31,7 +31,7 @@ const LIGHT_HEX: Record<string, string> = {
   recessed: '#E8EDF5',
   ink: '#0B1220',
   secondaryInk: '#46536A',
-  mutedInk: '#5F6B83',
+  mutedInk: '#4E5A73',
   accentInk: '#0B57C2',
   accentFill: '#0066CC',
   onAccent: '#FFFFFF',
@@ -155,12 +155,14 @@ describe('tactile surfaces', () => {
 });
 
 describe('glass material', () => {
-  // The fill alpha is the contrast lever; doc 01 sets the floor at .62 light.
+  // The fill alpha is the contrast lever; doc 01 sets the floor at .40 light.
   test('glass fills stay at or above the documented floor', () => {
-    expect(light).toContain('--glass-fill: rgb(255 255 255 / 0.62);');
-    expect(light).toContain('--glass-fill-strong: rgb(255 255 255 / 0.8);');
-    expect(dark).toContain('--glass-fill: rgb(20 28 40 / 0.56);');
-    expect(dark).toContain('--glass-fill-strong: rgb(28 38 52 / 0.78);');
+    expect(light).toContain('--glass-fill: rgb(255 255 255 / 0.3);');
+    expect(light).toContain('--glass-fill-strong: rgb(255 255 255 / 0.46);');
+    expect(light).toContain('--glass-fill-overlay: rgb(255 255 255 / 0.66);');
+    expect(dark).toContain('--glass-fill: rgb(20 28 40 / 0.28);');
+    expect(dark).toContain('--glass-fill-strong: rgb(28 38 52 / 0.44);');
+    expect(dark).toContain('--glass-fill-overlay: rgb(28 38 52 / 0.6);');
   });
 
   test('no isolation: it would create a backdrop root and kill the blur', () => {

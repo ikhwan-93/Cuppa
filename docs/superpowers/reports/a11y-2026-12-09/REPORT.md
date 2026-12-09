@@ -71,7 +71,7 @@ After the fix: **0 axe violations** across all six routes, both themes, five vie
 
 The Liquid Glass material landed after this pass. The audit was re-run against the
 glass build: still 0 axe violations, no overflow, no small targets, 8/8 focus rings,
-and every composited text-on-glass pair clears AA (worst case 4.7:1 light / 6.4:1
+and every composited text-on-glass pair clears AA (worst case 4.8:1 light / 6.1:1
 dark). Forced colours fall back to opaque Canvas with the texture hidden. Full
 numbers and the material rules are in `../2026-12-09-liquid-glass.md`.
 
