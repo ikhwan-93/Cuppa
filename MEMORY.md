@@ -298,6 +298,23 @@ $env:Path = "$env:ANDROID_HOME\platform-tools;$env:Path"
 - Still open from this lane: one real Safari check of `prefers-reduced-transparency`
   (Chromium drops the feature, so only WebKit can prove the fallback).
 
+### Social/OpenGraph card (web, 2026-12-09, `8b93dde`)
+- `web/src/app/opengraph-image.png` is a generated 1200x630 PNG (180 KB) served by Next's
+  file convention, so `og:image` and `twitter:image` point at it automatically.
+- `npm run og:card` -> `web/scripts/make-og-card.mjs` screenshots real HTML in Chromium with
+  the app's three bundled fonts and `icon.png` inlined as a data URL. Re-run it after a logo,
+  wordmark or tagline change; it is not a hand-made asset.
+- `web/src/app/site-metadata.ts` holds `metadataBase` (`https://cuppa-nine.vercel.app`) plus
+  OpenGraph and Twitter tags; `layout.tsx` re-exports it so the tags stay testable without
+  loading fonts.
+- Docs 03 (brand assets and previews) and 06 (link-preview gate) record it.
+- Evidence: `tests/unit/social-card.test.ts` (5 cases: 1200x630 PNG header, size budget,
+  absolute base, OG/Twitter values, one shared description). Full gate: 25 unit files /
+  434 tests, typecheck and lint clean, `npm run build` emits `/opengraph-image.png`, and the
+  built HTML carries og:image/twitter:image at absolute 1200x630 URLs.
+- Remaining for this lane: the owner's visual judgement of the card, and a real link-preview
+  unfurl (Slack/X/Facebook) after the deploy.
+
 ### Merged to `main` 2026-12-09
 - PRs #5 (`mobile-and-wake-lock`, `b0fa18d`) and #6 (`brand-icons`, `2d0611f`) also merged:
   wake lock during a brew plus touch-target fixes, and the owner's logo wired into Android
@@ -518,11 +535,14 @@ $env:Path = "$env:ANDROID_HOME\platform-tools;$env:Path"
 4. **iOS sign-in**: one manual sign-in on a Mac or TestFlight build; no simulator here.
 5. **Adaptive Android icon**: needs a background colour from the owner, then regenerate
    the layer list. Blocked on a decision.
-6. **Social/OpenGraph card** for link previews on the live site.
+6. ~~**Social/OpenGraph card** for link previews on the live site.~~ **Done 2026-12-09
+   (`8b93dde`)** - see section 4, "Social/OpenGraph card". Open only: the owner's visual
+   judgement, and a real unfurl check after deploy.
 7. **Custom domain** (optional; only if the owner still wants it).
-8. **Housekeeping**: delete merged remote branches (`hallmark-glass` and the older
-   feature branches), set the git author identity, and decide on the Apple developer
-   account.
+8. **Housekeeping**: ~~delete merged remote branches~~ **Done 2026-12-09** - GitHub now lists
+   only `ios` and `main`; a local prune left `memory/post-glass`, `web-sync` and
+   `a27d640-phase1-tmp` as local-only refs. Still open: set the git author identity, and
+   decide on the Apple developer account.
 
 One lane at a time. The user found three parallel sync jobs hard to follow.
 
