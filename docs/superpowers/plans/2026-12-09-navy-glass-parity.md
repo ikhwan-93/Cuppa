@@ -4,7 +4,7 @@
 
 **Goal:** Make Android, iOS and web render one identical interface — the dark navy glass look in `sample.jpeg` — with no light mode.
 
-**Architecture:** Doc 01 is the design authority, so the change starts there: one navy palette, one glass material, one navigation shape, one theme. Each platform then replaces its own token source with the shared values and deletes its light-mode branch. Type scale, spacing scale and breakpoints are unchanged. Native gets translucent fill plus rim and glow with no blur, per the owner's decision; web keeps `backdrop-filter` because it is free there.
+**Architecture:** Doc 01 is the design authority, so the change starts there: one navy palette, one glass material, one navigation shape, one theme. Each platform then replaces its own token source with the shared values and deletes its light-mode branch. Type scale, spacing scale and breakpoints are unchanged. **All three platforms blur and saturate behind a glass face — `blur(24px)` plus `saturate(180%)`** — per the owner's ruling after the glass-colour investigation. This supersedes the original "native gets no blur" decision: measurement showed the web-only filter made the header differ by ΔE76 15–22 from an unfiltered native face, so native without blur would not match web. Parity is verified against doc 01's measured per-face hex targets, not against the token arithmetic.
 
 **Tech Stack:** Web — Next.js, Tailwind v4, CSS custom properties in `web/src/app/globals.css`, Playwright audit in `web/tests/e2e/audit.spec.ts`. Android — Compose, `CuppaColors`/`CuppaElevation`/`CuppaShape` tokens, JUnit + instrumented tests. iOS — SwiftUI, `UserDefaults` settings, XCTest.
 
@@ -54,7 +54,7 @@
 | Textures | linen 0, fiber 0 | no paper texture under glass |
 | `mutedInk` | `#B6C4DE` | **Controller ruling after Task 2, superseding the measured `#7D8FB5`.** The sample's `#7D8FB5` fails AA almost everywhere once composited: 2.45:1 on a `raised` glass face, 2.94:1 on a `surface` face, 3.89:1 on bare canvas top, reaching 5.49:1 only at the darkest canvas bottom. It is used at 48 small-label sites (12px meta), so it must clear 4.5:1. `#B6C4DE` is the closest value to the sample's hue that clears 4.5:1 on the worst glass face (`#294E98`) and everywhere lighter. Lightening the ink, not darkening the glass, is the fix: no face alpha from 0.32 down to 0.05 brings `#7D8FB5` to 4.5:1. |
 
-Glass material, identical on all three: translucent fill, 1-unit rim, 1-unit top specular, downward shadow. Web adds `backdrop-filter: blur(24px) saturate(180%)`; Android and iOS do **not** blur.
+Glass material, identical on all three: translucent fill, 1-unit rim, 1-unit top specular, downward shadow. **All three platforms blur and saturate behind a glass face — `blur(24px)` plus `saturate(180%)`** — web via `backdrop-filter`, Android via `RenderEffect`/`BlurEffect` plus a saturation boost, iOS via `UIBlurEffect`/material plus a saturation boost. Blur alone is NOT parity: measured, the saturate boost accounts for the entire filtered/unfiltered colour difference. Parity is verified against measured per-face hex targets, not token arithmetic.
 
 Radii: `control` 10, `card` 16, `featured` 24, `overlay` 28 (unchanged from web today), plus two new pill tokens `chip` and `navBar` at 999. This amends doc 01's "no pills except round icon targets" rule: the sample's filter chips and tab bar are pills.
 
@@ -74,7 +74,7 @@ The plan's "Type scale … unchanged" covered **sizes only**. Comparing font *fa
 - **Contrast after removing the light scheme.** The audit currently proves AA by testing both themes; with one theme the safety net is thinner. Every text/background pair on a glass face must be measured as composited, worst case, and the audit must fail if any pair drops below 4.5:1 (3:1 for focus and control edges).
 - **`prefers-reduced-transparency` and `forced-colors` on web, and Increase Contrast on iOS.** With one dark scheme these still must fall back to an opaque surface rather than an unreadable translucent one. Pin with a test that forces the media query and asserts an opaque background.
 - **A user who relied on light mode for daylight readability.** Removing it is the owner's decision, but the app must not become unreadable outdoors: the accent on canvas and the muted label on glass must both clear AA at their real composited values.
-- **Android API 24–25.** No blur is used, so there is no capability gap, but the gradient canvas and translucent fills must render identically there. Pin with the instrumented suite on the API 24 emulator, not only on the Redmi.
+- **Android API 24–25.** Blur is now required on all three platforms, so this IS a capability gap: `RenderEffect`/`BlurEffect` needs API 31+, and the saturate boost must be reproducible on older levels too. Decide and document the API 24–30 path explicitly (a pre-blurred/downsampled backdrop or an explicit fallback), because silently dropping the blur there reintroduces the measured ΔE76 15–22 divergence on those devices. Pin with the instrumented suite on the API 24 emulator, not only on the Redmi.
 - **The audit is structurally blind over the gradient canvas.** `resolveBackground` in `web/tests/e2e/audit.spec.ts` marks any pair sitting over a non-flat `background-image` as `unverified` and pushes it into the `composited` bucket. Doc 01's mandated canvas is a `linear-gradient`, so **every text pair on the page becomes unmeasurable** and the audit fails by refusing to measure rather than by finding a real failure. That blindness is how the `mutedInk` AA failure above reached a commit. Task 12 must make the audit able to measure over the gradient (sample the gradient's worst-case stop, or composite against the darkest and lightest stops and take the worse ratio) — otherwise the plan's own "the audit must fail if any pair drops below 4.5:1" requirement is unenforceable and every later AA claim is unverified.
 
 ---
@@ -105,13 +105,13 @@ Stop and report if the tree changes unexpectedly at any point.
 | `android/.../ui/theme/Elevation.kt` | One `CuppaElevation`; `LightElevations` deleted |
 | `android/.../ui/theme/Shape.kt` | Radii plus the two new pill tokens |
 | `android/.../ui/theme/Theme.kt` | Always the navy scheme; `isSystemInDarkTheme` gone |
-| `android/.../ui/components/CuppaCard.kt` | Glass face: translucent fill, rim, top specular, no blur |
+| `android/.../ui/components/CuppaCard.kt` | Glass face: translucent fill, rim, top specular, **blur + saturate behind it** |
 | `android/.../ui/components/CanvasBackdrop.kt` | **New.** The gradient canvas and glow pools, drawn once behind the shell |
 | `android/.../ui/navigation/Shell.kt` | Floating pill nav bar replaces `NavigationBar` and `NavigationRail` |
 | `android/.../data/preferences/SettingsStore.kt` | `ThemeSetting` deleted; stored token tolerated |
 | `android/.../ui/settings/SettingsRoute.kt` | Theme row removed |
 | `ios/Cuppa/Design/CuppaTheme.swift` | **New.** The palette, type and shapes for SwiftUI |
-| `ios/Cuppa/Design/CuppaGlass.swift` | **New.** The glass face modifier and canvas backdrop, no blur |
+| `ios/Cuppa/Design/CuppaGlass.swift` | **New.** The glass face modifier and canvas backdrop, **blur + saturate behind it** |
 | `ios/Cuppa/App/CuppaApp.swift` | Pill tab bar replaces `TabView`; `.preferredColorScheme` removed |
 | `ios/Cuppa/Features/Settings/SettingsView.swift` | Appearance picker removed; stored `cuppa.theme.v1` tolerated |
 | `web/tests/e2e/audit.spec.ts` | Single-theme audit, opaque-fallback assertions |
@@ -138,7 +138,7 @@ In Spacing/shape, replace "No pills except round icon targets if visually necess
 
 - [ ] **Step 3: Replace the Tactile surfaces section**
 
-One elevation table (E0–E3) with the navy shadow values; state that the glass face is a translucent fill plus 1-unit rim plus 1-unit top specular, that web adds `backdrop-filter: blur(24px) saturate(180%)`, and that Android and iOS deliberately do not blur so all three render the same face.
+One elevation table (E0–E3) with the navy shadow values; state that the glass face is a translucent fill plus 1-unit rim plus 1-unit top specular, that **all three platforms blur and saturate behind a glass face (`blur(24px)` plus `saturate(180%)`)**, and that parity is verified against measured per-face hex targets rather than the token arithmetic — because the recipe alone does not guarantee identical rendering. Include the measured backdrop-dependence finding and the rule that a floating face must have a controlled fill.
 
 - [ ] **Step 4: Verify the doc has no light-mode claim left**
 
@@ -397,6 +397,34 @@ git commit -m "feat(web): drop the theme setting, tolerate a stored theme"
 
 ---
 
+### Task 3b: Update the e2e specs Task 3's deletion stranded
+
+> **Added by the controller after Task 3.** Task 3 removed the theme setting end to end from `web/src` (verified: no `data-theme`, `dataset.theme`, `resolvedTheme`, `setTheme`, `ResolvedTheme` or `systemDark` survives anywhere in the tree). Two e2e specs outside its brief still assert the deleted world and now fail for the wrong reason. Task 12 owns only `audit.spec.ts`, so these belong to no task.
+
+**Files:**
+- Modify: `web/tests/e2e/settings.spec.ts`
+- Modify: `web/tests/e2e/shell.spec.ts`
+
+**Interfaces:**
+- Consumes: the sans-only, navy-only, theme-less web from Tasks 2-3.
+- Produces: an e2e suite whose theme-adjacent assertions describe the world that now exists.
+
+**Steps:**
+
+- [ ] **Step 1: Fix `settings.spec.ts`.** The test `theme choice persists and applies immediately` (lines 5-18) is testing a setting that no longer exists: it asserts `html[data-theme]` is `light` on load, clicks `Dark` and `System` radios, asserts persistence, and expects a "Currently showing the … theme" hint. Replace it with a test that asserts the theme choice is **gone**: `/settings` renders no Appearance/theme control, `html` carries no `data-theme` attribute, and the settings screen still renders. Do not simply delete the test — a test that proves the setting is absent is the guard against it creeping back.
+
+- [ ] **Step 2: Fix `shell.spec.ts`.** The test `theme bootstrap applies the stored theme before paint` (lines 79-86) writes `{ theme: 'dark', sound: true }` into localStorage and asserts `html[data-theme=dark]` plus `color-scheme: dark`. Both are now false: `layout.tsx` no longer writes either. Replace it with a test that proves the opposite intent — a **stored** `theme` must be tolerated and must NOT produce a `data-theme` attribute or a `color-scheme` change, and the app must still render. This is the e2e half of Task 3's backwards-compatibility guarantee, which today is only covered by a unit test.
+
+- [ ] **Step 3: Verify.** Run the two specs with Playwright and confirm they pass. Confirm no other e2e spec references `data-theme` or a theme radio. Run `npx vitest run` and `npm run typecheck` to confirm nothing else moved.
+
+- [ ] **Step 4: Commit**
+  ```bash
+  git add web/tests/e2e/settings.spec.ts web/tests/e2e/shell.spec.ts
+  git commit -m "test(web): e2e specs assert the theme setting is gone"
+  ```
+
+---
+
 ### Task 4: Web floating pill tab bar
 
 **Files:**
@@ -432,6 +460,41 @@ Expected: PASS, and no content element's bottom overlaps the bar.
 git add web/src/components/shell/PrimaryNav.tsx web/src/components/shell/Shell.tsx web/src/app/globals.css web/tests/e2e/audit.spec.ts
 git commit -m "feat(web): floating pill tab bar"
 ```
+
+---
+
+### Task 4b: Pin the nav pill's colour so it is not backdrop-dependent
+
+> **Added by the controller after the glass-colour investigation, at the owner's request ("but fix the pill").** Measurement showed the nav pill's colour depends on what scrolls beneath it: it floats over the bottom canvas edge, over card content and over the cyan `ambientPoolB` region, so the 24px blur mixes those into it. The pill measured ΔE76 **23.0** between blurred (`#34518D`) and unfiltered (`#4A70CF`), and its contrast therefore changed with page content. A floating chrome element must have a controlled fill.
+
+**Files:**
+- Modify: `web/src/app/globals.css` (the `.glass-pill` / `.nav-bar-anchor` region)
+- Modify: `docs/01-DESIGN-SYSTEM.md` if a new token is needed
+- Test: `web/tests/e2e/audit.spec.ts`
+
+**Interfaces:**
+- Consumes: `.glass-pill` from Task 2, the nav bar from Task 4, the measured values from the glass-colour investigation.
+- Produces: a nav pill whose measured colour is stable regardless of what is behind it, and whose text clears AA at that colour.
+
+**Steps:**
+
+- [ ] **Step 1: Measure the pill's current variance.** With the app rendered, scroll each route to top, middle and end, and over a card and over bare canvas. Record the pill's measured fill colour and the computed contrast of the item text (`secondaryInk` `#DFECFC` inactive, `ink` `#FFFFFF` active) at each. This is the baseline that proves the problem and later proves the fix. Record the spread as a ΔE76 range.
+
+- [ ] **Step 2: Choose a controlled fill.** Give the pill enough of its own opacity that scrolling content cannot change its measured colour. Options: raise its fill alpha, or give it a dedicated `navBar` token composited to a controlled value. State the arithmetic if you add a token, and add it to doc 01 alongside the other faces so Tasks 5 and 9 can copy it.
+  - **Constraint:** the result must keep the pill recognisably glass — translucent with a rim and specular — not become a flat opaque bar. The user chose glass; this is a legibility and stability fix, not a return to opaque chrome.
+  - **Constraint:** every text colour on the pill must clear **4.5:1** at the worst case over every route and scroll position. `secondaryInk` on the current unfiltered pill was 3.89:1, which fails; the fix must make the pill's own fill carry that.
+
+- [ ] **Step 3: Verify the colour is now stable.** Re-run Step 1's measurement. The spread across routes and scroll positions must be small enough that the pill reads as one colour — report the new ΔE76 range and the worst-case contrast ratio. Confirm the pill still shows a visible backdrop refraction (glass), and that the 1-unit rim and top specular are intact.
+
+- [ ] **Step 4: Check the fallback blocks.** `.glass-pill` appears in the three opaque-fallback blocks and the `forced-colors` block. Confirm your change leaves each consistent: the fallback must still take the pill's own opaque face, and `forced-colors` must still hand over to system colours.
+
+- [ ] **Step 5: Verify.** Run `npx vitest run` and `npm run typecheck` in `web/`. Run the audit and confirm **no new failure** versus the pre-existing baseline — the audit is already red from the known gradient-blindness defect assigned to Task 12, so do not chase green and do not edit any assertion to hide a failure.
+
+- [ ] **Step 6: Commit**
+  ```bash
+  git add web/src/app/globals.css docs/01-DESIGN-SYSTEM.md web/tests/e2e/audit.spec.ts
+  git commit -m "fix(web): pin the nav pill's colour against its backdrop"
+  ```
 
 ---
 
@@ -508,7 +571,7 @@ Assert that the backdrop's top colour differs from its bottom colour and that a 
 
 - [ ] **Step 3: Make `CuppaCard` a glass face**
 
-Replace the opaque fill with the translucent glass fill, keep the 1-unit rim at `glassLine`, keep the 1-unit top specular at `glassSpecTop`, and keep the downward shadows from `NavyElevations`. Do **not** add blur. Remove the linen and fiber texture calls.
+Replace the opaque fill with the translucent glass fill, keep the 1-unit rim at `glassLine`, keep the 1-unit top specular at `glassSpecTop`, and keep the downward shadows from `NavyElevations`. **Add blur and saturate behind the face** — `blur(24px)` plus `saturate(180%)` — via `RenderEffect`/`BlurEffect` on API 31+ with an explicit documented path for API 24–30, and verify the rendered face against doc 01's measured per-face hex targets rather than the token arithmetic. Remove the linen and fiber texture calls.
 
 - [ ] **Step 4: Place the backdrop behind the shell**
 
@@ -625,7 +688,7 @@ Assert `CuppaPalette.canvas` resolves to `#0B1538`, `ink` to `#FFFFFF`, `accentI
 
 - [ ] **Step 3: Create the glass modifier**
 
-`CuppaGlass.swift` provides a `ViewModifier` applying the translucent fill, the 1pt rim at `glassLine`, the 1pt top specular and the downward shadow, plus `.canvasBackdrop()` for the gradient canvas and two glow pools. No blur.
+`CuppaGlass.swift` provides a `ViewModifier` applying the translucent fill, the 1pt rim at `glassLine`, the 1pt top specular and the downward shadow, plus `.canvasBackdrop()` for the gradient canvas and two glow pools. It must also blur and saturate the backdrop behind the face — `blur(24px)` plus `saturate(180%)`, matching web — because measurement showed blur alone does not reproduce the web face: the saturate boost accounts for the entire filtered/unfiltered colour difference. Verify the iOS face against doc 01's measured per-face hex targets, not the token arithmetic.
 
 - [ ] **Step 4: Apply the tokens across the views**
 
