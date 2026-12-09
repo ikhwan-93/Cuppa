@@ -54,17 +54,16 @@ class ComponentsTest {
     }
 
     @Test
-    fun theBrewerIllustrationAndLinenTextureAreDecorative() {
+    fun theBrewerIllustrationIsDecorative() {
         compose.setContent {
             CuppaTheme {
                 Column {
                     BrewerIllustration(Modifier.testTag("brewer"))
-                    LinenTexture(Modifier.testTag("linen"))
                 }
             }
         }
         compose.waitForIdle()
-        assertNothingExposed("the brewer illustration and the linen texture")
+        assertNothingExposed("the brewer illustration")
     }
 
     @Test
@@ -137,12 +136,14 @@ class ComponentsTest {
         )
     }
 
-    /** The figure component must really render the monospaced family. */
+    /** Figures are the sans face with tabular digits: numbers align, letters stay proportional. */
     @Test
-    fun figuresRenderInTheMonospacedFamily() {
+    fun figuresRenderInTheSansFamilyWithTabularDigits() {
         compose.setContent {
             CuppaTheme {
                 Column {
+                    Figure("0123456789", Modifier.testTag("digits"))
+                    Figure("1111111111", Modifier.testTag("ones"))
                     Figure("MMMMMMMMMM", Modifier.testTag("wide"))
                     Figure("iiiiiiiiii", Modifier.testTag("narrow"))
                 }
@@ -150,13 +151,20 @@ class ComponentsTest {
         }
         compose.waitForIdle()
 
+        val digits = compose.onNodeWithTag("digits").getUnclippedBoundsInRoot()
+        val ones = compose.onNodeWithTag("ones").getUnclippedBoundsInRoot()
+        assertEquals(
+            "tabular figures must give every digit the same advance",
+            (digits.right - digits.left).value,
+            (ones.right - ones.left).value,
+            0.01f,
+        )
+
         val wide = compose.onNodeWithTag("wide").getUnclippedBoundsInRoot()
         val narrow = compose.onNodeWithTag("narrow").getUnclippedBoundsInRoot()
-        assertEquals(
-            "a monospaced figure must give M and i the same advance",
-            (wide.right - wide.left).value,
-            (narrow.right - narrow.left).value,
-            0.01f,
+        assertTrue(
+            "figures are a sans face, so M must be wider than i",
+            (wide.right - wide.left).value > (narrow.right - narrow.left).value,
         )
     }
 

@@ -15,7 +15,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -23,7 +25,7 @@ import com.cuppa.coffee.R
 import com.cuppa.coffee.core.model.RecipeWire
 import com.cuppa.coffee.ui.components.BrewersRule
 import com.cuppa.coffee.ui.components.BrewerIllustration
-import com.cuppa.coffee.ui.components.LinenTexture
+import com.cuppa.coffee.ui.components.GlassBackdropLayer
 import com.cuppa.coffee.ui.theme.CuppaShape
 import com.cuppa.coffee.ui.theme.CuppaSpace
 import com.cuppa.coffee.ui.theme.CuppaTheme
@@ -34,8 +36,8 @@ import com.cuppa.coffee.ui.theme.CuppaWidth
  * split at medium and expanded width, stacking copy then visual at compact.
  *
  * The brewer's rule sits below the recipe title, which is the one place doc 01
- * allows it, and the plate carries the paper-fibre texture — the only surface
- * that does.
+ * allows it. The plate is the strongest glass face (`raised`), with the blurred
+ * canvas behind it and the `glassLine` rim; there is no paper texture.
  */
 @Composable
 fun FeaturedSpread(
@@ -68,9 +70,21 @@ fun FeaturedSpread(
             )
             .clip(CuppaShape.featured)
             .background(colors.raised)
-            .border(1.dp, colors.hairline, CuppaShape.featured),
+            .border(1.dp, colors.glassLine, CuppaShape.featured)
+            .drawWithContent {
+                drawContent()
+                // The 1-unit top specular, inset so it stays inside the corners.
+                val inset = 24.dp.toPx()
+                val y = 0.5.dp.toPx()
+                drawLine(
+                    color = colors.glassSpecTop,
+                    start = Offset(inset, y),
+                    end = Offset(size.width - inset, y),
+                    strokeWidth = 1.dp.toPx(),
+                )
+            },
     ) {
-        LinenTexture(fiber = true, modifier = Modifier.matchParentSize())
+        GlassBackdropLayer(Modifier.matchParentSize())
 
         if (wide) {
             Row(

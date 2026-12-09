@@ -32,6 +32,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.cuppa.coffee.R
+import com.cuppa.coffee.ui.components.CanvasBackdrop
 import com.cuppa.coffee.ui.components.CuppaIcon
 import com.cuppa.coffee.ui.components.CuppaIcons
 import com.cuppa.coffee.ui.components.Wordmark
@@ -72,11 +73,14 @@ fun Shell(
         val width = cuppaWidthFor(maxWidth.value.roundToInt())
         val useRail = width == CuppaWidth.EXPANDED
 
+        // The canvas is the room the glass refracts; every screen sits on it.
+        CanvasBackdrop(Modifier.matchParentSize())
+
         ProvideCuppaMetrics(width) {
             val colors = CuppaTheme.colors
 
             Scaffold(
-                containerColor = colors.canvas,
+                containerColor = Color.Transparent,
                 contentWindowInsets = WindowInsets.safeDrawing,
                 topBar = { WordmarkBar() },
                 bottomBar = {
@@ -104,13 +108,13 @@ fun Shell(
 
 @Composable
 private fun WordmarkBar() {
-    val colors = CuppaTheme.colors
     val spacing = CuppaTheme.spacing
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(colors.canvas)
+            // The reference's top band is bare canvas, so the header has no
+            // slab of its own; the wordmark sits straight on the gradient.
             // The Scaffold hands insets to the content slot but not to a
             // custom top bar, so the wordmark pads for the status bar
             // itself; otherwise it draws under the clock in edge-to-edge.

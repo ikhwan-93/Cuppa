@@ -52,6 +52,7 @@ class ThemeTokensTest {
     fun theGlassTokensCarryDocOneChannelsAndAlpha() {
         assertChannels(NavyCuppaColors.ambientPoolA, 36, 150, 225, 0.85f, "ambientPoolA")
         assertChannels(NavyCuppaColors.ambientPoolB, 36, 150, 225, 0.28f, "ambientPoolB")
+        assertChannels(NavyCuppaColors.ambientPeak, 48, 188, 245, 0.45f, "ambientPeak")
         assertChannels(NavyCuppaColors.surface, 90, 140, 255, 0.20f, "surface")
         assertChannels(NavyCuppaColors.raised, 125, 145, 250, 0.13f, "raised")
         assertChannels(NavyCuppaColors.navPill, 31, 46, 89, 0.92f, "navPill")

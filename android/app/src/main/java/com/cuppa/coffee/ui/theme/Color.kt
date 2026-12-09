@@ -19,6 +19,8 @@ data class CuppaColors(
     val ambientPoolA: Color,
     /** Horizontal lobe that carries the ramp's long tail. */
     val ambientPoolB: Color,
+    /** The tight upper-right core that forms the ramp's peak. */
+    val ambientPeak: Color,
     /** E1 glass card face. */
     val surface: Color,
     /** E2 strong glass: featured face and focused contents. */
@@ -57,6 +59,7 @@ val NavyCuppaColors = CuppaColors(
     canvasTop = Color(0xFF123167),
     ambientPoolA = rgba(36, 150, 225, 0.85f),
     ambientPoolB = rgba(36, 150, 225, 0.28f),
+    ambientPeak = rgba(48, 188, 245, 0.45f),
     surface = rgba(90, 140, 255, 0.20f),
     raised = rgba(125, 145, 250, 0.13f),
     overlay = rgba(16, 26, 60, 0.72f),
