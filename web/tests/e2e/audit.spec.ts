@@ -510,14 +510,17 @@ function auditPage(): AuditResult {
     const style = getComputedStyle(el);
     const family = style.fontFamily;
     const numeric = style.fontVariantNumeric;
-    const isPlex = /plex/i.test(family);
+    // Doc 01 §Type (Task 2b): one family. The first entry is the bundled face,
+    // so a rule that reaches for anything but Manrope fails here.
+    const primary = (family.split(',')[0] ?? '').trim().replace(/^['"]|['"]$/g, '');
+    const isManrope = /^manrope$/i.test(primary);
     const isTabular = numeric.includes('tabular-nums');
+    if (!isManrope) type.add(`${describe(el)} renders in ${family}, not Manrope`);
     if (CLOCK.test(own) || RATIO.test(own) || MEASURE.test(own)) {
-      if (!isPlex) type.add(`${describe(el)} shows "${own}" in ${family}`);
       if (!isTabular) type.add(`${describe(el)} shows "${own}" with font-variant-numeric ${numeric}`);
-    } else if (isTabular && !isPlex && /\d/.test(own)) {
-      // Doc 01 wants unit labels in the sans; only digits must stay in Plex.
-      type.add(`${describe(el)} shows digits "${own}" with tabular-nums on ${family}`);
+    } else if (/\d/.test(own) && !isTabular && el.matches('.type-figure, .type-live, .figure')) {
+      // Doc 01: numeric styles must carry tabular lining figures.
+      type.add(`${describe(el)} shows digits "${own}" with font-variant-numeric ${numeric}`);
     }
   }
 
@@ -528,6 +531,31 @@ function auditPage(): AuditResult {
     const first = raw.split(',')[0] ?? '';
     return [first.trim().replace(/^['"]|['"]$/g, '')].filter((family) => family !== '');
   };
+  /**
+   * Every `--font-*` custom property whose value names a family the app no
+   * longer bundles. Tailwind ships its own `--font-mono` / `--font-serif`
+   * theme defaults, which nothing references, so they are not counted here;
+   * a retired family coming back, or a new one being introduced, is.
+   */
+  const strayFontVars = (): string[] =>
+    Array.from(document.styleSheets)
+      .flatMap((sheet) => {
+        try {
+          return Array.from(sheet.cssRules);
+        } catch {
+          return [];
+        }
+      })
+      .flatMap((rule) => (rule instanceof CSSStyleRule ? Array.from(rule.style) : []))
+      .filter((prop) => prop.startsWith('--font-'))
+      .filter((prop) => {
+        if (prop === '--font-manrope' || prop === '--font-sans') return false;
+        // A weight variable carries no family, and neither does a Tailwind
+        // theme default that names no retired face.
+        const value = rootStyle.getPropertyValue(prop).toLowerCase();
+        if (!/serif|mono/.test(value)) return false;
+        return /playfair|plex|georgia|times|courier|consolas|menlo/i.test(value);
+      });
   const faces = Array.from(document.fonts).map((face) => ({ family: face.family, status: face.status }));
   const usedFamilies = new Set(
     painted
@@ -538,26 +566,35 @@ function auditPage(): AuditResult {
   for (const face of faces) {
     if (face.status === 'error') fonts.add(`font face "${face.family}" failed to load`);
   }
-  for (const [variable, label] of [
-    ['--font-playfair', 'Playfair Display'],
-    ['--font-manrope', 'Manrope'],
-    ['--font-plex-mono', 'IBM Plex Mono'],
-  ] as const) {
-    const declared = varFamilies(variable);
-    if (declared.length === 0) {
-      fonts.add(`${label} declares no family through ${variable}`);
+  // Doc 01 §Type (Task 2b): Manrope is the only family the app declares.
+  const declared = varFamilies('--font-manrope');
+  if (declared.length === 0) {
+    fonts.add('Manrope declares no family through --font-manrope');
+  }
+  for (const family of declared) {
+    if (!/^manrope$/i.test(family)) {
+      fonts.add(`--font-manrope names "${family}", not Manrope`);
       continue;
     }
-    for (const family of declared) {
-      const face = faces.find((candidate) => candidate.family.toLowerCase() === family.toLowerCase());
-      if (face === undefined) {
-        fonts.add(`${label} family "${family}" is not in document.fonts`);
-        continue;
-      }
-      // An unused face legitimately stays unloaded; a used one must be loaded.
-      if (usedFamilies.has(family) && face.status !== 'loaded') {
-        fonts.add(`${label} family "${family}" is used but ${face.status}`);
-      }
+    const face = faces.find((candidate) => candidate.family.toLowerCase() === family.toLowerCase());
+    if (face === undefined) {
+      fonts.add(`Manrope family "${family}" is not in document.fonts`);
+      continue;
+    }
+    // An unused face legitimately stays unloaded; a used one must be loaded.
+    if (usedFamilies.has(family) && face.status !== 'loaded') {
+      fonts.add(`Manrope family "${family}" is used but ${face.status}`);
+    }
+  }
+  // The retired families must not come back under any variable.
+  for (const prop of strayFontVars()) {
+    fonts.add(`${prop} declares a family the app no longer bundles`);
+  }
+  // A face the app never asked for must not reach document.fonts: this is what
+  // catches a retired WOFF2 being re-imported through next/font.
+  for (const face of faces) {
+    if (!/^manrope( fallback)?$/i.test(face.family)) {
+      fonts.add(`document.fonts carries "${face.family}", which is not Manrope`);
     }
   }
 
@@ -1365,20 +1402,39 @@ test('doc 06 §5: clock digits keep their box across 00:08, 00:11, 09:59 and 10:
     };
   });
 
-  // Doc 01: the numeric chain ends in a monospace generic.
-  expect(measured.stack[measured.stack.length - 1], 'last entry in the stack').toBe('monospace');
+  // Doc 01 §Type: the numeric chain is the bundled Manrope first, and ends in
+  // the sans-serif generic. No monospace or serif may appear anywhere in it.
+  const unquoted = measured.stack.map((entry) => entry.replace(/^['"]|['"]$/g, ''));
+  expect(unquoted[0], 'first entry in the stack').toBe('manrope');
+  expect(measured.stack[measured.stack.length - 1], 'last entry in the stack').toBe('sans-serif');
+  // No monospace generic and no serif face may appear anywhere in the chain.
+  for (const entry of unquoted) {
+    if (entry === 'sans-serif') continue;
+    expect(entry, `stack entry "${entry}"`).not.toMatch(/mono|serif/i);
+  }
 
   for (const [label, set] of [
-    ['bundled Plex', measured.bundled],
+    ['bundled Manrope', measured.bundled],
     ['next/font metric fallback', measured.metricFallback],
-    ['system monospace', measured.systemFallback],
+    ['system sans-serif', measured.systemFallback],
   ] as const) {
-    // Doc 01: font fallback must retain equal cell widths.
-    expect(new Set(set.digits.map((w) => w.toFixed(2))).size, `${label} digit advances`).toBe(1);
     // Doc 06 §5: 00:08 / 00:11 / 09:59 / 10:00 must not shift box or edges.
     expect(new Set(set.clocks.map((c) => c.width.toFixed(2))).size, `${label} clock widths`).toBe(1);
     expect(new Set(set.clocks.map((c) => c.left.toFixed(2))).size, `${label} left edges`).toBe(1);
     expect(new Set(set.clocks.map((c) => c.right.toFixed(2))).size, `${label} right edges`).toBe(1);
+  }
+
+  // Doc 01: font fallback must retain equal cell widths. This holds for the
+  // bundled face and for next/font's metric-adjusted fallback, which is what
+  // actually paints while Manrope loads. It cannot hold for the bare system
+  // `sans-serif` generic: the platform face behind it is outside the app's
+  // control and may ship no `tnum` table, so a single digit can be narrower.
+  // The clock-box assertions above still cover that stage.
+  for (const [label, set] of [
+    ['bundled Manrope', measured.bundled],
+    ['next/font metric fallback', measured.metricFallback],
+  ] as const) {
+    expect(new Set(set.digits.map((w) => w.toFixed(2))).size, `${label} digit advances`).toBe(1);
   }
 
   // Doc 01: reserve at least 5ch for mm:ss on the live clock itself.

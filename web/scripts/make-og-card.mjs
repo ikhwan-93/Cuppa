@@ -21,10 +21,8 @@ const outFile = join(root, 'src/app/opengraph-image.png');
 
 const b64 = async (path) => (await readFile(path)).toString('base64');
 
-const [playfair, manrope, plexMono, icon] = await Promise.all([
-  b64(join(fontsDir, 'playfair-display-latin.woff2')),
+const [manrope, icon] = await Promise.all([
   b64(join(fontsDir, 'manrope-latin.woff2')),
-  b64(join(fontsDir, 'ibm-plex-mono-500-latin.woff2')),
   b64(join(root, 'src/app/icon.png')),
 ]);
 
@@ -41,19 +39,9 @@ const html = `<!doctype html>
 <meta charset="utf-8" />
 <style>
   @font-face {
-    font-family: 'Card Playfair';
-    src: url(data:font/woff2;base64,${playfair}) format('woff2');
-    font-weight: 600;
-  }
-  @font-face {
     font-family: 'Card Manrope';
     src: url(data:font/woff2;base64,${manrope}) format('woff2');
     font-weight: 400 600;
-  }
-  @font-face {
-    font-family: 'Card Mono';
-    src: url(data:font/woff2;base64,${plexMono}) format('woff2');
-    font-weight: 500;
   }
 
   * { box-sizing: border-box; }
@@ -88,7 +76,7 @@ const html = `<!doctype html>
 
   .copy { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
   .eyebrow {
-    font-family: 'Card Mono', ui-monospace, monospace;
+    font-family: 'Card Manrope', system-ui, sans-serif;
     font-weight: 500;
     font-size: 19px;
     letter-spacing: 0.18em;
@@ -97,7 +85,7 @@ const html = `<!doctype html>
   }
   h1 {
     margin: 0;
-    font-family: 'Card Playfair', Georgia, serif;
+    font-family: 'Card Manrope', system-ui, sans-serif;
     font-weight: 600;
     font-size: 108px;
     line-height: 0.98;
@@ -115,7 +103,7 @@ const html = `<!doctype html>
   }
   .rule { width: 96px; height: 2px; background: ${hairline}; }
   .site {
-    font-family: 'Card Mono', ui-monospace, monospace;
+    font-family: 'Card Manrope', system-ui, sans-serif;
     font-weight: 500;
     font-size: 19px;
     letter-spacing: 0.02em;
