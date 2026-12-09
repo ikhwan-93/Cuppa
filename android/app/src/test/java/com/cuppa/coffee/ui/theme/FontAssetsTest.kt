@@ -7,7 +7,7 @@ import java.io.File
 
 /**
  * Review Focus 1: a font that silently fails to load would erase the whole
- * character of the app with no error anywhere, so the six files and their
+ * character of the app with no error anywhere, so the five files and their
  * licences are pinned here.
  */
 class FontAssetsTest {
@@ -21,13 +21,11 @@ class FontAssetsTest {
         "manrope_regular.ttf",
         "manrope_medium.ttf",
         "manrope_semibold.ttf",
-        "ibm_plex_mono_medium.ttf",
     )
 
     private val licenses = listOf(
         "OFL-PlayfairDisplay.txt",
         "OFL-Manrope.txt",
-        "OFL-IBMPlexMono.txt",
     )
 
     private fun signature(file: File): String {
@@ -55,7 +53,7 @@ class FontAssetsTest {
     @Test
     fun noOtherFileSitsInTheFontDirectory() {
         val extra = fontDir.listFiles().orEmpty().map { it.name }.filterNot { fonts.contains(it) }
-        assertEquals("res/font must hold only the six doc 04 fonts", emptyList<String>(), extra)
+        assertEquals("res/font must hold only the five doc 01 fonts", emptyList<String>(), extra)
     }
 
     @Test

@@ -35,7 +35,6 @@ class TypographyTest {
             R.font.manrope_regular,
             R.font.manrope_medium,
             R.font.manrope_semibold,
-            R.font.ibm_plex_mono_medium,
         )
         ids.forEach { id ->
             assertNotNull("font resource $id did not resolve", ResourcesCompat.getFont(context, id))
@@ -85,10 +84,9 @@ class TypographyTest {
             0,
             digitDelta,
         )
-        assertEquals(
-            "the figure style must be monospaced, narrow/wide difference was $narrowWideDelta",
-            0,
-            narrowWideDelta,
+        assertTrue(
+            "the figure style is a sans face, so letters stay proportional; difference was $narrowWideDelta",
+            narrowWideDelta > 0,
         )
         assertTrue(
             "the body style is expected to be proportional, difference was $bodyNarrowWideDelta",

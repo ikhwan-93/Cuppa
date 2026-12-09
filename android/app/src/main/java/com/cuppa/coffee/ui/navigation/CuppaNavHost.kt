@@ -31,6 +31,7 @@ import com.cuppa.coffee.ui.explorer.ExplorerScreen
 import com.cuppa.coffee.ui.explorer.ExplorerViewModel
 import com.cuppa.coffee.ui.library.LibraryRoute
 import com.cuppa.coffee.ui.recipe.RecipeRoute
+import com.cuppa.coffee.ui.theme.CUPPA_IS_DARK
 import com.cuppa.coffee.ui.theme.CuppaTheme
 
 @Composable
@@ -128,11 +129,7 @@ fun CuppaApp(
     val settings by container.settings.settings.collectAsStateWithLifecycle(
         initialValue = Settings(ThemeSetting.SYSTEM, sound = true, haptics = true, backgroundCues = false),
     )
-    val dark = when (settings.theme) {
-        ThemeSetting.SYSTEM -> androidx.compose.foundation.isSystemInDarkTheme()
-        ThemeSetting.LIGHT -> false
-        ThemeSetting.DARK -> true
-    }
+    val dark = CUPPA_IS_DARK
 
     val view = LocalView.current
     if (!view.isInEditMode) {
@@ -144,7 +141,7 @@ fun CuppaApp(
         }
     }
 
-    CuppaTheme(darkTheme = dark) {
+    CuppaTheme {
         val backStackEntry by navController.currentBackStackEntryAsState()
         val currentRoute = backStackEntry?.destination?.route
 

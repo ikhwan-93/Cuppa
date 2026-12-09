@@ -16,7 +16,6 @@ import com.cuppa.coffee.ui.theme.CuppaElevationLevel
 import com.cuppa.coffee.ui.theme.CuppaHighlight
 import com.cuppa.coffee.ui.theme.CuppaShape
 import com.cuppa.coffee.ui.theme.CuppaTheme
-import com.cuppa.coffee.ui.theme.LocalCuppaIsDark
 
 /**
  * A paper face: opaque fill, a 1-unit hairline border, the doc 01 radius and a
@@ -33,7 +32,6 @@ fun CuppaCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = CuppaTheme.colors
-    val isDark = LocalCuppaIsDark.current
 
     val shape = if (elevation == CuppaElevationLevel.E3) CuppaShape.overlay else CuppaShape.card
     val face = when (elevation) {
@@ -48,7 +46,7 @@ fun CuppaCard(
         CuppaElevationLevel.E3 -> CuppaTheme.elevations.e3
     }
     val radiusPx = if (elevation == CuppaElevationLevel.E3) 20.dp else 12.dp
-    val highlightAlpha = if (isDark) CuppaHighlight.DARK_ALPHA else CuppaHighlight.LIGHT_ALPHA
+    val highlightAlpha = CuppaHighlight.ALPHA
 
     Column(
         modifier = modifier

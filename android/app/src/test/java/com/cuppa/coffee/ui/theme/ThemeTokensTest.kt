@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -18,64 +19,61 @@ class ThemeTokensTest {
         assertEquals(name, Color(expected), actual)
     }
 
-    @Test
-    fun theLightPaletteMatchesDocOne() {
-        assertColor(0xFFF3EDE2, LightCuppaColors.canvas, "canvas")
-        assertColor(0xFFFAF5EB, LightCuppaColors.surface, "surface")
-        assertColor(0xFFFFFBF4, LightCuppaColors.raised, "raised")
-        assertColor(0xFFEAE0D1, LightCuppaColors.recessed, "recessed")
-        assertColor(0xFF291C16, LightCuppaColors.ink, "ink")
-        assertColor(0xFF55443A, LightCuppaColors.secondaryInk, "secondaryInk")
-        assertColor(0xFF68564A, LightCuppaColors.mutedInk, "mutedInk")
-        assertColor(0xFF754922, LightCuppaColors.accentInk, "accentInk")
-        assertColor(0xFF805026, LightCuppaColors.accentFill, "accentFill")
-        assertColor(0xFFFFFBF4, LightCuppaColors.onAccent, "onAccent")
-        assertColor(0xFFEFDFCA, LightCuppaColors.selected, "selected")
-        assertColor(0xFF8E796A, LightCuppaColors.controlLine, "controlLine")
-        assertColor(0xFFD8CABA, LightCuppaColors.hairline, "hairline")
-        assertColor(0xFF8A382F, LightCuppaColors.errorInk, "errorInk")
-        assertColor(0xFF3E6248, LightCuppaColors.successInk, "successInk")
-        assertColor(0xFF291C16, LightCuppaColors.shadowInk, "shadowInk")
+    private fun assertChannels(
+        actual: Color,
+        red: Int,
+        green: Int,
+        blue: Int,
+        alpha: Float,
+        name: String,
+    ) {
+        assertEquals("$name.red", red / 255f, actual.red, 0.004f)
+        assertEquals("$name.green", green / 255f, actual.green, 0.004f)
+        assertEquals("$name.blue", blue / 255f, actual.blue, 0.004f)
+        assertEquals("$name.alpha", alpha, actual.alpha, 0.004f)
     }
 
     @Test
-    fun theDarkPaletteMatchesDocOne() {
-        assertColor(0xFF1D1613, DarkCuppaColors.canvas, "canvas")
-        assertColor(0xFF2A201B, DarkCuppaColors.surface, "surface")
-        assertColor(0xFF352821, DarkCuppaColors.raised, "raised")
-        assertColor(0xFF211915, DarkCuppaColors.recessed, "recessed")
-        assertColor(0xFFFAEEE0, DarkCuppaColors.ink, "ink")
-        assertColor(0xFFD8C2B1, DarkCuppaColors.secondaryInk, "secondaryInk")
-        assertColor(0xFFBCA596, DarkCuppaColors.mutedInk, "mutedInk")
-        assertColor(0xFFE3B482, DarkCuppaColors.accentInk, "accentInk")
-        assertColor(0xFFE3B482, DarkCuppaColors.accentFill, "accentFill")
-        assertColor(0xFF2A201B, DarkCuppaColors.onAccent, "onAccent")
-        assertColor(0xFF493426, DarkCuppaColors.selected, "selected")
-        assertColor(0xFF987D6D, DarkCuppaColors.controlLine, "controlLine")
-        assertColor(0xFF514035, DarkCuppaColors.hairline, "hairline")
-        assertColor(0xFFF3A99C, DarkCuppaColors.errorInk, "errorInk")
-        assertColor(0xFFAFCCA9, DarkCuppaColors.successInk, "successInk")
-        assertColor(0xFF080504, DarkCuppaColors.shadowInk, "shadowInk")
+    fun theNavyPaletteMatchesDocOne() {
+        assertColor(0xFF0B1538, NavyCuppaColors.canvas, "canvas")
+        assertColor(0xFF123167, NavyCuppaColors.canvasTop, "canvasTop")
+        assertColor(0xFFFFFFFF, NavyCuppaColors.ink, "ink")
+        assertColor(0xFFDFECFC, NavyCuppaColors.secondaryInk, "secondaryInk")
+        assertColor(0xFFB6C4DE, NavyCuppaColors.mutedInk, "mutedInk")
+        assertColor(0xFF5CBAFF, NavyCuppaColors.accentInk, "accentInk")
+        assertColor(0xFF5CBAFF, NavyCuppaColors.accentFill, "accentFill")
+        assertColor(0xFF06122E, NavyCuppaColors.onAccent, "onAccent")
+        assertColor(0xFFFF8A80, NavyCuppaColors.errorInk, "errorInk")
+        assertColor(0xFF8FD6A0, NavyCuppaColors.successInk, "successInk")
+        assertColor(0xFF000000, NavyCuppaColors.shadowInk, "shadowInk")
     }
 
     @Test
-    fun theModalWashIsTheWashBaseAtTheDocOneAlpha() {
-        assertEquals(0.44f, LightCuppaColors.modalWash.alpha, 0.005f)
-        assertEquals(0.64f, DarkCuppaColors.modalWash.alpha, 0.005f)
-        // #120D0A is the wash base in both themes.
-        listOf(LightCuppaColors.modalWash, DarkCuppaColors.modalWash).forEach { wash ->
-            assertEquals(0x12 / 255f, wash.red, 0.005f)
-            assertEquals(0x0D / 255f, wash.green, 0.005f)
-            assertEquals(0x0A / 255f, wash.blue, 0.005f)
-        }
+    fun theGlassTokensCarryDocOneChannelsAndAlpha() {
+        assertChannels(NavyCuppaColors.ambientPoolA, 36, 150, 225, 0.85f, "ambientPoolA")
+        assertChannels(NavyCuppaColors.ambientPoolB, 36, 150, 225, 0.28f, "ambientPoolB")
+        assertChannels(NavyCuppaColors.surface, 90, 140, 255, 0.20f, "surface")
+        assertChannels(NavyCuppaColors.raised, 125, 145, 250, 0.13f, "raised")
+        assertChannels(NavyCuppaColors.navPill, 31, 46, 89, 0.92f, "navPill")
+        assertChannels(NavyCuppaColors.overlay, 16, 26, 60, 0.72f, "overlay")
+        assertChannels(NavyCuppaColors.recessed, 255, 255, 255, 0.08f, "recessed")
+        assertChannels(NavyCuppaColors.glassLine, 150, 200, 255, 0.40f, "glassLine")
+        assertChannels(NavyCuppaColors.glassSpecTop, 255, 255, 255, 0.22f, "glassSpecTop")
+        assertChannels(NavyCuppaColors.selected, 90, 140, 255, 0.38f, "selected")
+        assertChannels(NavyCuppaColors.controlLine, 150, 200, 255, 0.55f, "controlLine")
+        assertChannels(NavyCuppaColors.hairline, 150, 200, 255, 0.18f, "hairline")
+        assertChannels(NavyCuppaColors.modalWash, 3, 6, 18, 0.64f, "modalWash")
     }
 
     @Test
-    fun theTextureOpacitiesStayUnderTheDocOneCaps() {
-        assertEquals(0.035f, LightCuppaColors.linenOpacity, 0.0001f)
-        assertEquals(0.022f, DarkCuppaColors.linenOpacity, 0.0001f)
-        assertEquals(0.018f, LightCuppaColors.fiberOpacity, 0.0001f)
-        assertEquals(0.014f, DarkCuppaColors.fiberOpacity, 0.0001f)
+    fun thePaperTextureIsOff() {
+        assertEquals(0f, NavyCuppaColors.linenOpacity, 0.0001f)
+        assertEquals(0f, NavyCuppaColors.fiberOpacity, 0.0001f)
+    }
+
+    @Test
+    fun theAppHasOneDarkScheme() {
+        assertTrue("the app has one appearance and never follows the system", CUPPA_IS_DARK)
     }
 
     @Test
@@ -151,6 +149,28 @@ class ThemeTokensTest {
         assertEquals(72.sp, regular.live.lineHeight)
     }
 
+    /**
+     * Doc 01's second amendment: the reference is a two-family design. The five
+     * display roles are Playfair Display; body, labels, figures and navigation
+     * are Manrope. Figures are sans, so no style may resolve to the old mono.
+     */
+    @Test
+    fun theDisplayRolesUsePlayfairAndTheRestManrope() {
+        listOf(CuppaWidth.COMPACT, CuppaWidth.EXPANDED).forEach { width ->
+            val type = cuppaType(width)
+            listOf("wordmark" to type.wordmark, "display" to type.display,
+                   "recipeTitle" to type.recipeTitle, "section" to type.section,
+                   "cardTitle" to type.cardTitle).forEach { (name, style) ->
+                assertEquals("$name at $width must be Playfair Display", CuppaFonts.Playfair, style.fontFamily)
+            }
+            listOf("body" to type.body, "control" to type.control, "meta" to type.meta,
+                   "figure" to type.figure, "live" to type.live,
+                   "numericInline" to type.numericInline).forEach { (name, style) ->
+                assertEquals("$name at $width must be Manrope", CuppaFonts.Manrope, style.fontFamily)
+            }
+        }
+    }
+
     @Test
     fun everyStyleCarriesLetterSpacingInSpSoMaterialCanInterpolateIt() {
         listOf(CuppaWidth.COMPACT, CuppaWidth.MEDIUM, CuppaWidth.EXPANDED).forEach { width ->
@@ -206,11 +226,13 @@ class ThemeTokensTest {
     }
 
     @Test
-    fun theShapesAreRectangularAndUseTheDocOneRadii() {
-        assertEquals(RoundedCornerShape(8.dp), CuppaShape.control)
-        assertEquals(RoundedCornerShape(12.dp), CuppaShape.card)
-        assertEquals(RoundedCornerShape(16.dp), CuppaShape.featured)
-        assertEquals(RoundedCornerShape(20.dp), CuppaShape.overlay)
+    fun theShapesUseTheDocOneRadiiAndTheRequestedPills() {
+        assertEquals(RoundedCornerShape(10.dp), CuppaShape.control)
+        assertEquals(RoundedCornerShape(16.dp), CuppaShape.card)
+        assertEquals(RoundedCornerShape(24.dp), CuppaShape.featured)
+        assertEquals(RoundedCornerShape(28.dp), CuppaShape.overlay)
+        assertEquals(RoundedCornerShape(percent = 50), CuppaShape.chip)
+        assertEquals(RoundedCornerShape(percent = 50), CuppaShape.navBar)
     }
 
     @Test
@@ -228,47 +250,20 @@ class ThemeTokensTest {
     }
 
     @Test
-    fun theElevationsMatchTheDocOneTable() {
-        assertEquals(2, LightElevations.e1.size)
-        assertEquals(2, LightElevations.e2.size)
-        assertEquals(2, LightElevations.e3.size)
+    fun theSingleElevationTableMatchesDocOne() {
+        assertEquals(1, NavyElevations.e1.size)
+        assertEquals(2.dp, NavyElevations.e1[0].offsetY)
+        assertEquals(6.dp, NavyElevations.e1[0].blur)
+        assertEquals(0.22f, NavyElevations.e1[0].alpha, 0.0001f)
 
-        val e1 = LightElevations.e1
-        assertEquals(0.dp, e1[0].offsetX)
-        assertEquals(1.dp, e1[0].offsetY)
-        assertEquals(2.dp, e1[0].blur)
-        assertEquals(0.09f, e1[0].alpha, 0.0001f)
-        assertEquals(4.dp, e1[1].offsetY)
-        assertEquals(10.dp, e1[1].blur)
-        assertEquals(0.10f, e1[1].alpha, 0.0001f)
+        assertEquals(1, NavyElevations.e2.size)
+        assertEquals(4.dp, NavyElevations.e2[0].offsetY)
+        assertEquals(12.dp, NavyElevations.e2[0].blur)
+        assertEquals(0.28f, NavyElevations.e2[0].alpha, 0.0001f)
 
-        val e2 = LightElevations.e2
-        assertEquals(2.dp, e2[0].offsetY)
-        assertEquals(4.dp, e2[0].blur)
-        assertEquals(0.10f, e2[0].alpha, 0.0001f)
-        assertEquals(8.dp, e2[1].offsetY)
-        assertEquals(20.dp, e2[1].blur)
-        assertEquals(0.13f, e2[1].alpha, 0.0001f)
-
-        val e3 = LightElevations.e3
-        assertEquals(4.dp, e3[0].offsetY)
-        assertEquals(8.dp, e3[0].blur)
-        assertEquals(0.12f, e3[0].alpha, 0.0001f)
-        assertEquals(16.dp, e3[1].offsetY)
-        assertEquals(36.dp, e3[1].blur)
-        assertEquals(0.18f, e3[1].alpha, 0.0001f)
-
-        assertEquals(1, DarkElevations.e1.size)
-        assertEquals(2.dp, DarkElevations.e1[0].offsetY)
-        assertEquals(6.dp, DarkElevations.e1[0].blur)
-        assertEquals(0.18f, DarkElevations.e1[0].alpha, 0.0001f)
-        assertEquals(1, DarkElevations.e2.size)
-        assertEquals(4.dp, DarkElevations.e2[0].offsetY)
-        assertEquals(12.dp, DarkElevations.e2[0].blur)
-        assertEquals(0.24f, DarkElevations.e2[0].alpha, 0.0001f)
-        assertEquals(1, DarkElevations.e3.size)
-        assertEquals(8.dp, DarkElevations.e3[0].offsetY)
-        assertEquals(24.dp, DarkElevations.e3[0].blur)
-        assertEquals(0.32f, DarkElevations.e3[0].alpha, 0.0001f)
+        assertEquals(1, NavyElevations.e3.size)
+        assertEquals(8.dp, NavyElevations.e3[0].offsetY)
+        assertEquals(24.dp, NavyElevations.e3[0].blur)
+        assertEquals(0.36f, NavyElevations.e3[0].alpha, 0.0001f)
     }
 }

@@ -6,12 +6,11 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.cuppa.coffee.R
 
 /**
- * The three bundled families, built from the static instances doc 01 asks for.
+ * The two bundled families, built from the static instances doc 01 asks for.
  * If a face ever fails to load, Compose falls back and the ledger's character
  * disappears — `TypographyTest` pins that every one of these resolves.
  */
@@ -26,10 +25,6 @@ object CuppaFonts {
         Font(R.font.manrope_regular, FontWeight.Normal),
         Font(R.font.manrope_medium, FontWeight.Medium),
         Font(R.font.manrope_semibold, FontWeight.SemiBold),
-    )
-
-    val Plex = FontFamily(
-        Font(R.font.ibm_plex_mono_medium, FontWeight.Medium),
     )
 }
 
@@ -53,7 +48,8 @@ data class CuppaType(
 
 /**
  * Doc 01's type table. Compact sizes apply below 960 dp of available width,
- * regular sizes at 960 and above.
+ * regular sizes at 960 and above. The five display roles are Playfair Display;
+ * body, labels, figures and navigation are Manrope — figures are sans, not mono.
  */
 fun cuppaType(width: CuppaWidth): CuppaType {
     val regular = width == CuppaWidth.EXPANDED
@@ -74,24 +70,20 @@ fun cuppaType(width: CuppaWidth): CuppaType {
             letterSpacing = (size * tracking).sp,
         )
 
-    fun manrope(size: Int, line: Int, weight: FontWeight, tracking: Float = 0f) =
-        TextStyle(
-            fontFamily = CuppaFonts.Manrope,
-            fontWeight = weight,
-            fontSize = size.sp,
-            lineHeight = line.sp,
-            letterSpacing = (size * tracking).sp,
-        )
-
-    fun plex(size: Int, line: Int) =
-        TextStyle(
-            fontFamily = CuppaFonts.Plex,
-            fontWeight = FontWeight.Medium,
-            fontSize = size.sp,
-            lineHeight = line.sp,
-            letterSpacing = 0.sp,
-            fontFeatureSettings = NUMERIC_FEATURES,
-        )
+    fun manrope(
+        size: Int,
+        line: Int,
+        weight: FontWeight,
+        tracking: Float = 0f,
+        numeric: Boolean = false,
+    ) = TextStyle(
+        fontFamily = CuppaFonts.Manrope,
+        fontWeight = weight,
+        fontSize = size.sp,
+        lineHeight = line.sp,
+        letterSpacing = (size * tracking).sp,
+        fontFeatureSettings = if (numeric) NUMERIC_FEATURES else null,
+    )
 
     return CuppaType(
         wordmark = playfair(
@@ -107,12 +99,17 @@ fun cuppaType(width: CuppaWidth): CuppaType {
         body = manrope(16, 24, FontWeight.Normal),
         control = manrope(14, 20, FontWeight.SemiBold),
         meta = manrope(12, 16, FontWeight.Medium, 0.015f),
-        figure = plex(if (regular) 24 else 22, 32),
-        live = plex(if (regular) 64 else 48, if (regular) 72 else 56),
+        figure = manrope(if (regular) 24 else 22, 32, FontWeight.Medium, numeric = true),
+        live = manrope(
+            if (regular) 64 else 48,
+            if (regular) 72 else 56,
+            FontWeight.Medium,
+            numeric = true,
+        ),
         // Inherits the surrounding size and line height, so a number inside a
         // sentence keeps the paragraph's rhythm and only changes family.
         numericInline = TextStyle(
-            fontFamily = CuppaFonts.Plex,
+            fontFamily = CuppaFonts.Manrope,
             fontWeight = FontWeight.Medium,
             letterSpacing = 0.sp,
             fontFeatureSettings = NUMERIC_FEATURES,

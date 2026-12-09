@@ -1,14 +1,18 @@
 package com.cuppa.coffee.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
+
+/**
+ * The app has one appearance: the navy glass theme. It does not follow the
+ * system light/dark setting and has no user-facing theme choice.
+ */
+const val CUPPA_IS_DARK = true
 
 /**
  * Doc 01 is the design authority, so the tokens live in `CuppaColors` rather
@@ -18,69 +22,42 @@ import androidx.compose.ui.graphics.Color
  */
 @Composable
 fun CuppaTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {
-    val colors = if (darkTheme) DarkCuppaColors else LightCuppaColors
-    val elevations = if (darkTheme) DarkElevations else LightElevations
+    val colors = NavyCuppaColors
+    val elevations = NavyElevations
 
-    val scheme = if (darkTheme) {
-        darkColorScheme(
-            primary = colors.accentFill,
-            onPrimary = colors.onAccent,
-            secondary = colors.accentInk,
-            onSecondary = colors.onAccent,
-            background = colors.canvas,
-            onBackground = colors.ink,
-            surface = colors.surface,
-            onSurface = colors.ink,
-            surfaceVariant = colors.recessed,
-            onSurfaceVariant = colors.secondaryInk,
-            surfaceContainer = colors.surface,
-            surfaceContainerHigh = colors.raised,
-            surfaceContainerHighest = colors.raised,
-            surfaceContainerLow = colors.canvas,
-            surfaceContainerLowest = colors.canvas,
-            outline = colors.controlLine,
-            outlineVariant = colors.hairline,
-            error = colors.errorInk,
-            onError = colors.canvas,
-            scrim = colors.modalWash,
-            // Doc 01 forbids Material tonal elevation: no tint on any surface.
-            surfaceTint = Color.Transparent,
-        )
-    } else {
-        lightColorScheme(
-            primary = colors.accentFill,
-            onPrimary = colors.onAccent,
-            secondary = colors.accentInk,
-            onSecondary = colors.onAccent,
-            background = colors.canvas,
-            onBackground = colors.ink,
-            surface = colors.surface,
-            onSurface = colors.ink,
-            surfaceVariant = colors.recessed,
-            onSurfaceVariant = colors.secondaryInk,
-            surfaceContainer = colors.surface,
-            surfaceContainerHigh = colors.raised,
-            surfaceContainerHighest = colors.raised,
-            surfaceContainerLow = colors.canvas,
-            surfaceContainerLowest = colors.canvas,
-            outline = colors.controlLine,
-            outlineVariant = colors.hairline,
-            error = colors.errorInk,
-            onError = colors.canvas,
-            scrim = colors.modalWash,
-            surfaceTint = Color.Transparent,
-        )
-    }
+    val scheme = darkColorScheme(
+        primary = colors.accentFill,
+        onPrimary = colors.onAccent,
+        secondary = colors.accentInk,
+        onSecondary = colors.onAccent,
+        background = colors.canvas,
+        onBackground = colors.ink,
+        surface = colors.surface,
+        onSurface = colors.ink,
+        surfaceVariant = colors.recessed,
+        onSurfaceVariant = colors.secondaryInk,
+        surfaceContainer = colors.surface,
+        surfaceContainerHigh = colors.raised,
+        surfaceContainerHighest = colors.raised,
+        surfaceContainerLow = colors.canvas,
+        surfaceContainerLowest = colors.canvas,
+        outline = colors.controlLine,
+        outlineVariant = colors.hairline,
+        error = colors.errorInk,
+        onError = colors.canvas,
+        scrim = colors.modalWash,
+        // Doc 01 forbids Material tonal elevation: no tint on any surface.
+        surfaceTint = Color.Transparent,
+    )
 
     val type = cuppaType(LocalCuppaWidth.current)
 
     CompositionLocalProvider(
         LocalCuppaColors provides colors,
         LocalCuppaElevations provides elevations,
-        LocalCuppaIsDark provides darkTheme,
+        LocalCuppaIsDark provides CUPPA_IS_DARK,
         LocalCuppaType provides type,
         LocalCuppaSpacing provides cuppaSpacing(LocalCuppaWidth.current),
     ) {

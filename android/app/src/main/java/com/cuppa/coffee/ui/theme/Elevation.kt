@@ -24,34 +24,19 @@ data class CuppaElevation(
     val e3: List<CuppaShadow>,
 )
 
-val LightElevations = CuppaElevation(
-    e1 = listOf(
-        CuppaShadow(0.dp, 1.dp, 2.dp, 0.09f),
-        CuppaShadow(0.dp, 4.dp, 10.dp, 0.10f),
-    ),
-    e2 = listOf(
-        CuppaShadow(0.dp, 2.dp, 4.dp, 0.10f),
-        CuppaShadow(0.dp, 8.dp, 20.dp, 0.13f),
-    ),
-    e3 = listOf(
-        CuppaShadow(0.dp, 4.dp, 8.dp, 0.12f),
-        CuppaShadow(0.dp, 16.dp, 36.dp, 0.18f),
-    ),
+/** Doc 01's single elevation table, over the navy canvas. */
+val NavyElevations = CuppaElevation(
+    e1 = listOf(CuppaShadow(0.dp, 2.dp, 6.dp, 0.22f)),
+    e2 = listOf(CuppaShadow(0.dp, 4.dp, 12.dp, 0.28f)),
+    e3 = listOf(CuppaShadow(0.dp, 8.dp, 24.dp, 0.36f)),
 )
 
-val DarkElevations = CuppaElevation(
-    e1 = listOf(CuppaShadow(0.dp, 2.dp, 6.dp, 0.18f)),
-    e2 = listOf(CuppaShadow(0.dp, 4.dp, 12.dp, 0.24f)),
-    e3 = listOf(CuppaShadow(0.dp, 8.dp, 24.dp, 0.32f)),
-)
-
-/** The paper face's 1-unit top highlight, `#FFFFFF` at doc 01's alpha. */
+/** The glass face's 1-unit top specular, `#FFFFFF` at doc 01's alpha. */
 object CuppaHighlight {
-    const val LIGHT_ALPHA = 0.46f
-    const val DARK_ALPHA = 0.07f
+    const val ALPHA = 0.22f
 }
 
 /** Which elevation a surface uses. E0 is the canvas, with no border. */
 enum class CuppaElevationLevel { E0, E1, E2, E3 }
 
-val LocalCuppaElevations = staticCompositionLocalOf { LightElevations }
+val LocalCuppaElevations = staticCompositionLocalOf { NavyElevations }

@@ -21,7 +21,7 @@ fun cuppaWidthFor(maxWidthDp: Int): CuppaWidth = when {
 val LocalCuppaWidth = staticCompositionLocalOf { CuppaWidth.COMPACT }
 
 /**
- * Which palette is active. Components need it for the values doc 01 states per
- * theme rather than per token: the paper highlight and the hover/press overlays.
+ * Always true: the app has one navy appearance. Kept as a composition local so
+ * components that branch on it need no change while the single scheme lands.
  */
-val LocalCuppaIsDark = staticCompositionLocalOf { false }
+val LocalCuppaIsDark = staticCompositionLocalOf { CUPPA_IS_DARK }
