@@ -559,7 +559,8 @@ $env:Path = "$env:ANDROID_HOME\platform-tools;$env:Path"
   real red, seen on CI because this PC has no Xcode.
 - Green: `9120bc4`; hosted run **#31 at `9120bc4` is success**, job `verify` success, and the
   test-count gate passed at `EXPECTED_TESTS: '42'` (was 40). Merged to `main` as `eb19d90`
-  with no conflicts.
+  with no conflicts. `main` at `7e0ba9e` then ran iOS run **#32: success**, so merged `main`
+  is iOS-checked with the wake lock in it.
 - Tests inject a recorder closure, so no test touches the real `UIApplication`. Still unseen
   on a device: the actual screen staying on during a brew (no simulator or Mac here).
 - **Doc 05 corrected** (same commits): its "No iCloud/CloudKit, remote analytics or
