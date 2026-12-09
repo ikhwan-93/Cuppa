@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -109,6 +111,10 @@ private fun WordmarkBar() {
         modifier = Modifier
             .fillMaxWidth()
             .background(colors.canvas)
+            // The Scaffold hands insets to the content slot but not to a
+            // custom top bar, so the wordmark pads for the status bar
+            // itself; otherwise it draws under the clock in edge-to-edge.
+            .windowInsetsPadding(WindowInsets.statusBars)
             .padding(horizontal = spacing.margin, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

@@ -9,8 +9,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -22,6 +26,7 @@ import androidx.compose.ui.test.performTextReplacement
 import com.cuppa.coffee.core.model.Result
 import com.cuppa.coffee.core.model.CustomRecipe
 import com.cuppa.coffee.core.model.toDomain
+import com.cuppa.coffee.MainActivity
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.runBlocking
@@ -35,6 +40,7 @@ import com.cuppa.coffee.CuppaApplication
 import com.cuppa.coffee.data.room.CuppaDatabase
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -244,6 +250,95 @@ class ShellTest {
     fun theHeaderAlwaysShowsTheWordmark() {
         launch(widthDp = 400)
         compose.onNodeWithText("Cuppa").assertIsDisplayed()
+    }
+
+    /**
+     * Unless the manifest names a NoActionBar theme, the activity runs under
+     * the platform default, which has a window ActionBar. That bar shrinks
+     * the Compose viewport and the Scaffold's safe insets then stop matching
+     * the real top edge, so content draws under the wordmark. Launch the
+     * real activity, not the test's ComponentActivity, so its manifest
+     * theme is what is checked.
+     */
+    @Test
+    fun theRealActivityHasNoSystemActionBarAboveTheWordmark() {
+        val scenario = androidx.test.core.app.ActivityScenario.launch(MainActivity::class.java)
+        try {
+            var activity: MainActivity? = null
+            scenario.onActivity { activity = it }
+            assertNull("MainActivity must not run under a theme with a window ActionBar", activity!!.actionBar)
+        } finally {
+            scenario.close()
+        }
+    }
+
+    /**
+     * The way back to a running brew, and every screen's first content,
+     * must sit clear of the wordmark.
+     */
+    @Test
+    fun contentSitsClearOfTheWordmark() {
+        launch(widthDp = 400, thenNavigateTo = Routes.recipe("hoffmann-ultimate-v60"))
+        compose.onNodeWithText("Start guided brew").performScrollTo().performClick()
+        waitForText("Start")
+        compose.onNodeWithText("Start").performScrollTo().performClick()
+        waitForText("Pause")
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+
+        val bottom = compose.onNodeWithText("Cuppa").getUnclippedBoundsInRoot().bottom
+        val link = compose.onNodeWithText("Return to brew").getUnclippedBoundsInRoot()
+        assertTrue("the brew link must start at or below the wordmark's bottom ($bottom), was ${link.top}", link.top >= bottom)
+        val title = compose.onNodeWithText("Hoffmann Ultimate V60").getUnclippedBoundsInRoot()
+        assertTrue("content must start at or below the wordmark's bottom ($bottom), was ${title.top}", title.top >= bottom)
+    }
+
+    /** The whole featured plate opens the recipe, not only its title. */
+    @Test
+    fun tappingAnywhereOnTheFeaturedPlateOpensTheRecipe() {
+        launch(widthDp = 400)
+        assertEquals(Routes.EXPLORE, currentRoute())
+
+        compose.onNodeWithTag("featured-spread").performClick()
+        waitForText("Start guided brew")
+
+        assertEquals(Routes.RECIPE, currentRoute())
+    }
+
+    /** The whole grid card opens the recipe, and the heart inside it still only toggles. */
+    @Test
+    fun tappingAnywhereOnAGridCardOpensTheRecipeWithoutTogglingTheHeart() {
+        launch(widthDp = 400)
+        assertEquals(Routes.EXPLORE, currentRoute())
+
+        // The first grid card's summary text: a spot that is not the title and not the heart.
+        compose.onNodeWithText("A large cone brew with a swirl and continuous main pour.").performScrollTo().performClick()
+        waitForText("Start guided brew")
+
+        assertEquals(Routes.RECIPE, currentRoute())
+        val library = runBlocking { container.library.readLibrary() }
+        assertTrue("opening a card must not favourite it", (library as Result.Ok).value.favoriteIds.isEmpty())
+    }
+
+    /**
+     * The Scaffold hands insets to its content slot but not to a custom top
+     * bar, so the wordmark has to pad for the status bar itself. Measured
+     * against the window's real status-bar inset, not a constant.
+     */
+    @Test
+    fun theWordmarkClearsTheStatusBar() {
+        launch(widthDp = 400)
+        val activity = compose.activity
+        compose.runOnUiThread { androidx.core.view.WindowCompat.setDecorFitsSystemWindows(activity.window, false) }
+        compose.waitForIdle()
+        val statusBarBottomPx = androidx.core.view.ViewCompat.getRootWindowInsets(activity.window.decorView)
+            ?.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars())?.top ?: 0
+        val statusBarBottomDp = (statusBarBottomPx / activity.resources.displayMetrics.density).dp
+        val top = compose.onNodeWithText("Cuppa").getUnclippedBoundsInRoot().top
+        assertTrue(
+            "the wordmark must start at or below the status bar ($statusBarBottomDp), was $top",
+            top >= statusBarBottomDp,
+        )
     }
 
     @Test

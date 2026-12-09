@@ -52,6 +52,7 @@ fun FeaturedSpread(
         modifier = modifier
             .fillMaxWidth()
             .testTag("featured-spread")
+            .clickable(onClick = { onOpen(recipe.id) })
             .then(
                 if (lead != null) {
                     Modifier.shadow(
@@ -114,7 +115,6 @@ private fun FeaturedCopy(
             text = recipe.title,
             style = type.recipeTitle,
             color = colors.ink,
-            modifier = Modifier.clickable(onClick = { onOpen(recipe.id) }),
         )
         BrewersRule()
         Text(text = recipe.summary, style = type.body, color = colors.secondaryInk)

@@ -27,9 +27,9 @@ import com.cuppa.coffee.ui.theme.CuppaTarget
 import com.cuppa.coffee.ui.theme.CuppaTheme
 
 /**
- * One recipe in a grid. The title is the link and the favourite control is a
- * separate hit area, exactly as on web, so the two targets can never be
- * confused by a tap or by assistive technology.
+ * One recipe in a grid. The whole card is the link, so a tap anywhere on it
+ * opens the recipe; the favourite control inside is a separate hit area and a
+ * tap on it toggles the favourite without also opening the recipe.
  *
  * The title is never truncated and the card has no fixed height, so a large
  * text size makes the card grow instead of clipping the recipe's name.
@@ -47,7 +47,10 @@ fun RecipeCard(
     val type = CuppaTheme.type
     val spacing = CuppaTheme.spacing
 
-    CuppaCard(modifier = modifier) {
+    CuppaCard(
+        modifier = modifier
+            .clickable(onClick = { onOpen(recipe.id) }),
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -63,10 +66,7 @@ fun RecipeCard(
                     text = recipe.title,
                     style = type.cardTitle,
                     color = colors.ink,
-                    modifier = Modifier
-                        .weight(1f)
-                        .defaultMinSize(minHeight = CuppaTarget.min)
-                        .clickable(onClick = { onOpen(recipe.id) }),
+                    modifier = Modifier.weight(1f),
                 )
                 FavoriteToggle(
                     title = recipe.title,

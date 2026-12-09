@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The app draws its own chrome (the wordmark header) in Compose, so the
+  window must not also have a platform ActionBar. Without this the activity
+  inherits the platform default theme, whose ActionBar stacks a second
+  "Cuppa" title above the wordmark and shifts the inset math so content
+  draws under it.
+-->
+<resources>
+    <style name="Theme.Cuppa" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowBackground">?android:attr/colorBackground</item>
+    </style>
+</resources>
