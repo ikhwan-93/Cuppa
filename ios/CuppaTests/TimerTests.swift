@@ -111,4 +111,43 @@ final class TimerTests: XCTestCase {
         XCTAssertFalse(brew.openFromNotification(identifier: "cuppa.\(UUID().uuidString).0"))
         XCTAssertFalse(brew.presented, "No snapshot means no session to show")
     }
+
+    /// Records every idle-timer write the store makes, so tests can assert the
+    /// screen-awake behaviour without touching the real UIApplication.
+    private final class IdleTimerLog {
+        var values: [Bool] = []
+    }
+
+    @MainActor func testABrewHoldsTheScreenAwakeWhileRunningOrPaused() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let recipe = try XCTUnwrap(Catalog.bundled().first)
+        let log = IdleTimerLog()
+        let brew = BrewStore(fileURL: file, setIdleTimerDisabled: { log.values.append($0) })
+        brew.prepare(recipe, dose: 300)
+        XCTAssertEqual(log.values.last, false, "A prepared but idle brew does not hold the screen on")
+        brew.startOrPause()
+        XCTAssertEqual(log.values.last, true, "A running brew keeps the screen awake")
+        brew.startOrPause()
+        XCTAssertEqual(log.values.last, true, "A paused brew still keeps the screen awake")
+        brew.startOrPause()
+        brew.reset()
+        XCTAssertEqual(log.values.last, false, "Resetting a running brew releases the screen")
+        brew.startOrPause()
+        brew.finish()
+        XCTAssertEqual(log.values.last, false, "A finished brew releases the screen")
+    }
+
+    @MainActor func testRestoringARunningBrewHoldsTheScreenAwake() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let recipe = try XCTUnwrap(Catalog.bundled().first)
+        var snapshot = BrewSnapshot(recipe: recipe, doseTenths: 300)
+        snapshot.state = "running"
+        snapshot.savedAt = Date()
+        try JSONEncoder().encode(snapshot).write(to: file)
+        let log = IdleTimerLog()
+        _ = BrewStore(fileURL: file, setIdleTimerDisabled: { log.values.append($0) })
+        XCTAssertEqual(log.values.last, true, "A restored running brew holds the screen on")
+    }
 }
