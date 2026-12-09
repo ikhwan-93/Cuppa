@@ -26,12 +26,17 @@ const [manrope, icon] = await Promise.all([
   b64(join(root, 'src/app/icon.png')),
 ]);
 
-// Palette from docs/01-DESIGN-SYSTEM.md (cool Liquid Glass amendment, web).
-const canvas = '#F0F3F8';
-const ink = '#0B1220';
-const secondaryInk = '#3B4859';
-const accentInk = '#0B57C2';
-const hairline = 'rgba(11, 87, 194, 0.22)';
+// Palette from docs/01-DESIGN-SYSTEM.md (navy glass amendment, 2026-12-09).
+// The app has one appearance and no light mode, so the card must advertise the
+// navy world: the same vertical gradient canvas and the same ink tokens.
+const canvas = '#0B1538';
+const canvasTop = '#123167';
+const ink = '#FFFFFF';
+const secondaryInk = '#DFECFC';
+const mutedInk = '#B6C4DE';
+const accentInk = '#5CBAFF';
+const hairline = 'rgb(150 200 255 / 0.18)';
+const shadowInk = 'rgb(0 0 0 / 0.45)';
 
 const html = `<!doctype html>
 <html lang="en">
@@ -53,10 +58,7 @@ const html = `<!doctype html>
     align-items: center;
     gap: 64px;
     padding: 76px 80px;
-    background:
-      radial-gradient(720px 520px at 8% -12%, rgba(0, 102, 204, 0.16), transparent 70%),
-      radial-gradient(760px 620px at 96% 118%, rgba(0, 191, 190, 0.14), transparent 72%),
-      ${canvas};
+    background: linear-gradient(180deg, ${canvasTop} 0%, ${canvas} 100%);
     font-family: 'Card Manrope', system-ui, sans-serif;
     color: ${ink};
     -webkit-font-smoothing: antialiased;
@@ -69,8 +71,8 @@ const html = `<!doctype html>
     border-radius: 52px;
     overflow: hidden;
     box-shadow:
-      0 2px 0 rgba(255, 255, 255, 0.55) inset,
-      0 24px 60px -18px rgba(11, 18, 32, 0.45);
+      0 2px 0 rgba(255, 255, 255, 0.22) inset,
+      0 24px 60px -18px ${shadowInk};
   }
   .mark img { display: block; width: 100%; height: 100%; }
 
@@ -107,7 +109,7 @@ const html = `<!doctype html>
     font-weight: 500;
     font-size: 19px;
     letter-spacing: 0.02em;
-    color: #55647A;
+    color: ${mutedInk};
   }
 </style>
 </head>
