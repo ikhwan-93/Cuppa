@@ -76,13 +76,26 @@ test.describe('shell', () => {
     }
   });
 
-  test('theme bootstrap applies the stored theme before paint', async ({ page }) => {
+  test('a stored theme is tolerated and changes nothing', async ({ page }) => {
+    const problems = watchConsole(page);
     await page.addInitScript(() => {
       window.localStorage.setItem('cuppa.settings.v1', JSON.stringify({ theme: 'dark', sound: true }));
     });
     await page.goto('/');
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-    await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark');
+
+    // The stored `theme` is read and discarded, so the app still renders and the
+    // document is never themed.
+    await expect(page.getByRole('heading', { level: 3, name: 'Hoffmann Ultimate V60' })).toBeVisible();
+    await expect(page.locator('html')).not.toHaveAttribute('data-theme');
+    expect(await page.locator('html').getAttribute('data-theme')).toBeNull();
+    expect(await page.locator('html').evaluate((html) => getComputedStyle(html).colorScheme)).toBe('normal');
+    expect(hydrationProblems(problems)).toEqual([]);
+    expect(uncaughtProblems(problems)).toEqual([]);
+
+    // The rest of the stored record is still honoured: sound came through.
+    await page.goto('/settings');
+    await expect(page.getByRole('radio', { name: 'On' })).toBeChecked();
+    await expect(page.getByRole('radio', { name: 'Dark' })).toHaveCount(0);
   });
 
   test('reduced motion removes dialog animation', async ({ page }) => {

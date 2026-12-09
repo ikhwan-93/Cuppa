@@ -2,19 +2,38 @@ import { expect, test } from '@playwright/test';
 import { backupJson, VALID_CUSTOM_RECIPE } from './helpers';
 
 test.describe('settings', () => {
-  test('theme choice persists and applies immediately', async ({ page }) => {
+  test('there is no theme setting and no theme attribute', async ({ page }) => {
     await page.goto('/settings');
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 
-    await page.getByRole('radio', { name: 'Dark' }).check();
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    // The settings screen still renders.
+    await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Sound' })).toBeVisible();
+    await expect(page.getByRole('radio', { name: 'On' })).toBeVisible();
+    await expect(page.getByRole('radio', { name: 'Off' })).toBeVisible();
 
-    await page.reload();
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-    await expect(page.getByRole('radio', { name: 'Dark' })).toBeChecked();
+    // The app has one appearance, so there is no Appearance/theme control. These
+    // name the removed options directly, so a reintroduced theme picker fails here
+    // even though the sound group still offers an "Off" radio.
+    await expect(page.getByRole('radio', { name: 'Light' })).toHaveCount(0);
+    await expect(page.getByRole('radio', { name: 'Dark' })).toHaveCount(0);
+    await expect(page.getByRole('radio', { name: 'System' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: /appearance/i })).toHaveCount(0);
+    await expect(page.getByRole('group', { name: /appearance|theme/i })).toHaveCount(0);
+    await expect(page.getByText(/Currently showing the (light|dark) theme/)).toHaveCount(0);
+    await expect(page.getByText(/theme/i)).toHaveCount(0);
 
-    await page.getByRole('radio', { name: 'System' }).check();
-    await expect(page.getByText(/Currently showing the (light|dark) theme/)).toBeVisible();
+    // Sound is the only radio group left, so every radio on the page is named
+    // `sound` and no radio belongs to a theme group.
+    const radioNames = await page
+      .locator('input[type="radio"]')
+      .evaluateAll((inputs) => inputs.map((input) => (input as HTMLInputElement).name));
+    expect(radioNames).toHaveLength(2);
+    expect([...new Set(radioNames)]).toEqual(['sound']);
+    await expect(page.locator('input[type="radio"][name="theme"]')).toHaveCount(0);
+
+    // Nothing themes the document either: no attribute and no scheme override.
+    await expect(page.locator('html')).not.toHaveAttribute('data-theme');
+    expect(await page.locator('html').getAttribute('data-theme')).toBeNull();
   });
 
   test('sound setting persists', async ({ page }) => {
