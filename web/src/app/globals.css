@@ -4,8 +4,7 @@
    text sits on a glass face or on overlay so AA holds after compositing;
    controls stay opaque-backed for caret/contrast.
    waived: Floor #11 (ambient glow pools as the glass substrate) — doc 01 now
-   names them as the canvas, and doc 01 'no material blur' (this pass amends
-   doc 01 Tactile surfaces; blur is web only).
+   names them as the canvas.
    answered: @supports-no-backdrop, prefers-reduced-transparency and
    forced-colours all fall back to an opaque surface, per face. */
 @import 'tailwindcss';
@@ -37,6 +36,7 @@
   --color-accentFill: #5CBAFF;
   --color-onAccent: #06122E;
   --color-selected: rgb(90 140 255 / 0.38);
+  --color-selectedOpaque: #2A4282;
   --color-controlLine: rgb(150 200 255 / 0.55);
   --color-hairline: rgb(150 200 255 / 0.18);
   --color-errorInk: #FF8A80;
@@ -62,7 +62,7 @@
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
 
   --paper-highlight: rgb(255 255 255 / 0.22);
-  --overlay-wash: rgb(3 6 18 / 0.64);
+  --color-modalWash: rgb(3 6 18 / 0.64);
   --hover-overlay: rgb(255 255 255 / 0.06);
   --press-overlay: rgb(255 255 255 / 0.12);
 
@@ -627,9 +627,18 @@
     box-shadow: var(--glass-spec-top), var(--glass-shadow-raised);
   }
 
-  /* Filter chips: the `surface` face as a pill. Selection is a fill change
-     plus the label staying in ink, never colour alone. */
+  /* Filter chips: the `surface` face as a pill. Selection is never signalled
+     by colour alone (doc 01 §Color, Controls): the pressed chip takes the
+     `selected` fill, an `accentInk` inset ring that sits inside the 1-unit
+     `glassLine` rim (so the rim and the `glassSpecTop` specular that every
+     glass face carries are untouched), and a check indicator. The check is
+     the app's existing `check` glyph (Icon.tsx, Lucide `M20 6 9 17l-5-5`)
+     drawn by a pseudo-element, so a chip needs no extra markup; it is
+     decorative to AT, which reads `aria-pressed`. */
   .glass-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
     border-radius: var(--radius-chip);
     color: var(--color-secondaryInk);
   }
@@ -637,6 +646,26 @@
   .glass-chip[aria-pressed='true'] {
     background-color: var(--color-selected);
     color: var(--color-ink);
+    /* Inset ring: drawn inside the rim, so the rim stays 1 unit of
+       `glassLine` and the top specular stays on top of it. */
+    box-shadow: inset 0 0 0 2px var(--color-accentInk), var(--glass-spec-top), var(--glass-shadow);
+  }
+
+  /* The check indicator, laid out by the chip's own flex gap. A drawn SVG
+     in a data URI rather than a text glyph, so it needs no font. The path is
+     the app's existing `check` icon (Icon.tsx). */
+  .glass-chip[aria-pressed='true']::after {
+    content: '';
+    flex: none;
+    width: 18px;
+    height: 18px;
+    background-color: var(--color-accentInk);
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    mask-position: center;
   }
 
   /* Sparse paper fiber on the featured plate only, kept from doc 01. */
@@ -679,6 +708,12 @@
     .glass-overlay {
       background-color: var(--color-overlayOpaque);
     }
+
+    /* A selected chip is the one face that keeps a translucent fill above,
+       so it needs its own opaque stand-in at the same specificity. */
+    .glass-chip[aria-pressed='true'] {
+      background-color: var(--color-selectedOpaque);
+    }
   }
 
   @media (prefers-reduced-transparency: reduce) {
@@ -703,6 +738,10 @@
 
     .glass-overlay {
       background-color: var(--color-overlayOpaque);
+    }
+
+    .glass-chip[aria-pressed='true'] {
+      background-color: var(--color-selectedOpaque);
     }
 
     body::before {
@@ -757,7 +796,7 @@
   }
 
   .dialog-wash::backdrop {
-    background-color: var(--overlay-wash);
+    background-color: var(--color-modalWash);
   }
 
   .dialog-enter {
@@ -821,6 +860,10 @@
 
   .glass-overlay {
     background-color: var(--color-overlayOpaque);
+  }
+
+  .glass-chip[aria-pressed='true'] {
+    background-color: var(--color-selectedOpaque);
   }
 }
 

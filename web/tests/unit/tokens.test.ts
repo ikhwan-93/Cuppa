@@ -30,6 +30,7 @@ const NAVY_HEX: Record<string, string> = {
   surfaceOpaque: '#1C2E5A',
   raisedOpaque: '#253B76',
   overlayOpaque: '#0F193A',
+  selectedOpaque: '#2A4282',
   ink: '#FFFFFF',
   secondaryInk: '#DFECFC',
   mutedInk: '#B6C4DE',
@@ -104,7 +105,12 @@ describe('type tokens', () => {
     expect(css).not.toContain('--font-plex-mono');
     expect(css).not.toContain('Georgia');
     expect(css).not.toContain('ui-monospace');
-    expect(css).not.toMatch(/(^|[^-])serif/);
+    // Scoped to `font-family` declaration values, not the whole file: a
+    // comment containing the word "serif" must not fail this suite.
+    const familyValues = [...css.matchAll(/font-family:\s*([^;]+);/g)].map((match) => match[1] ?? '');
+    for (const value of familyValues) {
+      expect(value).not.toMatch(/(^|[^-])serif/);
+    }
   });
 
   test('no rule asks for a family other than the sans', () => {
