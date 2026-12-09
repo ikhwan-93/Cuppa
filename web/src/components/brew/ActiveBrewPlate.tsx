@@ -25,7 +25,7 @@ export function ActiveBrewPlate({ state }: { state: BrewState }): ReactNode {
   const isPourOver = recipe.category === 'pour-over';
 
   return (
-    <section aria-labelledby="live-heading" className="paper-raised p-4 sm:p-6">
+    <section aria-labelledby="live-heading" className="glass-raised p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h2 id="live-heading" className="type-section">
           {isPourOver ? (stage?.label ?? 'Pour') : 'Shot'}

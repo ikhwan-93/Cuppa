@@ -45,7 +45,7 @@ export function StepListEditor({
         {steps.map((step, index) => {
           const path = `/${listKey}/${index}`;
           return (
-            <li key={step.rowId} className="paper-card p-4">
+            <li key={step.rowId} className="glass-card p-4">
               <TextAreaField
                 id={fieldId(path)}
                 label={`${legend} step ${index + 1}`}

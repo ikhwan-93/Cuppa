@@ -26,7 +26,7 @@ export function AccountSection(): ReactNode {
 
   if (!state.configured) {
     return (
-      <section aria-labelledby="account-heading" className="mt-10">
+      <section aria-labelledby="account-heading" className="glass-card p-4 sm:p-5 lg:p-6">
         <h2 id="account-heading" className="type-section">
           Account
         </h2>
@@ -54,7 +54,7 @@ export function AccountSection(): ReactNode {
   const signedIn = state.session !== null;
 
   return (
-    <section aria-labelledby="account-heading" className="mt-10">
+    <section aria-labelledby="account-heading" className="glass-card p-4 sm:p-5 lg:p-6">
       <h2 id="account-heading" className="type-section">
         Account
       </h2>

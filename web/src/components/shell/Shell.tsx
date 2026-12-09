@@ -10,7 +10,7 @@ export function Shell({ children }: { children: ReactNode }): ReactNode {
   return (
     <div className="app-shell">
       <SkipLink />
-      <header className="border-b border-hairline bg-canvas">
+      <header className="glass-bar glass-edge-b sticky top-0 z-30">
         <div className="page-frame flex min-h-16 flex-wrap items-center gap-x-8 gap-y-2 py-2">
           <Wordmark />
           <PrimaryNav />

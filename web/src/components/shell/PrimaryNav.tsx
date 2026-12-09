@@ -14,7 +14,7 @@ export function PrimaryNav(): ReactNode {
   const pathname = usePathname();
 
   return (
-    <nav aria-label="Primary" className="flex flex-wrap items-center gap-1">
+    <nav aria-label="Primary" className="glass-pill flex flex-wrap items-center gap-1 rounded-control p-1">
       {LINKS.map((link) => {
         const active =
           link.href === '/' ? pathname === '/' || pathname.startsWith('/recipes/') : pathname.startsWith(link.href);

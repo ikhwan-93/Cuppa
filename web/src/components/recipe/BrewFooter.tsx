@@ -75,7 +75,7 @@ export function BrewFooter({
 
   return (
     <>
-      <div className="sticky-brew-bar mt-10 px-4 pt-4">
+      <div className="sticky-brew-bar glass-bar glass-edge-t mt-10 px-4 pt-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <p className="type-meta max-w-96 text-mutedInk">
             {blockedCopy ?? 'Starting freezes every scaled figure for the session.'}

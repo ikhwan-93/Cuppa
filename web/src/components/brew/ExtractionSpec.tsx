@@ -10,7 +10,7 @@ export function ExtractionSpec({ scaled }: { scaled: ScaledRecipe }): ReactNode 
       <h2 id="extraction-heading" className="type-section">
         Extraction
       </h2>
-      <div className="paper-card mt-4 p-4 sm:p-5">
+      <div className="glass-card mt-4 p-4 sm:p-5">
         <dl className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-4">
           <div>
             <dt className="type-meta text-mutedInk">Target yield</dt>

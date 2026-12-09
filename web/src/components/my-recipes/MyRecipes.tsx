@@ -66,24 +66,28 @@ export function MyRecipes(): ReactNode {
       <StorageNotice />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <h1 className="type-display">My recipes</h1>
-        <ButtonLink
-          href="/my-recipes/new"
-          variant="primary"
-          icon="plus"
-          onClick={(event) => {
-            if (isModifiedClick(event)) return;
-            event.preventDefault();
-            setEditor({ mode: 'add' });
-          }}
-        >
-          Add recipe
-        </ButtonLink>
+        {/* One primary action per screen: the empty state carries its own
+            Add recipe, so the header action appears only once there is a list. */}
+        {!hydrated || recipes.length > 0 ? (
+          <ButtonLink
+            href="/my-recipes/new"
+            variant="primary"
+            icon="plus"
+            onClick={(event) => {
+              if (isModifiedClick(event)) return;
+              event.preventDefault();
+              setEditor({ mode: 'add' });
+            }}
+          >
+            Add recipe
+          </ButtonLink>
+        ) : null}
       </div>
 
       {!hydrated ? (
         <LoadingBlock className="mt-8" label="Loading your recipes" />
       ) : recipes.length === 0 ? (
-        <div className="paper-card mt-8 p-6">
+        <div className="glass-card mt-8 p-6">
           <p className="text-secondaryInk">No custom recipes yet</p>
           <p className="type-meta mt-2 text-mutedInk">
             Recipes you add or duplicate are stored in this browser.
@@ -91,7 +95,7 @@ export function MyRecipes(): ReactNode {
           <div className="mt-4">
             <ButtonLink
               href="/my-recipes/new"
-              variant="neutral"
+              variant="primary"
               icon="plus"
               onClick={(event) => {
                 if (isModifiedClick(event)) return;

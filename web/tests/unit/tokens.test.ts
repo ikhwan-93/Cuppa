@@ -25,49 +25,49 @@ const light = block('@theme {');
 const dark = block(':root[data-theme=\'dark\']');
 
 const LIGHT_HEX: Record<string, string> = {
-  canvas: '#F3EDE2',
-  surface: '#FAF5EB',
-  raised: '#FFFBF4',
-  recessed: '#EAE0D1',
-  ink: '#291C16',
-  secondaryInk: '#55443A',
-  mutedInk: '#68564A',
-  accentInk: '#754922',
-  accentFill: '#805026',
-  onAccent: '#FFFBF4',
-  selected: '#EFDFCA',
-  controlLine: '#8E796A',
-  hairline: '#D8CABA',
-  errorInk: '#8A382F',
-  successInk: '#3E6248',
-  shadowInk: '#291C16',
+  canvas: '#F0F3F8',
+  surface: '#FFFFFF',
+  raised: '#FFFFFF',
+  recessed: '#E8EDF5',
+  ink: '#0B1220',
+  secondaryInk: '#46536A',
+  mutedInk: '#4E5A73',
+  accentInk: '#0B57C2',
+  accentFill: '#0066CC',
+  onAccent: '#FFFFFF',
+  selected: '#DCE9FF',
+  controlLine: '#8491A5',
+  hairline: '#D9E0EB',
+  errorInk: '#B3261E',
+  successInk: '#2E6B3E',
+  shadowInk: '#0B1220',
 };
 
 const DARK_HEX: Record<string, string> = {
-  canvas: '#1D1613',
-  surface: '#2A201B',
-  raised: '#352821',
-  recessed: '#211915',
-  ink: '#FAEEE0',
-  secondaryInk: '#D8C2B1',
-  mutedInk: '#BCA596',
-  accentInk: '#E3B482',
-  accentFill: '#E3B482',
-  onAccent: '#2A201B',
-  selected: '#493426',
-  controlLine: '#987D6D',
-  hairline: '#514035',
-  errorInk: '#F3A99C',
-  successInk: '#AFCCA9',
-  shadowInk: '#080504',
+  canvas: '#080B11',
+  surface: '#121823',
+  raised: '#1A2230',
+  recessed: '#0D121A',
+  ink: '#F2F6FC',
+  secondaryInk: '#B7C3D6',
+  mutedInk: '#93A0B5',
+  accentInk: '#7CBBFF',
+  accentFill: '#0A84FF',
+  onAccent: '#06101F',
+  selected: '#123456',
+  controlLine: '#5A6A82',
+  hairline: '#27313F',
+  errorInk: '#FF8A80',
+  successInk: '#8FD6A0',
+  shadowInk: '#000000',
 };
 
 describe('color tokens', () => {
-  test.each(Object.entries(LIGHT_HEX))('light %s uses the doc 01 hex', (role, hex) => {
+  test.each(Object.entries(LIGHT_HEX))('light %s uses the web doc 01 hex', (role, hex) => {
     expect(light).toContain(`--color-${role}: ${hex};`);
   });
 
-  test.each(Object.entries(DARK_HEX))('dark %s uses the doc 01 hex', (role, hex) => {
+  test.each(Object.entries(DARK_HEX))('dark %s uses the web doc 01 hex', (role, hex) => {
     expect(dark).toContain(`--color-${role}: ${hex};`);
   });
 
@@ -77,11 +77,11 @@ describe('color tokens', () => {
 });
 
 describe('shape and elevation tokens', () => {
-  test('radii are control 8, card 12, featured 16, overlay 20', () => {
-    expect(light).toContain('--radius-control: 8px;');
-    expect(light).toContain('--radius-card: 12px;');
-    expect(light).toContain('--radius-featured: 16px;');
-    expect(light).toContain('--radius-overlay: 20px;');
+  test('radii are control 10, card 16, featured 24, overlay 28', () => {
+    expect(light).toContain('--radius-control: 10px;');
+    expect(light).toContain('--radius-card: 16px;');
+    expect(light).toContain('--radius-featured: 24px;');
+    expect(light).toContain('--radius-overlay: 28px;');
   });
 
   test('light elevation uses both directional layers', () => {
@@ -98,7 +98,7 @@ describe('shape and elevation tokens', () => {
 
   test('paper faces keep the 1px top highlight in both themes', () => {
     expect(css).toMatch(/inset 0 1px 0/);
-    expect(dark).toMatch(/--paper-highlight:[^;]*0\.07/);
+    expect(dark).toMatch(/--paper-highlight:[^;]*0\.08/);
   });
 });
 
@@ -139,16 +139,34 @@ describe('tactile surfaces', () => {
     expect(css).toMatch(/width='64' height='64'|width="64" height="64"/);
   });
 
-  test('texture opacity stays within the doc 01 ceilings', () => {
-    expect(light).toContain('--texture-linen-opacity: 0.035;');
-    expect(light).toContain('--texture-fiber-opacity: 0.018;');
-    expect(dark).toContain('--texture-linen-opacity: 0.022;');
-    expect(dark).toContain('--texture-fiber-opacity: 0.014;');
+  // The web cool palette drops the paper texture entirely (doc 01 amendment).
+  // Android/iOS keep the warm ceilings of .035/.018 and .022/.014.
+  test('web omits the paper texture in both themes', () => {
+    expect(light).toContain('--texture-linen-opacity: 0;');
+    expect(light).toContain('--texture-fiber-opacity: 0;');
+    expect(dark).toContain('--texture-linen-opacity: 0;');
+    expect(dark).toContain('--texture-fiber-opacity: 0;');
   });
 
   test('textures are omitted under forced colors and increased contrast', () => {
     expect(css).toMatch(/@media[^{]*\(forced-colors: active\)/);
     expect(css).toContain('(prefers-contrast: more)');
+  });
+});
+
+describe('glass material', () => {
+  // The fill alpha is the contrast lever; doc 01 sets the floor at .40 light.
+  test('glass fills stay at or above the documented floor', () => {
+    expect(light).toContain('--glass-fill: rgb(255 255 255 / 0.3);');
+    expect(light).toContain('--glass-fill-strong: rgb(255 255 255 / 0.46);');
+    expect(light).toContain('--glass-fill-overlay: rgb(255 255 255 / 0.66);');
+    expect(dark).toContain('--glass-fill: rgb(20 28 40 / 0.28);');
+    expect(dark).toContain('--glass-fill-strong: rgb(28 38 52 / 0.44);');
+    expect(dark).toContain('--glass-fill-overlay: rgb(28 38 52 / 0.6);');
+  });
+
+  test('no isolation: it would create a backdrop root and kill the blur', () => {
+    expect(css).not.toContain('isolation:');
   });
 });
 

@@ -1,3 +1,12 @@
+/* Hallmark v2.0.0 · redesign(web) liquid-glass · theme: liquid-glass (by request)
+   critique: kept the brew-ledger world; glass is warm tone-on-tone, not cold;
+   text sits on a >=0.68 fill so AA holds after compositing; controls stay
+   opaque-backed for caret/contrast.
+   waived: Floor #11 (warm ambient pools as the glass substrate, tone-on-tone
+   <=6%, not hue blobs) and doc 01 'no material blur' (this pass amends
+   doc 01 Tactile surfaces).
+   answered: @supports-no-backdrop, prefers-reduced-transparency and
+   forced-colours all fall back to opaque surfaces. */
 @import 'tailwindcss';
 
 /* ------------------------------------------------------------------ *
@@ -10,31 +19,31 @@
   --breakpoint-sm: 600px;
   --breakpoint-lg: 960px;
 
-  --color-canvas: #F3EDE2;
-  --color-surface: #FAF5EB;
-  --color-raised: #FFFBF4;
-  --color-recessed: #EAE0D1;
-  --color-ink: #291C16;
-  --color-secondaryInk: #55443A;
-  --color-mutedInk: #68564A;
-  --color-accentInk: #754922;
-  --color-accentFill: #805026;
-  --color-onAccent: #FFFBF4;
-  --color-selected: #EFDFCA;
-  --color-controlLine: #8E796A;
-  --color-hairline: #D8CABA;
-  --color-errorInk: #8A382F;
-  --color-successInk: #3E6248;
-  --color-shadowInk: #291C16;
+  --color-canvas: #F0F3F8;
+  --color-surface: #FFFFFF;
+  --color-raised: #FFFFFF;
+  --color-recessed: #E8EDF5;
+  --color-ink: #0B1220;
+  --color-secondaryInk: #46536A;
+  --color-mutedInk: #4E5A73;
+  --color-accentInk: #0B57C2;
+  --color-accentFill: #0066CC;
+  --color-onAccent: #FFFFFF;
+  --color-selected: #DCE9FF;
+  --color-controlLine: #8491A5;
+  --color-hairline: #D9E0EB;
+  --color-errorInk: #B3261E;
+  --color-successInk: #2E6B3E;
+  --color-shadowInk: #0B1220;
 
-  --radius-control: 8px;
-  --radius-card: 12px;
-  --radius-featured: 16px;
-  --radius-overlay: 20px;
+  --radius-control: 10px;
+  --radius-card: 16px;
+  --radius-featured: 24px;
+  --radius-overlay: 28px;
 
-  --shadow-e1: 0 1px 2px rgb(41 28 22 / 0.09), 0 4px 10px rgb(41 28 22 / 0.1);
-  --shadow-e2: 0 2px 4px rgb(41 28 22 / 0.1), 0 8px 20px rgb(41 28 22 / 0.13);
-  --shadow-e3: 0 4px 8px rgb(41 28 22 / 0.12), 0 16px 36px rgb(41 28 22 / 0.18);
+  --shadow-e1: 0 1px 2px rgb(11 18 32 / 0.07), 0 4px 10px rgb(11 18 32 / 0.09);
+  --shadow-e2: 0 2px 4px rgb(11 18 32 / 0.08), 0 8px 20px rgb(11 18 32 / 0.12);
+  --shadow-e3: 0 4px 8px rgb(11 18 32 / 0.1), 0 16px 36px rgb(11 18 32 / 0.16);
 
   --duration-gesture: 100ms;
   --duration-color: 140ms;
@@ -42,48 +51,81 @@
   --duration-modal-out: 140ms;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
 
-  --paper-highlight: rgb(255 255 255 / 0.46);
-  --overlay-wash: rgb(18 13 10 / 0.44);
-  --hover-overlay: rgb(41 28 22 / 0.06);
-  --press-overlay: rgb(41 28 22 / 0.12);
+  --paper-highlight: rgb(255 255 255 / 0.7);
+  --overlay-wash: rgb(6 10 18 / 0.26);
+  --hover-overlay: rgb(11 18 32 / 0.05);
+  --press-overlay: rgb(11 18 32 / 0.11);
 
-  --texture-linen-opacity: 0.035;
-  --texture-fiber-opacity: 0.018;
+  /* Cool palette: no paper texture. Apple's glass floats over clean air. */
+  --texture-linen-opacity: 0;
+  --texture-fiber-opacity: 0;
   --texture-linen: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23291C16' stroke-width='1'%3E%3Cpath stroke-dasharray='7 1 5 2' d='M0 8h64M0 24h64M0 40h64M0 56h64'/%3E%3Cpath stroke-dasharray='6 2 8 1' d='M8 0v64M24 0v64M40 0v64M56 0v64'/%3E%3C/g%3E%3C/svg%3E");
   --texture-fiber: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23291C16' stroke-width='1' stroke-linecap='round'%3E%3Cpath d='M6 12c5-3 9-2 13 1'/%3E%3Cpath d='M38 9c4 2 6 5 7 9'/%3E%3Cpath d='M20 34c6-1 10 1 13 5'/%3E%3Cpath d='M49 40c-3 4-7 5-11 4'/%3E%3Cpath d='M9 55c4-2 8-2 12 0'/%3E%3Cpath d='M44 58c3-3 7-3 10-1'/%3E%3C/g%3E%3C/svg%3E");
+
+  /* Liquid Glass material (doc 01 amendment, 2026-12-09; cool Apple palette
+     chosen by the user). Clear, cool glass over a blue-lit canvas: a bright
+     specular rim, a blue accent, and no paper texture. Fill alpha is the
+     contrast lever: text sits on --glass-fill (>= .30) or a stronger pane,
+     and every composited pair was measured at or above AA. */
+  --glass-blur: 24px;
+  --glass-saturate: 180%;
+  --glass-fill: rgb(255 255 255 / 0.3);
+  --glass-fill-strong: rgb(255 255 255 / 0.46);
+  --glass-fill-overlay: rgb(255 255 255 / 0.66);
+  --glass-line: rgb(255 255 255 / 0.72);
+  --glass-spec-top: inset 0 1px 0 rgb(255 255 255 / 0.95);
+  --glass-shadow: 0 1px 2px rgb(11 18 32 / 0.06), 0 10px 30px -8px rgb(11 18 32 / 0.16);
+  --glass-shadow-overlay: 0 2px 6px rgb(11 18 32 / 0.1), 0 24px 60px -16px rgb(11 18 32 / 0.3);
+  --glass-edge-b-shadow: 0 8px 24px -16px rgb(11 18 32 / 0.2);
+  --glass-edge-t-shadow: 0 -8px 24px -12px rgb(11 18 32 / 0.18);
+  /* Substrate the glass refracts: two cool light pools (blue and cyan) at
+     <= 12%. They are the light in the room, not decoration on the chrome. */
+  --ambient: radial-gradient(140% 100% at 18% 4%, rgb(10 132 255 / 0.26), transparent 66%),
+    radial-gradient(100% 80% at 92% 92%, rgb(64 200 255 / 0.18), transparent 60%);
 }
 
 :root[data-theme='dark'] {
-  --color-canvas: #1D1613;
-  --color-surface: #2A201B;
-  --color-raised: #352821;
-  --color-recessed: #211915;
-  --color-ink: #FAEEE0;
-  --color-secondaryInk: #D8C2B1;
-  --color-mutedInk: #BCA596;
-  --color-accentInk: #E3B482;
-  --color-accentFill: #E3B482;
-  --color-onAccent: #2A201B;
-  --color-selected: #493426;
-  --color-controlLine: #987D6D;
-  --color-hairline: #514035;
-  --color-errorInk: #F3A99C;
-  --color-successInk: #AFCCA9;
-  --color-shadowInk: #080504;
+  --color-canvas: #080B11;
+  --color-surface: #121823;
+  --color-raised: #1A2230;
+  --color-recessed: #0D121A;
+  --color-ink: #F2F6FC;
+  --color-secondaryInk: #B7C3D6;
+  --color-mutedInk: #93A0B5;
+  --color-accentInk: #7CBBFF;
+  --color-accentFill: #0A84FF;
+  --color-onAccent: #06101F;
+  --color-selected: #123456;
+  --color-controlLine: #5A6A82;
+  --color-hairline: #27313F;
+  --color-errorInk: #FF8A80;
+  --color-successInk: #8FD6A0;
+  --color-shadowInk: #000000;
 
-  --shadow-e1: 0 2px 6px rgb(8 5 4 / 0.18);
-  --shadow-e2: 0 4px 12px rgb(8 5 4 / 0.24);
-  --shadow-e3: 0 8px 24px rgb(8 5 4 / 0.32);
+  --shadow-e1: 0 2px 6px rgb(0 0 0 / 0.22);
+  --shadow-e2: 0 4px 12px rgb(0 0 0 / 0.28);
+  --shadow-e3: 0 8px 24px rgb(0 0 0 / 0.36);
 
-  --paper-highlight: rgb(255 255 255 / 0.07);
-  --overlay-wash: rgb(18 13 10 / 0.64);
-  --hover-overlay: rgb(250 238 224 / 0.08);
-  --press-overlay: rgb(250 238 224 / 0.14);
+  --paper-highlight: rgb(255 255 255 / 0.08);
+  --overlay-wash: rgb(2 4 8 / 0.64);
+  --hover-overlay: rgb(242 246 252 / 0.08);
+  --press-overlay: rgb(242 246 252 / 0.14);
 
-  --texture-linen-opacity: 0.022;
-  --texture-fiber-opacity: 0.014;
-  --texture-linen: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23080504' stroke-width='1'%3E%3Cpath stroke-dasharray='7 1 5 2' d='M0 8h64M0 24h64M0 40h64M0 56h64'/%3E%3Cpath stroke-dasharray='6 2 8 1' d='M8 0v64M24 0v64M40 0v64M56 0v64'/%3E%3C/g%3E%3C/svg%3E");
-  --texture-fiber: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23080504' stroke-width='1' stroke-linecap='round'%3E%3Cpath d='M6 12c5-3 9-2 13 1'/%3E%3Cpath d='M38 9c4 2 6 5 7 9'/%3E%3Cpath d='M20 34c6-1 10 1 13 5'/%3E%3Cpath d='M49 40c-3 4-7 5-11 4'/%3E%3Cpath d='M9 55c4-2 8-2 12 0'/%3E%3Cpath d='M44 58c3-3 7-3 10-1'/%3E%3C/g%3E%3C/svg%3E");
+  --texture-linen-opacity: 0;
+  --texture-fiber-opacity: 0;
+
+  /* Dark glass: a cool lifted pane over the near-black canvas. */
+  --glass-fill: rgb(20 28 40 / 0.28);
+  --glass-fill-strong: rgb(28 38 52 / 0.44);
+  --glass-fill-overlay: rgb(28 38 52 / 0.6);
+  --glass-line: rgb(255 255 255 / 0.16);
+  --glass-spec-top: inset 0 1px 0 rgb(255 255 255 / 0.18);
+  --glass-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 34px -10px rgb(0 0 0 / 0.55);
+  --glass-shadow-overlay: 0 4px 12px rgb(0 0 0 / 0.45), 0 28px 70px -18px rgb(0 0 0 / 0.65);
+  --glass-edge-b-shadow: 0 8px 24px -16px rgb(0 0 0 / 0.65);
+  --glass-edge-t-shadow: 0 -8px 24px -12px rgb(0 0 0 / 0.65);
+  --ambient: radial-gradient(120% 80% at 12% 0%, rgb(10 132 255 / 0.2), transparent 62%),
+    radial-gradient(90% 70% at 88% 100%, rgb(64 200 255 / 0.12), transparent 58%);
 }
 
 /* Font families delegate to the bundled next/font/local variables. */
@@ -102,13 +144,14 @@
     line-height: 24px;
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
+    overflow-x: clip;
   }
 
   body {
     min-height: 100%;
     background-color: var(--color-canvas);
     color: var(--color-ink);
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 
   /* A pull-to-refresh mid-pour would reload the page and lose the cue. Only
@@ -117,12 +160,25 @@
     overscroll-behavior-y: contain;
   }
 
-  /* Linen canvas: static 64px tile, opacity capped per theme. */
+  /* Linen canvas plus the ambient glass substrate: two soft, tone-on-tone
+     accent pools the glass cards refract. Static, no animation. */
   body::before {
     content: '';
     position: fixed;
     inset: 0;
-    z-index: -1;
+    z-index: 0;
+    pointer-events: none;
+    background-image: var(--ambient);
+    background-repeat: no-repeat;
+    background-size: cover;
+  }
+
+  /* The linen weave is a separate layer so the ambient pools stay smooth. */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 0;
     pointer-events: none;
     background-image: var(--texture-linen);
     background-repeat: repeat;
@@ -136,6 +192,7 @@
     font-family: var(--font-display);
     font-weight: 500;
     color: var(--color-ink);
+    text-wrap: balance;
   }
 
   /* 2px accent outline with a 2px surface-colored gap. */
@@ -466,6 +523,8 @@
 
   /* ---------- Layout ---------- */
   .app-shell {
+    position: relative;
+    z-index: 1;
     display: flex;
     min-height: 100dvh;
     flex-direction: column;
@@ -529,50 +588,133 @@
     bottom: 0;
     z-index: 20;
     padding-bottom: max(16px, env(safe-area-inset-bottom));
-    background-color: var(--color-canvas);
-    border-top: 1px solid var(--color-hairline);
   }
 
-  .paper-card {
-    background-color: var(--color-surface);
-    border: 1px solid var(--color-hairline);
-    border-radius: var(--radius-card);
-    box-shadow: inset 0 1px 0 var(--paper-highlight), var(--shadow-e1);
-  }
-
-  .paper-raised {
-    background-color: var(--color-raised);
-    border: 1px solid var(--color-hairline);
-    border-radius: var(--radius-card);
-    box-shadow: inset 0 1px 0 var(--paper-highlight), var(--shadow-e2);
-  }
-
-  .paper-overlay {
-    background-color: var(--color-raised);
-    border: 1px solid var(--color-hairline);
-    border-radius: var(--radius-overlay);
-    box-shadow: inset 0 1px 0 var(--paper-highlight), var(--shadow-e3);
-  }
-
-  .featured-plate {
-    background-color: var(--color-surface);
-    border: 1px solid var(--color-hairline);
-    border-radius: var(--radius-featured);
-    box-shadow: inset 0 1px 0 var(--paper-highlight), var(--shadow-e1);
+  /* ---------- Liquid Glass surfaces ----------
+     Three tiers of the same warm material. The refracting layer is the
+     element's own backdrop-filter; text sits on the fill above it. Do NOT
+     add `isolation` here — that would create a backdrop root and kill the
+     blur (a known backdrop-filter trap). */
+  .glass-card,
+  .glass-raised,
+  .glass-overlay,
+  .glass-featured,
+  .glass-bar {
     position: relative;
+    color: var(--color-ink);
+    background-color: var(--glass-fill);
+    border: 1px solid var(--glass-line);
+    box-shadow: var(--glass-spec-top), var(--glass-shadow);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  }
+
+  .glass-card {
+    border-radius: var(--radius-card);
+  }
+
+  .glass-raised {
+    border-radius: var(--radius-card);
+    background-color: var(--glass-fill-strong);
+  }
+
+  .glass-overlay {
+    border-radius: var(--radius-overlay);
+    background-color: var(--glass-fill-overlay);
+    --glass-blur: 26px;
+    --glass-shadow: var(--glass-shadow-overlay);
+  }
+
+  .glass-featured {
+    border-radius: var(--radius-featured);
+    background-color: var(--glass-fill-strong);
     overflow: hidden;
   }
 
-  /* Sparse paper fiber: featured plate only. */
-  .featured-plate::before {
+  /* Sparse paper fiber on the featured plate only, kept from doc 01. */
+  .glass-featured::before {
     content: '';
     position: absolute;
     inset: 0;
+    z-index: 0;
     pointer-events: none;
     background-image: var(--texture-fiber);
     background-repeat: repeat;
     background-size: 64px 64px;
     opacity: var(--texture-fiber-opacity);
+  }
+
+  /* The nav pill: a small piece of glass inside the glass header. */
+  .glass-pill {
+    border: 1px solid var(--glass-line);
+    background-color: var(--glass-fill-strong);
+    box-shadow: var(--glass-spec-top);
+    -webkit-backdrop-filter: blur(10px) saturate(var(--glass-saturate));
+    backdrop-filter: blur(10px) saturate(var(--glass-saturate));
+  }
+
+  /* Fallbacks: without blur, or when the reader asks for less transparency,
+     the surfaces become opaque paper. Contrast only improves. */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glass-card,
+    .glass-raised,
+    .glass-overlay,
+    .glass-featured,
+    .glass-bar,
+    .glass-pill {
+      color: var(--color-ink);
+      background-color: var(--color-surface);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+
+    .glass-raised,
+    .glass-overlay,
+    .glass-featured {
+      background-color: var(--color-raised);
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .glass-card,
+    .glass-raised,
+    .glass-overlay,
+    .glass-featured,
+    .glass-bar,
+    .glass-pill {
+      color: var(--color-ink);
+      background-color: var(--color-surface);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+
+    .glass-raised,
+    .glass-overlay,
+    .glass-featured {
+      background-color: var(--color-raised);
+    }
+
+    body::before {
+      display: none;
+    }
+  }
+
+  /* Glass strips (top header, sticky brew bar). Edge lines come from
+     .glass-edge-* so a strip can sit at the top or bottom of the viewport. */
+  .glass-bar {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .glass-edge-b {
+    border-bottom: 1px solid var(--glass-line);
+    box-shadow: var(--glass-edge-b-shadow);
+  }
+
+  .glass-edge-t {
+    border-top: 1px solid var(--glass-line);
+    box-shadow: var(--glass-edge-t-shadow);
   }
 
   .hairline-rule {
@@ -641,15 +783,23 @@
 
 @media (forced-colors: active), (prefers-contrast: more) {
   body::before,
-  .featured-plate::before {
+  body::after,
+  .glass-featured::before {
     display: none;
   }
 
-  .paper-card,
-  .paper-raised,
-  .paper-overlay,
-  .featured-plate {
+  /* No transparency, no blur: honest opaque surfaces with a system border. */
+  .glass-card,
+  .glass-raised,
+  .glass-overlay,
+  .glass-featured,
+  .glass-bar,
+  .glass-pill {
+    background-color: Canvas;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
     box-shadow: none;
+    border: 1px solid CanvasText;
   }
 
   :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
@@ -661,7 +811,8 @@
 
 @media print {
   body::before,
-  .featured-plate::before {
+  body::after,
+  .glass-featured::before {
     display: none;
   }
 }

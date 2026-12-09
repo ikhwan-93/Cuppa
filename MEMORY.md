@@ -254,6 +254,43 @@ $env:Path = "$env:ANDROID_HOME\platform-tools;$env:Path"
 
 ## 4. What is done, with evidence
 
+### Liquid Glass on web (branch `hallmark-glass`, 2026-12-09)
+- Base: `main` @ `5a36754`. The doc 06 web accessibility pass landed first as `4b56fc1`
+  (one serious axe defect fixed: a `<dt>` nested two levels under `<dl>` in `AtAGlance`).
+- Material system in `web/src/app/globals.css`: **cool Apple palette** (owner's choice;
+  the first warm cut was replaced). `--glass-fill` `.30` light / `.28` dark,
+  `--glass-fill-strong` `.46` / `.44`, overlay `.66` / `.60`, blur `24px`, saturate `180%`, bright specular
+  rim, two blue/cyan ambient pools at <= .22, no paper texture (opacity 0).
+  Classes `.glass-card`, `.glass-raised`, `.glass-overlay`, `.glass-featured`,
+  `.glass-bar`, `.glass-pill`, `.glass-edge-b/t`.
+- Palette: canvas `#F0F3F8` / `#080B11`, accentFill `#0066CC` / `#0A84FF`,
+  accentInk `#0B57C2` / `#7CBBFF`, ink `#0B1220` / `#F2F6FC`, cards radius 16,
+  featured 24, overlays 28. Serif display face and brewer art kept.
+- The ambient layer paints on `body::before` at `z-index: 0` with `.app-shell` at
+  `1`; the earlier `z-index: -1` hid it behind the body background, so the glass
+  had nothing to refract. Do not move it back.
+- Wired through the shell header, `PrimaryNav`, `BrewFooter`, cards, dialogs, the
+  featured spread, Settings panels and the brew empty state. All `paper-*` and
+  `featured-plate` classes are gone (18 files).
+- Fallbacks: `@supports not (backdrop-filter)`, `prefers-reduced-transparency: reduce`,
+  forced colors and `prefers-contrast: more` all become opaque surface/raised.
+  No `isolation` on a glass element (it would create a backdrop root and kill the blur).
+- Doc 01 amended: the blanket "no material blur" and "opaque faces" rules now allow
+  the glass tier for web only, with the .30 fill floor, the web override palette table
+  and the fallback list. Android and iOS stay on the warm paper elevation system.
+- Verification: build ok, typecheck clean, lint clean, `npm test` 24 files / 427 tests.
+  axe 0 violations over 6 routes x 5 viewports x 2 themes; no overflow at 320-1440;
+  8/8 focus rings; forced colors opaque; every composited text-on-glass pair >= AA
+  (worst 4.81:1 light, 6.13:1 dark).
+- Hallmark `sloplint --scope app`: 0 FAIL, 6 WARN (4 are JSX-attribute false positives,
+  2 answered on the record). Removed the "Featured recipe" eyebrow, fixed the
+  dead band above the featured title, removed the duplicate Add recipe on the empty
+  My recipes state, and gave Settings glass panels.
+- Report: `docs/superpowers/reports/2026-12-09-liquid-glass.md`; glass addendum in
+  `docs/superpowers/reports/a11y-2026-12-09/REPORT.md`.
+- Not yet: user's visual sign-off, real Safari for `prefers-reduced-transparency`,
+  and the PR/merge.
+
 ### Merged to `main` 2026-12-09
 - PRs #5 (`mobile-and-wake-lock`, `b0fa18d`) and #6 (`brand-icons`, `2d0611f`) also merged:
   wake lock during a brew plus touch-target fixes, and the owner's logo wired into Android
@@ -510,6 +547,7 @@ One lane at a time. The user found three parallel sync jobs hard to follow.
 
 ## 7. Later, not now
 
-- **Liquid Glass UI on every platform.** The user wants the interface to move to a Liquid
-  Glass look (translucent layered material) on web, Android and iOS. They said it is not
-  important right now: do not start it until the sync lanes are finished and they ask.
+- **Liquid Glass UI.** The interface moves to a Liquid Glass look (translucent layered
+  material). **Web is done and cool-blue** (branch `hallmark-glass`, 2026-12-09).
+  Android and iOS are still on the warm paper system; do not start them until the user
+  asks, and do not carry the web blue palette onto them without a new decision.

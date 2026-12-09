@@ -33,7 +33,7 @@ export function ScaleCalculator({
   inputRef,
 }: ScaleCalculatorProps): ReactNode {
   return (
-    <section aria-labelledby="calculator-heading" className="paper-card mt-6 p-4 sm:p-5 lg:p-6">
+    <section aria-labelledby="calculator-heading" className="glass-card mt-6 p-4 sm:p-5 lg:p-6">
       <h2 id="calculator-heading" className="type-section">
         Scale
       </h2>

@@ -109,7 +109,7 @@ export function Explorer({ curated }: { curated: readonly CuratedRecipe[] }): Re
         {filtered.length > 0 ? (
           <RecipeGrid recipes={filtered} />
         ) : favoritesOnly && favorites.length === 0 ? (
-          <div className="paper-card p-6">
+          <div className="glass-card p-6">
             <p className="text-secondaryInk">No favorites yet.</p>
             <div className="mt-4">
               <Button variant="neutral" onClick={() => apply({ ...filters, favoritesOnly: false })}>
@@ -118,7 +118,7 @@ export function Explorer({ curated }: { curated: readonly CuratedRecipe[] }): Re
             </div>
           </div>
         ) : (
-          <div className="paper-card p-6">
+          <div className="glass-card p-6">
             <p className="text-secondaryInk">No recipes match these filters.</p>
             <div className="mt-4">
               <Button variant="neutral" onClick={clearAll}>

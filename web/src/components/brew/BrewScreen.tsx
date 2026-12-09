@@ -18,22 +18,24 @@ import { StageQueue } from './StageQueue';
 function EmptyBrew(): ReactNode {
   return (
     <div className="reading-column">
-      <h1 className="type-recipe-title">No active brew</h1>
-      <p className="mt-4 text-secondaryInk">
-        Guided brews start from a recipe page. Open a recipe, check the dose, then choose “Start guided brew”.
-      </p>
-      <p className="mt-6">
-        <ButtonLink href="/" variant="primary" icon="arrow-left">
-          Explore recipes
-        </ButtonLink>
-      </p>
+      <div className="glass-card p-6 sm:p-8">
+        <h1 className="type-recipe-title">No active brew</h1>
+        <p className="mt-4 text-secondaryInk">
+          Guided brews start from a recipe page. Open a recipe, check the dose, then choose “Start guided brew”.
+        </p>
+        <p className="mt-6">
+          <ButtonLink href="/" variant="primary" icon="arrow-left">
+            Explore recipes
+          </ButtonLink>
+        </p>
+      </div>
     </div>
   );
 }
 
 function Notice({ tone, children }: { tone: 'muted' | 'error'; children: ReactNode }): ReactNode {
   return (
-    <div role="status" className="paper-card mt-6 flex items-start gap-3 p-4">
+    <div role="status" className="glass-card mt-6 flex items-start gap-3 p-4">
       <Icon name="alert" className={`mt-1 shrink-0 ${tone === 'error' ? 'text-errorInk' : 'text-mutedInk'}`} />
       <div className="text-secondaryInk">{children}</div>
     </div>
@@ -90,7 +92,7 @@ export function BrewScreen(): ReactNode {
               className="text-link text-accentInk underline"
               onClick={() => window.location.reload()}
             >
-              Reload to try taking ownership
+              Reload
             </button>
           </p>
         </Notice>

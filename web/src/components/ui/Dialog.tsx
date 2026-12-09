@@ -55,7 +55,7 @@ export function Dialog({
     <dialog
       ref={dialogRef}
       className={[
-        'paper-overlay dialog-wash dialog-enter m-auto w-[min(560px,calc(100vw-32px))] p-6 text-ink',
+        'glass-overlay dialog-wash dialog-enter m-auto w-[min(560px,calc(100vw-32px))] p-6 text-ink',
         className ?? '',
       ]
         .filter((value) => value !== '')
