@@ -46,7 +46,7 @@ export function StageQueue({ scaled, activeIndex }: StageQueueProps): ReactNode 
                 )}
               </div>
               <p className="mt-2 text-secondaryInk">{stage.instruction}</p>
-              {active ? <p className="type-meta mt-2 text-accentInk">Current step</p> : null}
+              {active ? <p className="type-meta mt-2 text-ink">Current step</p> : null}
             </li>
           );
         })}

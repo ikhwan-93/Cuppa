@@ -18,7 +18,7 @@ import { StageQueue } from './StageQueue';
 function EmptyBrew(): ReactNode {
   return (
     <div className="reading-column">
-      <div className="glass-card p-6 sm:p-8">
+      <div className="glass-card p-4 sm:p-5 lg:p-6">
         <h1 className="type-recipe-title">No active brew</h1>
         <p className="mt-4 text-secondaryInk">
           Guided brews start from a recipe page. Open a recipe, check the dose, then choose “Start guided brew”.

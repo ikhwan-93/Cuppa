@@ -720,3 +720,34 @@ One lane at a time. The user found three parallel sync jobs hard to follow.
   material). **Web is done, merged (`f187622`) and live**, cool-blue by the owner's
   choice. Android and iOS are still on the warm paper system; do not start them until the
   user asks, and do not carry the web blue palette onto them without a new decision.
+
+## 8. Navy glass parity (Task 12)
+
+Web `audit.spec.ts` is the parity gate: 47/47 green on chromium, 426/426 unit tests,
+typecheck + lint clean, the rest of the e2e suite 71 passed / 1 skipped (no regressions).
+
+Final measured values (navy, one theme, 390 CSS px):
+- `accentInk` on the composited `raised` face -> 5.03:1 (was the stale 7.53:1 from the
+  light/dark pair era; that measured the bare translucent token, not the composited face).
+- `onAccent` on `accentFill` -> 8.75:1 (was 8.42).
+- `mutedInk` on the composited `surface` face -> 5.40:1; on `recessed` over canvas top
+  -> 5.70:1. `accentInk` on a `surface` face is 4.49:1, so links/labels carry `ink` glyphs
+  with `accentInk` only as an underline decoration; `accentInk` is not small functional
+  text on a glass face.
+- Disabled controls are exempt from AA (WCAG 1.4.3) and the audit skips them; the disabled
+  face still carries `mutedInk` plus explanatory copy.
+
+Two changes fall out of this and are the contract for Android/iOS port work:
+- The audit measures a translucent face as its own composite over what sits beneath it and
+  takes the worst stop of the canvas gradient; a translucent token is not a surface.
+- Doc 01 carries two type families (Playfair Display for the five display roles, Manrope
+  for everything else). The old "Manrope only" type/fonts gates in the audit were Task 2b
+  relics and are now corrected to the two-family rule; the `--font-serif` Tailwind default
+  that nothing references is not counted as a stray.
+
+Web Task 12 changes are uncommitted on `navy-glass` (see `git status`). Android Task 8
+(floating pill, dark cold-start window, hardened shell tests) is also uncommitted; the
+one remaining failure is `ShellTest > theWordmarkClearsTheStatusBar` - a Room
+`observeRecipes` flow still querying when the in-memory DB closes (cross-test
+contamination), to be fixed by cancelling/awaiting the app's Room collection before
+`database.close()`.

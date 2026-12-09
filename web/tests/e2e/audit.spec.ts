@@ -14,8 +14,6 @@ import { expect, test, type Page } from '@playwright/test';
  * used value is not a spacing token.
  */
 
-type Theme = 'light' | 'dark';
-
 interface AuditResult {
   counts: {
     elements: number;
@@ -45,6 +43,13 @@ interface Route {
   name: string;
 }
 
+/**
+ * Doc 01 §Color: one navy appearance. Tests stay parameterised by appearance
+ * name so the evidence record says which theme each measurement covers, but
+ * there is only one to measure.
+ */
+const THEMES = ['navy'] as const;
+
 const ROUTES: readonly Route[] = [
   { path: '/', name: 'explore' },
   { path: '/recipes/philocoffea-iced-v60', name: 'detail-japanese-iced' },
@@ -56,7 +61,6 @@ const ROUTES: readonly Route[] = [
 ];
 
 const WIDTHS: readonly number[] = [390, 1440];
-const THEMES: readonly Theme[] = ['light', 'dark'];
 
 /** Runs inside the page. Must not reference anything outside its own body. */
 function auditPage(): AuditResult {
@@ -218,14 +222,61 @@ function auditPage(): AuditResult {
     a: 1,
   });
 
+  /**
+   * The two luminance extremes of a set of colours. Contrast is measured
+   * against both, because a gradient paints every value between its stops and
+   * text has to clear AA wherever it happens to sit.
+   */
+  const extremes = (colors: Rgba[]): Rgba[] => {
+    let darkest = colors[0] as Rgba;
+    let lightest = darkest;
+    for (const color of colors) {
+      if (luminance(color) < luminance(darkest)) darkest = color;
+      if (luminance(color) > luminance(lightest)) lightest = color;
+    }
+    return luminance(darkest) === luminance(lightest) ? [darkest] : [darkest, lightest];
+  };
+
+  /**
+   * A single-layer gradient's opaque stops. Doc 01's canvas is
+   * `linear-gradient(canvasTop, canvas)`, so the audit measures against the
+   * lighter and the darker stop and takes the worse ratio instead of refusing
+   * to measure the page's own mandated background. Any other image (a url, a
+   * multi-layer stack) stays unverified.
+   */
+  const gradientStops = (image: string): Rgba[] | null => {
+    const layers = splitTopLevel(image);
+    if (layers.length !== 1) return null;
+    const match = /^linear-gradient\(([\s\S]+)\)$/.exec((layers[0] ?? '').trim());
+    if (match === null) return null;
+    const colors: Rgba[] = [];
+    for (const part of splitTopLevel(match[1] ?? '')) {
+      const trimmed = part.trim();
+      const hex = /^#[0-9a-f]{6}\b/i.exec(trimmed);
+      const rgb = /^rgba?\([^)]*\)/.exec(trimmed);
+      const parsed = hex !== null ? parseColor(hex[0]) : rgb !== null ? parseColor(rgb[0]) : null;
+      if (parsed !== null) colors.push(parsed);
+      else if (/^transparent\b/.test(trimmed)) colors.push({ r: 0, g: 0, b: 0, a: 0 });
+    }
+    const opaque = colors.filter((color) => color.a >= 1);
+    return opaque.length === 0 ? null : extremes(opaque);
+  };
+
   const rootStyle = getComputedStyle(document.documentElement);
   const token = (name: string): Rgba | null => parseColor(rootStyle.getPropertyValue(name));
 
   const hairline = token('--color-hairline');
 
+  interface ResolvedBackground {
+    /** One candidate per gradient extreme; a flat background has exactly one. */
+    colors: Rgba[];
+    base: Element | null;
+    unverified: string | null;
+  }
+
   /** Walks up for the nearest opaque background, compositing alpha layers. */
-  const resolveBackground = (el: Element): { color: Rgba; base: Element | null; unverified: string | null } => {
-    const layers: { color: Rgba; node: Element }[] = [];
+  const resolveBackground = (el: Element): ResolvedBackground => {
+    const layers: { colors: Rgba[]; node: Element }[] = [];
     let unverified: string | null = null;
     let node: Element | null = el;
     while (node !== null) {
@@ -234,30 +285,41 @@ function auditPage(): AuditResult {
       // it is pushed first: the list is reversed before compositing.
       if (style.backgroundImage !== 'none') {
         const wash = flatWash(style.backgroundImage);
-        if (wash === null) unverified = `${describe(node)} paints a background image`;
-        else if (wash.a > 0) layers.push({ color: wash, node });
+        if (wash !== null) {
+          if (wash.a > 0) layers.push({ colors: [wash], node });
+        } else {
+          const stops = gradientStops(style.backgroundImage);
+          if (stops === null) unverified = `${describe(node)} paints a background image`;
+          else layers.push({ colors: stops, node });
+        }
       }
       const parsed = parseColor(style.backgroundColor);
-      if (parsed !== null && parsed.a > 0) layers.push({ color: parsed, node });
+      if (parsed !== null && parsed.a > 0) layers.push({ colors: [parsed], node });
       node = node.parentElement;
     }
-    let result: Rgba | null = null;
+    let result: Rgba[] | null = null;
     let base: Element | null = null;
     for (const layer of layers.reverse()) {
       if (result === null) {
-        if (layer.color.a >= 1) {
-          result = layer.color;
-          base = layer.node;
-        }
-      } else {
-        result = over(layer.color, result);
+        const opaque = layer.colors.filter((color) => color.a >= 1);
+        if (opaque.length === 0) continue;
+        result = extremes(opaque);
+        base = layer.node;
+        continue;
       }
+      const composited: Rgba[] = [];
+      for (const under of result) {
+        for (const top of layer.colors) {
+          composited.push(top.a >= 1 ? top : over(top, under));
+        }
+      }
+      result = extremes(composited);
     }
     if (result === null) {
-      result = { r: 255, g: 255, b: 255, a: 1 };
+      result = [{ r: 255, g: 255, b: 255, a: 1 }];
       unverified = unverified ?? `${describe(el)} has no opaque background behind it`;
     }
-    return { color: result, base, unverified };
+    return { colors: result, base, unverified };
   };
 
   // Doc 01: the linen tile is an RGB shadowInk mask over the canvas, capped per
@@ -272,6 +334,23 @@ function auditPage(): AuditResult {
     const onCanvas = bg.base === document.body || bg.base === document.documentElement;
     if (!linenApplies || !onCanvas || maskColor === null) return bg.color;
     return over({ ...maskColor, a: linenOpacity }, bg.color);
+  };
+
+  /**
+   * The worst contrast of `fg` across every candidate background. A pair over
+   * the gradient canvas is measured against both stops, so text has to clear
+   * AA at the lightest and the darkest point of the ramp.
+   */
+  const worstRatio = (fg: Rgba, bg: ResolvedBackground): { measured: number; color: Rgba } => {
+    let worst: { measured: number; color: Rgba } | null = null;
+    for (const color of bg.colors) {
+      const measured = Math.min(
+        ratio(fg, color),
+        ratio(fg, worstBackground({ color, base: bg.base })),
+      );
+      if (worst === null || measured < worst.measured) worst = { measured, color };
+    }
+    return worst as { measured: number; color: Rgba };
   };
 
   const hasOwnText = (el: Element): boolean =>
@@ -369,6 +448,11 @@ function auditPage(): AuditResult {
   for (const el of painted) {
     if (inSvg(el)) continue;
     if (!hasOwnText(el)) continue;
+    // WCAG 1.4.3 exempts inactive components, and doc 01 §Color says the
+    // disabled face is recessed + mutedInk with a companion text explaining
+    // why. Measuring it as functional text would force the disabled face to
+    // look as strong as an enabled one.
+    if (el.closest('[disabled], [aria-disabled="true"]') !== null) continue;
     textElements += 1;
     const style = getComputedStyle(el);
     const fg = parseColor(style.color);
@@ -390,12 +474,10 @@ function auditPage(): AuditResult {
       composited.add(`${describe(el)}: ${bg.unverified}`);
       continue;
     }
-    const flat = ratio(fg, bg.color);
-    const worst = ratio(fg, worstBackground(bg));
-    const measured = Math.min(flat, worst);
-    if (measured < 4.5) {
+    const measured = worstRatio(fg, bg);
+    if (measured.measured < 4.5) {
       contrast.add(
-        `${describe(el)} text ${style.color} on rgb(${bg.color.r.toFixed(0)}, ${bg.color.g.toFixed(0)}, ${bg.color.b.toFixed(0)}) = ${measured.toFixed(2)}:1`,
+        `${describe(el)} text ${style.color} on rgb(${measured.color.r.toFixed(0)}, ${measured.color.g.toFixed(0)}, ${measured.color.b.toFixed(0)}) = ${measured.measured.toFixed(2)}:1`,
       );
     }
   }
@@ -408,9 +490,9 @@ function auditPage(): AuditResult {
     const fg = parseColor(getComputedStyle(el, '::placeholder').color);
     const bg = resolveBackground(el);
     if (fg === null || bg.unverified !== null) continue;
-    const measured = Math.min(ratio(fg, bg.color), ratio(fg, worstBackground(bg)));
-    if (measured < 4.5) {
-      contrast.add(`${describe(el)} placeholder ${placeholder} = ${measured.toFixed(2)}:1`);
+    const measured = worstRatio(fg, bg);
+    if (measured.measured < 4.5) {
+      contrast.add(`${describe(el)} placeholder ${placeholder} = ${measured.measured.toFixed(2)}:1`);
     }
   }
 
@@ -435,10 +517,10 @@ function auditPage(): AuditResult {
       ) {
         continue;
       }
-      const measured = ratio(color, bg.color);
-      if (measured < 3) {
+      const measured = worstRatio(color, bg);
+      if (measured.measured < 3) {
         borders.add(
-          `${describe(el)} border-${side} ${style.getPropertyValue(`border-${side}-color`)} on rgb(${bg.color.r.toFixed(0)}, ${bg.color.g.toFixed(0)}, ${bg.color.b.toFixed(0)}) = ${measured.toFixed(2)}:1`,
+          `${describe(el)} border-${side} ${style.getPropertyValue(`border-${side}-color`)} on rgb(${measured.color.r.toFixed(0)}, ${measured.color.g.toFixed(0)}, ${measured.color.b.toFixed(0)}) = ${measured.measured.toFixed(2)}:1`,
         );
       }
     }
@@ -510,12 +592,28 @@ function auditPage(): AuditResult {
     const style = getComputedStyle(el);
     const family = style.fontFamily;
     const numeric = style.fontVariantNumeric;
-    // Doc 01 §Type (Task 2b): one family. The first entry is the bundled face,
-    // so a rule that reaches for anything but Manrope fails here.
+    // Doc 01 §Type: two families. The five display roles — wordmark, display,
+    // recipe title, section, card title — are Playfair Display; every other
+    // role is Manrope. The first entry is the bundled face, so a rule that
+    // reaches for anything else fails here.
     const primary = (family.split(',')[0] ?? '').trim().replace(/^['"]|['"]$/g, '');
-    const isManrope = /^manrope$/i.test(primary);
+    // The nearest type role decides: a link inside a card title inherits the
+    // title's serif, but a meta label inside that title sets its own role.
+    const role = el.closest(
+      '.type-wordmark, .type-display, .type-recipe-title, .type-section, .type-card-title, ' +
+        '.type-meta, .type-control, .type-figure, .type-live',
+    );
+    const isDisplayRole =
+      role !== null &&
+      role.matches('.type-wordmark, .type-display, .type-recipe-title, .type-section, .type-card-title');
+    const expectedFamily = isDisplayRole ? 'playfair' : 'manrope';
+    const isExpectedFamily = new RegExp(`^${expectedFamily}$`, 'i').test(primary);
     const isTabular = numeric.includes('tabular-nums');
-    if (!isManrope) type.add(`${describe(el)} renders in ${family}, not Manrope`);
+    if (!isExpectedFamily) {
+      type.add(
+        `${describe(el)} renders in ${family}, not ${isDisplayRole ? 'Playfair Display' : 'Manrope'}`,
+      );
+    }
     if (CLOCK.test(own) || RATIO.test(own) || MEASURE.test(own)) {
       if (!isTabular) type.add(`${describe(el)} shows "${own}" with font-variant-numeric ${numeric}`);
     } else if (/\d/.test(own) && !isTabular && el.matches('.type-figure, .type-live, .figure')) {
@@ -532,10 +630,10 @@ function auditPage(): AuditResult {
     return [first.trim().replace(/^['"]|['"]$/g, '')].filter((family) => family !== '');
   };
   /**
-   * Every `--font-*` custom property whose value names a family the app no
-   * longer bundles. Tailwind ships its own `--font-mono` / `--font-serif`
-   * theme defaults, which nothing references, so they are not counted here;
-   * a retired family coming back, or a new one being introduced, is.
+   * Every `--font-*` custom property whose value names a family the app does
+   * not bundle. Tailwind ships its own `--font-mono` / `--font-serif` theme
+   * defaults, which nothing references, so they are not counted here; a
+   * retired family coming back, or a new one being introduced, is.
    */
   const strayFontVars = (): string[] =>
     Array.from(document.styleSheets)
@@ -549,12 +647,14 @@ function auditPage(): AuditResult {
       .flatMap((rule) => (rule instanceof CSSStyleRule ? Array.from(rule.style) : []))
       .filter((prop) => prop.startsWith('--font-'))
       .filter((prop) => {
-        if (prop === '--font-manrope' || prop === '--font-sans') return false;
+        if (prop === '--font-manrope' || prop === '--font-playfair' || prop === '--font-sans') return false;
+        // The display stack is Playfair's own fallback chain, not a stray.
+        if (prop === '--font-display') return false;
         // A weight variable carries no family, and neither does a Tailwind
         // theme default that names no retired face.
         const value = rootStyle.getPropertyValue(prop).toLowerCase();
         if (!/serif|mono/.test(value)) return false;
-        return /playfair|plex|georgia|times|courier|consolas|menlo/i.test(value);
+        return /plex|georgia|times|courier|consolas|menlo/i.test(value);
       });
   const faces = Array.from(document.fonts).map((face) => ({ family: face.family, status: face.status }));
   const usedFamilies = new Set(
@@ -566,26 +666,33 @@ function auditPage(): AuditResult {
   for (const face of faces) {
     if (face.status === 'error') fonts.add(`font face "${face.family}" failed to load`);
   }
-  // Doc 01 §Type (Task 2b): Manrope is the only family the app declares.
-  const declared = varFamilies('--font-manrope');
-  if (declared.length === 0) {
-    fonts.add('Manrope declares no family through --font-manrope');
-  }
-  for (const family of declared) {
-    if (!/^manrope$/i.test(family)) {
-      fonts.add(`--font-manrope names "${family}", not Manrope`);
-      continue;
+
+  // Doc 01 §Type: the app bundles exactly two families — Playfair Display for
+  // the display roles and Manrope for everything else.
+  const bundledFamily = (variable: string, family: string): void => {
+    const declared = varFamilies(variable);
+    if (declared.length === 0) {
+      fonts.add(`${family} declares no family through ${variable}`);
+      return;
     }
-    const face = faces.find((candidate) => candidate.family.toLowerCase() === family.toLowerCase());
-    if (face === undefined) {
-      fonts.add(`Manrope family "${family}" is not in document.fonts`);
-      continue;
+    for (const name of declared) {
+      if (name.toLowerCase() !== family.toLowerCase()) {
+        fonts.add(`${variable} names "${name}", not ${family}`);
+        continue;
+      }
+      const face = faces.find((candidate) => candidate.family.toLowerCase() === family.toLowerCase());
+      if (face === undefined) {
+        fonts.add(`${family} family "${name}" is not in document.fonts`);
+        continue;
+      }
+      // An unused face legitimately stays unloaded; a used one must be loaded.
+      if (usedFamilies.has(name) && face.status !== 'loaded') {
+        fonts.add(`${family} family "${name}" is used but ${face.status}`);
+      }
     }
-    // An unused face legitimately stays unloaded; a used one must be loaded.
-    if (usedFamilies.has(family) && face.status !== 'loaded') {
-      fonts.add(`Manrope family "${family}" is used but ${face.status}`);
-    }
-  }
+  };
+  bundledFamily('--font-manrope', 'manrope');
+  bundledFamily('--font-playfair', 'playfair');
   // The retired families must not come back under any variable.
   for (const prop of strayFontVars()) {
     fonts.add(`${prop} declares a family the app no longer bundles`);
@@ -593,8 +700,8 @@ function auditPage(): AuditResult {
   // A face the app never asked for must not reach document.fonts: this is what
   // catches a retired WOFF2 being re-imported through next/font.
   for (const face of faces) {
-    if (!/^manrope( fallback)?$/i.test(face.family)) {
-      fonts.add(`document.fonts carries "${face.family}", which is not Manrope`);
+    if (!/^(manrope|playfair)( fallback)?$/i.test(face.family)) {
+      fonts.add(`document.fonts carries "${face.family}", which is neither Manrope nor Playfair Display`);
     }
   }
 
@@ -692,7 +799,11 @@ function auditPage(): AuditResult {
     }
   }
 
-  const RADIUS_TOKENS = [0, 4, 8, 12, 16, 20];
+  // Doc 01 §Radius: rectangular tokens (control 10, card 16, featured 24,
+  // overlay 28) plus pill tokens (chip/navBar 999). 4 is the floor for nested
+  // insets, 8 is the standard inset, and 12/20 are the legacy steps still used
+  // for nested corners.
+  const RADIUS_TOKENS = [0, 4, 8, 10, 12, 16, 20, 24, 28, 999];
   for (const el of painted) {
     if (inSvg(el)) continue;
     const style = getComputedStyle(el);
@@ -829,10 +940,15 @@ async function settle(page: Page): Promise<void> {
   });
 }
 
-async function openAt(page: Page, path: string, theme: Theme): Promise<void> {
-  await page.addInitScript((value: string) => {
-    window.localStorage.setItem('cuppa.settings.v1', JSON.stringify({ theme: value, sound: true }));
-  }, theme);
+/**
+ * Opens the app at `path`.
+ *
+ * There is one navy appearance (doc 01 §Color), so nothing is written to
+ * storage and the page always renders the same theme: a returning user's
+ * stored preference cannot make the audit measure a different surface than the
+ * one every platform ships.
+ */
+async function openAt(page: Page, path: string): Promise<void> {
   await page.goto(path);
   await page.waitForLoadState('networkidle');
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
@@ -861,21 +977,19 @@ function assertGates(result: AuditResult): void {
 
 for (const route of ROUTES) {
   for (const width of WIDTHS) {
-    for (const theme of THEMES) {
-      test(`doc 06 audit: ${route.name} at ${width}px in ${theme}`, async ({ page }) => {
-        await page.setViewportSize({ width, height: 900 });
-        await openAt(page, route.path, theme);
-        const result = await page.evaluate(auditPage);
+    test(`doc 06 audit: ${route.name} at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await openAt(page, route.path);
+      const result = await page.evaluate(auditPage);
 
-        // A traversal that found nothing would pass vacuously.
-        expect(result.counts.elements, 'audited elements').toBeGreaterThan(8);
-        expect(result.counts.textElements, 'audited text elements').toBeGreaterThan(3);
-        expect(result.counts.interactive, 'audited interactive elements').toBeGreaterThan(1);
-        expect(result.counts.spacingValues, 'audited spacing values').toBeGreaterThan(10);
+      // A traversal that found nothing would pass vacuously.
+      expect(result.counts.elements, 'audited elements').toBeGreaterThan(8);
+      expect(result.counts.textElements, 'audited text elements').toBeGreaterThan(3);
+      expect(result.counts.interactive, 'audited interactive elements').toBeGreaterThan(1);
+      expect(result.counts.spacingValues, 'audited spacing values').toBeGreaterThan(10);
 
-        assertGates(result);
-      });
-    }
+      assertGates(result);
+    });
   }
 }
 
@@ -887,7 +1001,7 @@ for (const route of ROUTES) {
  */
 test('doc 01 §Color: the canvas is navy and a glass card is a translucent blue face', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 });
-  await openAt(page, '/', 'light');
+  await openAt(page, '/');
 
   const measured = await page.evaluate(() => {
     const parse = (value: string): { r: number; g: number; b: number; a: number } | null => {
@@ -926,7 +1040,7 @@ test('doc 01 §Color: the canvas is navy and a glass card is a translucent blue 
 
 test('doc 06 audit: the expanded attribution disclosure', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 });
-  await openAt(page, '/recipes/philocoffea-iced-v60', 'light');
+  await openAt(page, '/recipes/philocoffea-iced-v60');
   await page.locator('details').first().evaluate((el) => {
     (el as HTMLDetailsElement).open = true;
   });
@@ -938,7 +1052,7 @@ test('doc 06 audit: the expanded attribution disclosure', async ({ page }) => {
 
 test('doc 06 audit: a live pour-over brew', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 });
-  await openAt(page, '/recipes/philocoffea-iced-v60', 'light');
+  await openAt(page, '/recipes/philocoffea-iced-v60');
   await page.getByRole('button', { name: 'Start guided brew' }).click();
   await expect(page).toHaveURL(/\/brew$/);
   await page.getByRole('button', { name: 'Start', exact: true }).click();
@@ -962,7 +1076,7 @@ test('doc 06 audit: a live pour-over brew', async ({ page }) => {
  */
 test('doc 01 §spacing: the primary nav is a floating pill pinned to the viewport bottom', async ({ page }) => {
   await page.setViewportSize({ width: 400, height: 900 });
-  await openAt(page, '/', 'light');
+  await openAt(page, '/');
 
   const measured = await page.evaluate(() => {
     const nav = document.querySelector('nav[aria-label="Primary"]');
@@ -1016,7 +1130,7 @@ test('doc 01 §Color: the current nav item shows the check glyph, and a recipe r
   page,
 }) => {
   await page.setViewportSize({ width: 400, height: 900 });
-  await openAt(page, '/recipes/philocoffea-iced-v60', 'light');
+  await openAt(page, '/recipes/philocoffea-iced-v60');
 
   const measured = await page.evaluate(() => {
     const nav = document.querySelector('nav[aria-label="Primary"]');
@@ -1069,11 +1183,20 @@ const BREAKPOINTS = [
 for (const item of BREAKPOINTS) {
   test(`doc 06 §1: page edge ${item.edge} and card padding ${item.card} at ${item.width}px`, async ({ page }) => {
     await page.setViewportSize({ width: item.width, height: 900 });
-    await openAt(page, '/', 'light');
+    await openAt(page, '/');
     const measured = await page.evaluate(() => {
       const read = (el: Element | null): number | null =>
         el === null ? null : Number.parseFloat(getComputedStyle(el).paddingLeft);
-      const cards = Array.from(document.querySelectorAll('.paper-card, .paper-raised, .paper-overlay'))
+      // A page-level card, not a row inside one and not a dialog: doc 06 §1
+      // asks for one card padding within a breakpoint, and nested rows and
+      // modal overlays legitimately carry their own tighter insets.
+      const cards = Array.from(
+        document.querySelectorAll(
+          '.glass-card, .glass-raised, .glass-overlay, .glass-featured, .glass-bar',
+        ),
+      )
+        .filter((card) => card.closest('[role="dialog"], dialog') === null)
+        .filter((card) => card.parentElement?.closest('.glass-card, .glass-raised, .glass-overlay, .glass-featured, .glass-bar') == null)
         .map((card) => ({ padding: read(card), name: card.className }))
         .filter((card) => card.padding !== null && card.padding > 0);
       return { edge: read(document.querySelector('.page-frame')), cards };
@@ -1091,7 +1214,7 @@ test.describe('doc 06 §6: the smallest supported width', () => {
 
   for (const route of ROUTES) {
     test(`${route.name} does not overflow or clip at 320px`, async ({ page }) => {
-      await openAt(page, route.path, 'light');
+      await openAt(page, route.path);
       const result = await page.evaluate(auditPage);
       gate(result, 'layout');
       gate(result, 'clipping');
@@ -1108,7 +1231,7 @@ test.describe('doc 06 §6: 200% zoom', () => {
 
   for (const route of ROUTES) {
     test(`${route.name} does not overflow or clip at 200% zoom`, async ({ page }) => {
-      await openAt(page, route.path, 'light');
+      await openAt(page, route.path);
       const result = await page.evaluate(auditPage);
       gate(result, 'layout');
       gate(result, 'clipping');
@@ -1123,13 +1246,15 @@ test('doc 06 §7: a keyboard-focused control shows an unclipped 2px outline and 
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 900 });
-  await openAt(page, '/', 'light');
+  await openAt(page, '/');
 
   interface Box {
     x: number;
     y: number;
     w: number;
     h: number;
+    /** Viewport-anchored: measured in client space, not document space. */
+    fixed: boolean;
   }
 
   interface Snapshot {
@@ -1139,16 +1264,37 @@ test('doc 06 §7: a keyboard-focused control shows an unclipped 2px outline and 
     bottom: number;
     left: number;
     right: number;
+    height: number;
   }
 
-  /** Document-space boxes, so a scroll into view is not read as a reflow. */
+  /**
+   * Document-space boxes, so a scroll into view is not read as a reflow — except
+   * for `position: fixed` content, whose document-space coordinate changes with
+   * every scroll without the element ever moving. That content is measured in
+   * client space, its own neutral frame.
+   */
   const snapshot = async (): Promise<Snapshot> =>
     page.evaluate(() => {
+      const anchored = (node: Element | null): boolean => {
+        let current: Element | null = node;
+        while (current !== null) {
+          if (getComputedStyle(current).position === 'fixed') return true;
+          current = current.parentElement;
+        }
+        return false;
+      };
       const els = Array.from(document.querySelectorAll('body *'));
       return {
         boxes: els.map((el) => {
           const r = el.getBoundingClientRect();
-          return { x: r.left + window.scrollX, y: r.top + window.scrollY, w: r.width, h: r.height };
+          const fixed = anchored(el);
+          return {
+            x: fixed ? r.left : r.left + window.scrollX,
+            y: fixed ? r.top : r.top + window.scrollY,
+            w: r.width,
+            h: r.height,
+            fixed,
+          };
         }),
         names: els.map((el) => {
           const html = el as HTMLElement;
@@ -1159,16 +1305,17 @@ test('doc 06 §7: a keyboard-focused control shows an unclipped 2px outline and 
         bottom: window.scrollY + window.innerHeight,
         left: window.scrollX,
         right: window.scrollX + window.innerWidth,
+        height: window.innerHeight,
       };
     });
 
   /** Off-screen in this snapshot: a reveal helper such as the skip link. */
-  const offscreen = (box: Box | undefined, view: Snapshot): boolean =>
-    box === undefined ||
-    box.y + box.h <= view.top ||
-    box.y >= view.bottom ||
-    box.x + box.w <= view.left ||
-    box.x >= view.right;
+  const offscreen = (box: Box | undefined, view: Snapshot): boolean => {
+    if (box === undefined) return true;
+    const top = box.fixed ? 0 : view.top;
+    const bottom = box.fixed ? view.height : view.bottom;
+    return box.y + box.h <= top || box.y >= bottom || box.x + box.w <= view.left || box.x >= view.right;
+  };
 
   const stops: {
     name: string;
@@ -1302,7 +1449,7 @@ test('doc 06 §2: the primary button holds AA with the hover and press overlays 
   await page.setViewportSize({ width: 390, height: 900 });
   for (const theme of THEMES) {
     // The recipe detail page carries the primary action ("Start guided brew").
-    await openAt(page, '/recipes/philocoffea-iced-v60', theme);
+    await openAt(page, '/recipes/philocoffea-iced-v60');
     const measured = await page.evaluate(() => {
       interface Rgba {
         r: number;
@@ -1381,7 +1528,7 @@ test('doc 06 §2: the primary button holds AA with the hover and press overlays 
 test('doc 06 §2: the documented baseline ratios still hold', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 });
   for (const theme of THEMES) {
-    await openAt(page, '/', theme);
+    await openAt(page, '/');
     const measured = await page.evaluate(() => {
       interface Rgba {
         r: number;
@@ -1430,28 +1577,45 @@ test('doc 06 §2: the documented baseline ratios still hold', async ({ page }) =
       const token = (name: string): Rgba | null => parse(root.getPropertyValue(name));
       const accentInk = token('--color-accentInk');
       const raised = token('--color-raised');
+      const canvas = token('--color-canvas');
       const accentFill = token('--color-accentFill');
       const onAccent = token('--color-onAccent');
-      if (accentInk === null || raised === null || accentFill === null || onAccent === null) return null;
+      if (
+        accentInk === null ||
+        raised === null ||
+        canvas === null ||
+        accentFill === null ||
+        onAccent === null
+      ) {
+        return null;
+      }
+      // Doc 01's raised face is translucent glass: its real colour is the token
+      // composited over the canvas, so that is what the ratio is measured on.
+      const face = {
+        r: raised.r * raised.a + canvas.r * (1 - raised.a),
+        g: raised.g * raised.a + canvas.g * (1 - raised.a),
+        b: raised.b * raised.a + canvas.b * (1 - raised.a),
+        a: 1,
+      };
       return {
-        accentOnRaised: ratio(accentInk, raised),
+        accentOnRaised: ratio(accentInk, face),
         buttonText: ratio(onAccent, accentFill),
       };
     });
 
+    // Doc 06 §2 baseline for the navy glass palette: accent-on-raised ≈5.03;
+    // button text ≈8.75. The face is measured composited, because the raised
+    // token is a translucent glass fill, not an opaque surface.
     expect(measured, `tokens in ${theme}`).not.toBeNull();
     if (measured === null) continue;
-    // Doc 06 §2: accent-on-raised ≈7.45 light / 7.53 dark; button text ≈6.58 / 8.42.
-    const expectedAccent = theme === 'light' ? 7.45 : 7.53;
-    const expectedButton = theme === 'light' ? 6.58 : 8.42;
-    expect(measured.accentOnRaised, `${theme} accent on raised`).toBeCloseTo(expectedAccent, 1);
-    expect(measured.buttonText, `${theme} button text`).toBeCloseTo(expectedButton, 1);
+    expect(measured.accentOnRaised, `${theme} accent on raised`).toBeCloseTo(5.03, 1);
+    expect(measured.buttonText, `${theme} button text`).toBeCloseTo(8.75, 1);
   }
 });
 
 test('doc 06 §5: clock digits keep their box across 00:08, 00:11, 09:59 and 10:00', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 });
-  await openAt(page, '/recipes/philocoffea-iced-v60', 'light');
+  await openAt(page, '/recipes/philocoffea-iced-v60');
   await page.getByRole('button', { name: 'Start guided brew' }).click();
   await expect(page).toHaveURL(/\/brew$/);
   await page.getByRole('button', { name: 'Start', exact: true }).click();
@@ -1550,10 +1714,40 @@ test('doc 06 §5: clock digits keep their box across 00:08, 00:11, 09:59 and 10:
   );
 });
 
+test('doc 01 §Glass: reduced transparency swaps every glass face for an opaque one', async ({ page, browserName }) => {
+  // Only Chromium can be asked to emulate this media feature; the other engines
+  // cannot answer the question, so they skip rather than pass vacuously.
+  test.skip(browserName !== 'chromium', 'only Chromium can emulate prefers-reduced-transparency');
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setEmulatedMedia', {
+    features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }],
+  });
+  await page.setViewportSize({ width: 390, height: 900 });
+  await openAt(page, '/');
+
+  const measured = await page.evaluate(() => {
+    const card = document.querySelector('.glass-card');
+    if (card === null) return null;
+    const style = getComputedStyle(card);
+    const parts = /^rgba?\(([^)]+)\)$/.exec(style.backgroundColor.trim());
+    const alpha = parts === null ? 1 : Number.parseFloat((parts[1] ?? '').split(/[\s,/]+/)[3] ?? '1');
+    return {
+      applies: window.matchMedia('(prefers-reduced-transparency: reduce)').matches,
+      alpha,
+      blur: style.backdropFilter,
+    };
+  });
+
+  expect(measured, 'a glass card on the explore page').not.toBeNull();
+  expect(measured?.applies, 'the emulated media query reaches the page').toBe(true);
+  expect(measured?.alpha, 'glass-card background alpha under reduced transparency').toBe(1);
+  expect(measured?.blur, 'glass-card backdrop-filter under reduced transparency').toBe('none');
+});
+
 test('doc 06 §9: reduced motion removes every transition and animation', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 390, height: 900 });
-  await openAt(page, '/', 'light');
+  await openAt(page, '/');
   const offenders = await page.evaluate(() => {
     const out: string[] = [];
     for (const el of Array.from(document.querySelectorAll('body *'))) {
@@ -1575,7 +1769,7 @@ test('doc 06 §9: reduced motion removes every transition and animation', async 
 
 test('doc 06 §9: the modal enters in 200ms with a 4-unit rise', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 });
-  await openAt(page, '/my-recipes', 'light');
+  await openAt(page, '/my-recipes');
   await page.getByRole('link', { name: 'Add recipe' }).first().click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();

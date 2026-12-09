@@ -87,7 +87,7 @@ export function MyRecipes(): ReactNode {
       {!hydrated ? (
         <LoadingBlock className="mt-8" label="Loading your recipes" />
       ) : recipes.length === 0 ? (
-        <div className="glass-card mt-8 p-6">
+        <div className="glass-card mt-8 p-4 sm:p-5 lg:p-6">
           <p className="text-secondaryInk">No custom recipes yet</p>
           <p className="type-meta mt-2 text-mutedInk">
             Recipes you add or duplicate are stored in this browser.

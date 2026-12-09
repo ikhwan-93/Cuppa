@@ -8,7 +8,7 @@ import { RecipeMeta } from './RecipeMeta';
 
 export function FeaturedSpread({ recipe }: { recipe: CuratedRecipe }): ReactNode {
   return (
-    <section aria-labelledby="featured-heading" className="glass-featured mb-8 p-4 sm:p-6 lg:p-8">
+    <section aria-labelledby="featured-heading" className="glass-featured mb-8 p-4 sm:p-5 lg:p-6">
       <div className="relative grid items-start gap-6 lg:grid-cols-12 lg:gap-6">
         <div className="lg:col-span-5">
           <h2 id="featured-heading" className="type-recipe-title">
