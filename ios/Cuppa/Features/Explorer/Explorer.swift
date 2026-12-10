@@ -34,11 +34,13 @@ struct Explorer: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 12) {
                 header
+                    .padding(.bottom, 8)
 
                 if searching {
                     searchField
+                        .padding(.bottom, 8)
                 }
 
                 CuppaSegmentedControl(
@@ -46,6 +48,7 @@ struct Explorer: View {
                     label: { $0?.label ?? "All" },
                     selection: $category
                 )
+                .padding(.bottom, 8)
 
                 HStack {
                     Spacer(minLength: 0)
@@ -57,6 +60,7 @@ struct Explorer: View {
                     )
                     Spacer(minLength: 0)
                 }
+                .padding(.bottom, 8)
 
                 if let featured {
                     FeaturedRecipeCard(
@@ -102,9 +106,9 @@ struct Explorer: View {
                     }
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 6)
-            .padding(.bottom, 24)
+            .padding(.horizontal, 20)
+            .padding(.top, 8)
+            .padding(.bottom, 20)
         }
         .scrollIndicators(.hidden)
         .toolbar(.hidden, for: .navigationBar)

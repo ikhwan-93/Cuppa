@@ -61,10 +61,10 @@ struct RecipeFacts {
         }
     }
 
-    /// The one-line summary under the title on a list card, e.g.
-    /// `1:16.7 · 92°C · Medium`.
+    /// `1:16.7 ratio · 92°C` — the grind already sits in the card's chip, so the
+    /// line stays on one row beside the Start action at a 360-wide card.
     var summaryLine: String {
-        [ratio.map { "\($0) ratio" }, temperature, grind]
+        [ratio.map { "\($0) ratio" }, temperature]
             .compactMap { $0 }
             .joined(separator: " · ")
     }
@@ -92,12 +92,15 @@ struct GlassIconButton: View {
 
     var body: some View {
         Button(action: action) {
+            // The sample draws two circles, not capsules: a 40-unit glass disc
+            // inside a 48-unit tap frame (4 units of transparent padding).
             Image(systemName: systemName)
-                .font(.system(size: 19, weight: .medium))
+                .font(.system(size: 17, weight: .medium))
                 .foregroundStyle(CuppaPalette.ink)
-                .frame(width: 52, height: 64)
+                .frame(width: 40, height: 40)
                 .cuppaGlass(.pill)
-                .contentShape(Capsule(style: .continuous))
+                .padding(4)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
@@ -122,7 +125,7 @@ struct CuppaSegmentedControl<Value: Hashable>: View {
                 } label: {
                     Text(label(option))
                         .font(.custom("Manrope-SemiBold",
-                                      size: compact ? 12 : 12.5,
+                                      size: compact ? 12.5 : 13,
                                       relativeTo: .subheadline))
                         .foregroundStyle(selected ? CuppaPalette.ink : CuppaPalette.mutedInk)
                         .lineLimit(1)
@@ -175,8 +178,8 @@ struct StartBrewButton: View {
                     .font(.custom("Manrope-SemiBold", size: 13, relativeTo: .subheadline))
             }
             .foregroundStyle(CuppaPalette.ink)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 11)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
             .background {
                 ZStack {
                     CuppaBlur()
@@ -326,8 +329,8 @@ struct FeaturedRecipeCard: View {
                         Text(chip)
                             .cuppaType(.meta)
                             .foregroundStyle(CuppaPalette.secondaryInk)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 6)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 4)
                             .background {
                                 Capsule(style: .continuous)
                                     .strokeBorder(CuppaPalette.controlLine, lineWidth: 1)
@@ -336,13 +339,15 @@ struct FeaturedRecipeCard: View {
                     }
                 }
                 Spacer(minLength: 0)
+                // The sample's brewer art is about a quarter of the card's
+                // width, not the 40% a full-height column would take.
                 BrewerArt()
-                    .frame(width: 116, height: 168)
-                    .offset(y: -6)
+                    .frame(width: 84, height: 118)
+                    .offset(y: -4)
             }
 
             figures
-                .padding(.top, 18)
+                .padding(.top, 14)
 
             HStack(alignment: .center, spacing: 10) {
                 Text(facts.summaryLine)
@@ -361,9 +366,9 @@ struct FeaturedRecipeCard: View {
                 .accessibilityLabel((favorite ? "Unfavorite " : "Favorite ") + recipe.title)
                 StartBrewButton(action: onStart)
             }
-            .padding(.top, 12)
+            .padding(.top, 10)
         }
-        .padding(18)
+        .padding(16)
         .cuppaGlass(.featured)
         .contentShape(RoundedRectangle(cornerRadius: CuppaShapes.featured, style: .continuous))
     }
@@ -380,11 +385,11 @@ struct FeaturedRecipeCard: View {
             ForEach(columns.indices, id: \.self) { index in
                 VStack(alignment: .leading, spacing: 2) {
                     Text(columns[index].0)
-                        .font(.custom("Manrope-Medium", size: 19, relativeTo: .title3))
+                        .cuppaType(.figureSm)
                         .monospacedDigit()
                         .foregroundStyle(CuppaPalette.ink)
                     Text(columns[index].1)
-                        .cuppaType(.meta)
+                        .cuppaType(.label)
                         .foregroundStyle(CuppaPalette.mutedInk)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -406,7 +411,7 @@ struct RecipeListCard: View {
     private var facts: RecipeFacts { RecipeFacts(recipe: recipe) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 4) {
             Text(recipe.title)
                 .cuppaType(.cardTitle)
                 .foregroundStyle(CuppaPalette.ink)
@@ -414,18 +419,22 @@ struct RecipeListCard: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.trailing, 44)
 
+            // Title, summary, then the derived figure line, as the sample does.
             Text(recipe.summary)
-                .cuppaType(.body)
+                .cuppaType(.meta)
                 .foregroundStyle(CuppaPalette.secondaryInk)
                 .fixedSize(horizontal: false, vertical: true)
 
             Text(facts.figureLine)
-                .font(.custom("Manrope-Medium", size: 14, relativeTo: .subheadline))
+                .cuppaType(.figureLine)
                 .monospacedDigit()
                 .foregroundStyle(CuppaPalette.secondaryInk)
-                .padding(.top, 4)
+                .padding(.top, 2)
         }
-        .padding(18)
+        // The sample's list card is about 80 units tall: the horizontal inset
+        // is the card padding, the vertical one is tighter.
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
         .cuppaGlass(.surface)
         .contentShape(RoundedRectangle(cornerRadius: CuppaShapes.card, style: .continuous))
@@ -454,24 +463,26 @@ struct CuppaPillNav: View {
                 Button {
                     withAnimation(.easeOut(duration: 0.14)) { selection = tab.id }
                 } label: {
-                    VStack(spacing: 3) {
+                    VStack(spacing: 2) {
                         Image(systemName: tab.systemName)
-                            .font(.system(size: 18, weight: .medium))
-                            .frame(height: 22)
+                            .font(.system(size: 17, weight: .medium))
+                            .frame(height: 20)
+                            .foregroundStyle(selected ? CuppaPalette.ink : CuppaPalette.mutedInk)
                         Text(tab.title)
-                            .font(.custom("Manrope-Medium", size: 10.5, relativeTo: .caption2))
+                            .font(.custom("Manrope-Medium", size: 10, relativeTo: .caption2))
+                            .fontWeight(selected ? .semibold : .medium)
+                            .foregroundStyle(selected ? CuppaPalette.ink : CuppaPalette.mutedInk)
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
                     }
-                    .foregroundStyle(selected ? CuppaPalette.accentInk : CuppaPalette.mutedInk)
-                    .frame(maxWidth: .infinity, minHeight: 50)
+                    .frame(maxWidth: .infinity, minHeight: 44)
                     .background {
                         if selected {
                             Capsule(style: .continuous)
                                 .fill(CuppaPalette.recessed)
                                 .overlay {
                                     Capsule(style: .continuous)
-                                        .strokeBorder(Color.white.opacity(0.14), lineWidth: 1)
+                                        .strokeBorder(Color.white.opacity(0.40), lineWidth: 1)
                                 }
                         }
                     }
@@ -481,7 +492,7 @@ struct CuppaPillNav: View {
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
-        .padding(5)
+        .padding(4)
         .cuppaGlass(.pill)
     }
 }

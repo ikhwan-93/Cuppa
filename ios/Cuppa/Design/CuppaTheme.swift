@@ -105,9 +105,9 @@ extension View {
 enum CuppaType {
     // Display roles â€” Playfair Display.
     static let wordmark = CuppaTextStyle(
-        font: .custom("PlayfairDisplay-SemiBold", size: 24, relativeTo: .title2),
-        size: 24,
-        tracking: -0.015 * 24,
+        font: .custom("PlayfairDisplay-SemiBold", size: 28, relativeTo: .title2),
+        size: 28,
+        tracking: -0.015 * 28,
         lineSpacing: 4
     )
     static let display = CuppaTextStyle(
@@ -117,22 +117,22 @@ enum CuppaType {
         lineSpacing: 8
     )
     static let recipeTitle = CuppaTextStyle(
-        font: .custom("PlayfairDisplay-Medium", size: 32, relativeTo: .title),
-        size: 32,
-        tracking: -0.020 * 32,
-        lineSpacing: 8
+        font: .custom("PlayfairDisplay-Medium", size: 24, relativeTo: .title),
+        size: 24,
+        tracking: -0.020 * 24,
+        lineSpacing: 4
     )
     static let section = CuppaTextStyle(
-        font: .custom("PlayfairDisplay-Medium", size: 24, relativeTo: .title2),
-        size: 24,
-        tracking: -0.010 * 24,
-        lineSpacing: 8
+        font: .custom("PlayfairDisplay-Medium", size: 20, relativeTo: .title2),
+        size: 20,
+        tracking: -0.010 * 20,
+        lineSpacing: 4
     )
     static let cardTitle = CuppaTextStyle(
-        font: .custom("PlayfairDisplay-Medium", size: 20, relativeTo: .title3),
-        size: 20,
+        font: .custom("PlayfairDisplay-Medium", size: 16, relativeTo: .title3),
+        size: 16,
         tracking: 0,
-        lineSpacing: 8
+        lineSpacing: 4
     )
 
     // Everything else â€” Manrope.
@@ -143,20 +143,42 @@ enum CuppaType {
         lineSpacing: 4
     )
     static let control = CuppaTextStyle(
-        font: .custom("Manrope-SemiBold", size: 14, relativeTo: .subheadline),
-        size: 14,
+        font: .custom("Manrope-SemiBold", size: 13, relativeTo: .subheadline),
+        size: 13,
         tracking: 0,
         lineSpacing: 2
     )
     static let meta = CuppaTextStyle(
-        font: .custom("Manrope-Medium", size: 12, relativeTo: .caption),
-        size: 12,
-        tracking: 0.015 * 12,
+        font: .custom("Manrope-Medium", size: 11, relativeTo: .caption),
+        size: 11,
+        tracking: 0.015 * 11,
         lineSpacing: 2
+    )
+    /// The tiny caption under a featured figure (`Coffee`, `Water`).
+    static let label = CuppaTextStyle(
+        font: .custom("Manrope-Medium", size: 9, relativeTo: .caption2),
+        size: 9,
+        tracking: 0.02 * 9,
+        lineSpacing: 1
     )
     static let figure = CuppaTextStyle(
         font: .custom("Manrope-Medium", size: 22, relativeTo: .title3),
         size: 22,
+        tracking: 0,
+        lineSpacing: 2
+    )
+    /// The four figures across the featured card (`15g`, `2:45`). Measured from
+    /// the sample: a 23 px cap at 2x is a 16 unit face.
+    static let figureSm = CuppaTextStyle(
+        font: .custom("Manrope-Medium", size: 16, relativeTo: .subheadline),
+        size: 16,
+        tracking: 0,
+        lineSpacing: 2
+    )
+    /// The inline figure line on a list card (`18g · 36g Yield · 1:2 Ratio`).
+    static let figureLine = CuppaTextStyle(
+        font: .custom("Manrope-Medium", size: 13, relativeTo: .footnote),
+        size: 13,
         tracking: 0,
         lineSpacing: 2
     )

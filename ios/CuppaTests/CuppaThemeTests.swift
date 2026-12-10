@@ -71,15 +71,20 @@ final class CuppaThemeTests: XCTestCase {
     }
 
     func testTypeTableMatchesTheCompactColumn() {
-        XCTAssertEqual(CuppaType.wordmark.size, 24)
+        // The sample puts the wordmark above the recipe title (measured cap
+        // heights 50 px vs 34 px), so the wordmark leads and the title follows.
+        XCTAssertEqual(CuppaType.wordmark.size, 28)
         XCTAssertEqual(CuppaType.display.size, 36)
-        XCTAssertEqual(CuppaType.recipeTitle.size, 32)
-        XCTAssertEqual(CuppaType.section.size, 24)
-        XCTAssertEqual(CuppaType.cardTitle.size, 20)
+        XCTAssertEqual(CuppaType.recipeTitle.size, 24)
+        XCTAssertEqual(CuppaType.section.size, 20)
+        XCTAssertEqual(CuppaType.cardTitle.size, 16)
         XCTAssertEqual(CuppaType.body.size, 16)
-        XCTAssertEqual(CuppaType.control.size, 14)
-        XCTAssertEqual(CuppaType.meta.size, 12)
+        XCTAssertEqual(CuppaType.control.size, 13)
+        XCTAssertEqual(CuppaType.meta.size, 11)
         XCTAssertEqual(CuppaType.figure.size, 22)
+        XCTAssertEqual(CuppaType.figureSm.size, 16)
+        XCTAssertEqual(CuppaType.figureLine.size, 13)
+        XCTAssertEqual(CuppaType.label.size, 9)
     }
 
     func testFactsAreDerivedFromTheRecipe() throws {
