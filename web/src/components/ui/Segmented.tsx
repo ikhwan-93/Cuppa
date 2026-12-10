@@ -41,7 +41,7 @@ export function Segmented<T extends string>({
       aria-describedby={describedBy === '' ? undefined : describedBy}
       aria-invalid={error === undefined ? undefined : true}
     >
-      <legend className="type-control mb-2 text-secondaryInk">{legend}</legend>
+      <legend className="sr-only">{legend}</legend>
       <div className="segmented">
         {options.map((option) => {
           const selected = option.value === value;
@@ -56,7 +56,6 @@ export function Segmented<T extends string>({
                 onChange={() => onChange(option.value)}
               />
               <span className="segmented-face" data-selected={selected ? 'true' : 'false'}>
-                <Icon name="check" className={selected ? 'visible' : 'invisible'} />
                 {option.label}
               </span>
             </label>

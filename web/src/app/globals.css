@@ -305,6 +305,91 @@
     padding: 12px;
   }
 
+  /* A bare icon control over a glass card: the sample's list cards carry no
+     button face, only the recipe's own copy. The 48-unit frame keeps the hit
+     area; the face appears on hover and focus only. */
+  .btn-plain {
+    display: inline-grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-chip);
+    background-color: transparent;
+    color: var(--color-secondaryInk);
+    cursor: pointer;
+  }
+
+  @media (hover: hover) {
+    .btn-plain:hover {
+      background-color: var(--color-surface);
+    }
+  }
+
+  .btn-plain:focus-visible {
+    outline: 2px solid var(--color-accentInk);
+    outline-offset: 2px;
+  }
+
+  .btn-plain:disabled {
+    cursor: not-allowed;
+    color: var(--color-mutedInk);
+  }
+
+  /* A circular header action: a 38-unit glass disc inside a 48-unit tap frame,
+     as the sample draws the add and search controls. */
+  .icon-disc {
+    display: inline-grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: var(--radius-chip);
+  }
+
+  .icon-disc-face {
+    display: inline-grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: var(--radius-chip);
+    color: var(--color-ink);
+  }
+
+  .icon-disc:disabled,
+  .icon-disc[aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+
+  /* The featured card's `Start Brew`: the sample's tinted glass capsule, not
+     the solid accent primary button. */
+  .btn-featured {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 8px 16px;
+    border: 1px solid rgb(255 255 255 / 0.28);
+    border-radius: var(--radius-chip);
+    background-color: rgb(90 140 255 / 0.30);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 18px;
+    cursor: pointer;
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+    backdrop-filter: blur(var(--glass-blur));
+    touch-action: manipulation;
+  }
+
+  @media (hover: hover) {
+    .btn-featured:hover {
+      background-color: rgb(90 140 255 / 0.42);
+    }
+  }
+
   /* ---------- Segmented radio group ---------- */
   .segmented {
     display: flex;
@@ -313,7 +398,7 @@
     padding: 4px;
     background-color: var(--color-recessed);
     border: 1px solid var(--color-hairline);
-    border-radius: var(--radius-control);
+    border-radius: var(--radius-chip);
   }
 
   .segmented-option {
@@ -335,7 +420,7 @@
     width: 100%;
     height: 100%;
     /* The UA radio radius is a pill; the visible face carries the shape. */
-    border-radius: var(--radius-control);
+    border-radius: var(--radius-chip);
   }
 
   .segmented-face {
@@ -343,15 +428,15 @@
     flex: 1 1 auto;
     align-items: center;
     justify-content: center;
-    gap: 8px;
     min-height: 48px;
-    padding: 8px 16px;
+    min-width: 48px;
+    padding: 4px 8px;
     border: 1px solid transparent;
-    border-radius: 4px;
+    border-radius: var(--radius-chip);
     color: var(--color-secondaryInk);
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 600;
-    line-height: 20px;
+    line-height: 18px;
     transition:
       background-color var(--duration-color) var(--ease-standard),
       border-color var(--duration-color) var(--ease-standard),
@@ -414,8 +499,8 @@
   .type-wordmark {
     font-family: var(--font-display);
     font-weight: 600;
-    font-size: 24px;
-    line-height: 28px;
+    font-size: 28px;
+    line-height: 32px;
     letter-spacing: -0.015em;
   }
 
@@ -430,45 +515,74 @@
   .type-recipe-title {
     font-family: var(--font-display);
     font-weight: 500;
-    font-size: 32px;
-    line-height: 40px;
+    font-size: 24px;
+    line-height: 30px;
     letter-spacing: -0.02em;
   }
 
   .type-section {
     font-family: var(--font-display);
     font-weight: 500;
-    font-size: 24px;
-    line-height: 32px;
+    font-size: 20px;
+    line-height: 26px;
     letter-spacing: -0.01em;
   }
 
   .type-card-title {
     font-family: var(--font-display);
     font-weight: 500;
-    font-size: 20px;
-    line-height: 28px;
+    font-size: 16px;
+    line-height: 22px;
   }
 
   .type-meta {
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 500;
-    line-height: 16px;
+    line-height: 15px;
     letter-spacing: 0.015em;
   }
 
   .type-control {
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 600;
-    line-height: 20px;
+    line-height: 18px;
   }
 
   .type-figure {
     font-family: var(--font-sans);
     font-weight: 500;
     font-size: 22px;
-    line-height: 32px;
+    line-height: 30px;
     font-variant-numeric: tabular-nums lining-nums;
+  }
+
+  /* The four figures across the featured card (`15g`, `2:45`). Measured from
+     the sample: a 23 px cap at 2x is a 16 px face. The live/detail figures
+     keep `.type-figure`. */
+  .type-figure-sm {
+    font-family: var(--font-sans);
+    font-weight: 500;
+    font-size: 16px;
+    line-height: 22px;
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+
+  /* The inline figure line on a list card (`18g · 36g Yield · 1:2 Ratio`). */
+  .type-figure-line {
+    font-family: var(--font-sans);
+    font-weight: 500;
+    font-size: 13px;
+    line-height: 18px;
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+
+  /* The tiny caption under a featured figure (`Coffee`, `Water`). */
+  .type-label {
+    font-family: var(--font-sans);
+    font-weight: 500;
+    font-size: 9px;
+    line-height: 12px;
+    letter-spacing: 0.02em;
   }
 
   .type-live {
@@ -510,6 +624,31 @@
       line-height: 32px;
     }
 
+    .type-figure-sm {
+      font-size: 18px;
+      line-height: 24px;
+    }
+
+    .type-figure-line {
+      font-size: 14px;
+      line-height: 20px;
+    }
+
+    .type-label {
+      font-size: 10px;
+      line-height: 14px;
+    }
+
+    .type-meta {
+      font-size: 12px;
+      line-height: 16px;
+    }
+
+    .type-control {
+      font-size: 14px;
+      line-height: 20px;
+    }
+
     .type-live {
       font-size: 64px;
       line-height: 72px;
@@ -529,7 +668,7 @@
     width: 100%;
     max-width: 1280px;
     margin-inline: auto;
-    padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right));
+    padding-inline: max(18px, env(safe-area-inset-left)) max(18px, env(safe-area-inset-right));
   }
 
   .reading-column {
@@ -602,23 +741,14 @@
      they stay on doc 01's space scale. */
   .app-shell {
     --nav-bar-inset: max(16px, env(safe-area-inset-bottom));
+    /* Item 48 + 2x4 pill padding + 2 rim = 58. Items stack icon over label,
+       so the bar no longer wraps at a narrow width. 49 in the sample is a
+       little under the doc 01 48-unit tap minimum, so the pill keeps 48. */
     --nav-bar-height: 58px;
     /* Inset 16 + bar 58 + gap 18 = 92. */
     --nav-bar-reserve: 92px;
     /* Inset 16 + bar 58 = 74, rounded up to the scale: 76. */
     --nav-bar-rest: 76px;
-  }
-
-  /* Measured: the pill wraps between 336px and 340px of viewport width. The
-     breakpoint sits above the wrap point, so the space is never short. */
-  @media (max-width: 339px) {
-    .app-shell {
-      --nav-bar-height: 110px;
-      /* Inset 16 + bar 110 + gap 18 = 144. */
-      --nav-bar-reserve: 144px;
-      /* Inset 16 + bar 110 = 126, rounded up to the scale: 128. */
-      --nav-bar-rest: 128px;
-    }
   }
 
   .nav-frame {
@@ -643,6 +773,13 @@
 
   .nav-bar-anchor > * {
     pointer-events: auto;
+  }
+
+  /* The sample's pill is about 76% of the screen width, centred, with 44 units
+     of bare canvas on either side at 360 wide. Cap it on a wide viewport so it
+     stays a pill rather than a bar. */
+  .nav-bar-anchor > nav {
+    width: min(76vw, 320px);
   }
 
   /* ---------- Glass surfaces ----------
@@ -691,7 +828,6 @@
     border-radius: var(--radius-featured);
     background-color: var(--glass-fill-strong);
     box-shadow: var(--glass-spec-top), var(--glass-shadow-raised);
-    overflow: hidden;
   }
 
   /* The nav pill: a `raised` piece of glass, pill-shaped by product request.
@@ -706,6 +842,32 @@
     border-radius: var(--radius-navBar);
     background-color: var(--glass-fill-pill);
     box-shadow: var(--glass-spec-top), var(--glass-shadow-raised);
+  }
+
+  /* The header's favourites disc is the only pressed circle; it reuses the
+     selected-control treatment (fill plus an inset accent ring, never colour
+     alone) and is named "Favorites only" for assistive technology. */
+  .icon-disc-face[data-pressed='true'] {
+    background-color: var(--color-selected);
+    box-shadow: var(--glass-spec-top), inset 0 0 0 2px var(--color-accentInk);
+  }
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .icon-disc-face[data-pressed='true'] {
+      background-color: var(--color-selectedOpaque);
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .icon-disc-face[data-pressed='true'] {
+      background-color: var(--color-selectedOpaque);
+    }
+  }
+
+  @media (prefers-contrast: more) {
+    .icon-disc-face[data-pressed='true'] {
+      background-color: var(--color-selectedOpaque);
+    }
   }
 
   /* Filter chips: the `surface` face as a pill. Selection is never signalled
@@ -873,15 +1035,27 @@
      a pill inside it (`chip` radius 999) and keeps the 48x48 control minimum.
 
      Selection is never colour alone (doc 01 §Color, Controls): the current item
-     takes the `selected` fill plus an `accentInk` inset ring drawn INSIDE the
-     glass rim — an inset ring, never a border or stroke, so the rim is not
+     takes the sample's recessed glass oval and a 1-unit white rim drawn INSIDE
+     the glass rim — an inset ring, never a border or stroke, so the rim is not
      replaced and the top specular stays on top of it (shadows paint front to
-     back, so `--glass-spec-top` is listed first). The `check` glyph in
+     back, so `--glass-spec-top` is listed first). The accent icon disc in
      PrimaryNav carries the non-colour signal; it is always rendered and only
      toggled with `visibility`, so the item's width never changes on selection. */
   .nav-item {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 48px;
+    padding: 2px 4px;
     border-radius: var(--radius-chip);
     color: var(--color-secondaryInk);
+    font-family: var(--font-sans);
+    font-size: 10px;
+    font-weight: 500;
+    line-height: 12px;
     transition:
       background-color var(--duration-color) var(--ease-standard),
       box-shadow var(--duration-color) var(--ease-standard),
@@ -895,9 +1069,16 @@
   }
 
   .nav-item[aria-current='page'] {
-    background-color: var(--color-selected);
+    background-color: var(--color-recessed);
     color: var(--color-ink);
-    box-shadow: var(--glass-spec-top), inset 0 0 0 2px var(--color-accentInk);
+    box-shadow: var(--glass-spec-top), inset 0 0 0 1px rgb(255 255 255 / 0.4);
+  }
+
+  /* The label's weight is the non-colour cue that the item is current: the
+     sample's selected item is white and slightly heavier, and the white inset
+     rim above carries the same signal for anyone who cannot see the weight. */
+  .nav-item[aria-current='page'] > span:last-child {
+    font-weight: 650;
   }
 
   /* A selected control is the one face that keeps a translucent fill above, so

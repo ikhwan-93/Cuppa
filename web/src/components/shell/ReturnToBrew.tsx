@@ -17,7 +17,7 @@ export function ReturnToBrew(): ReactNode {
   return (
     <Link
       href="/brew"
-      className="btn btn-neutral ml-auto"
+      className="btn btn-neutral"
       aria-label={`Return to brew: ${brew.recipe?.title ?? 'active session'}`}
     >
       <Icon name="clock" />

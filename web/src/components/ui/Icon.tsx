@@ -5,7 +5,9 @@ export type IconName =
   | 'arrow-down'
   | 'arrow-left'
   | 'arrow-up'
+  | 'book-open'
   | 'check'
+  | 'compass'
   | 'chevron-down'
   | 'chevron-right'
   | 'clock'
@@ -18,6 +20,7 @@ export type IconName =
   | 'play'
   | 'plus'
   | 'rotate-ccw'
+  | 'sliders'
   | 'square'
   | 'trash'
   | 'upload'
@@ -28,7 +31,12 @@ const PATHS: Record<IconName, readonly string[]> = {
   'arrow-down': ['M12 5v14', 'm19 12-7 7-7-7'],
   'arrow-left': ['m12 19-7-7 7-7', 'M19 12H5'],
   'arrow-up': ['m5 12 7-7 7 7', 'M12 19V5'],
+  'book-open': [
+    'M12 7v14',
+    'M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z',
+  ],
   check: ['M20 6 9 17l-5-5'],
+  compass: ['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z', 'm16.24 7.76-2.12 6.36-6.36 2.12 2.12-6.36 6.36-2.12Z'],
   'chevron-down': ['m6 9 6 6 6-6'],
   'chevron-right': ['m9 18 6-6-6-6'],
   clock: ['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z', 'M12 7v5l3 2'],
@@ -41,6 +49,7 @@ const PATHS: Record<IconName, readonly string[]> = {
   play: ['M6 4v16l14-8Z'],
   plus: ['M5 12h14', 'M12 5v14'],
   'rotate-ccw': ['M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8', 'M3 3v5h5'],
+  sliders: ['M4 21v-7', 'M4 10V3', 'M12 21v-9', 'M12 8V3', 'M20 21v-5', 'M20 12V3', 'M1 14h6', 'M9 8h6', 'M17 16h6'],
   square: ['M6 6h12v12H6Z'],
   trash: ['M3 6h18', 'M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6', 'M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2', 'M10 11v6', 'M14 11v6'],
   upload: ['M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4', 'm17 8-5-5-5 5', 'M12 3v12'],

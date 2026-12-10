@@ -9,7 +9,7 @@ async function choose(page: Page, name: string): Promise<void> {
 test.describe('explorer', () => {
   test('default state shows the featured spread and all 18 recipes', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByText('Featured recipe')).toBeVisible();
+    await expect(page.locator('.glass-featured')).toBeVisible();
     await expect(page.getByRole('heading', { level: 2, name: 'Hoffmann Ultimate V60' })).toBeVisible();
     await expect(page.getByText('18 recipes')).toBeVisible();
     await expect(page.getByRole('radio', { name: 'All', exact: true }).first()).toBeChecked();
@@ -20,7 +20,7 @@ test.describe('explorer', () => {
     await choose(page, 'Espresso & Milk');
     await expect(page).toHaveURL(/category=espresso/);
     await expect(page.getByText('10 recipes')).toBeVisible();
-    await expect(page.getByText('Featured recipe')).toHaveCount(0);
+    await expect(page.locator('.glass-featured')).toHaveCount(0);
 
     await choose(page, 'Iced');
     await expect(page).toHaveURL(/temp=iced/);

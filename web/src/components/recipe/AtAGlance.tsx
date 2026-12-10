@@ -22,7 +22,7 @@ function RowList({ rows }: { rows: readonly Row[] }): ReactNode {
               direct child). The note lives inside the dt as block-level span
               so the group needs no extra wrapper. */}
           <dt className="text-secondaryInk">
-            {row.label}
+            <span>{row.label}</span>
             {row.note !== undefined ? (
               <span className="type-meta block text-mutedInk">{row.note}</span>
             ) : null}

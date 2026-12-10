@@ -13,40 +13,44 @@ export interface ExplorerFiltersProps {
   favoritesOnly: boolean;
   onCategory: (value: CategoryFilter) => void;
   onTemperature: (value: TemperatureFilter) => void;
-  onFavorites: (value: boolean) => void;
   onClear: () => void;
 }
 
+/**
+ * The sample's two controls: a full-width category segmented control, then a
+ * compact, centred serving control. The favourites switch lives in the header,
+ * beside the add action, as the sample's two circular controls do.
+ */
 export function ExplorerFilters({
   category,
   temperature,
   favoritesOnly,
   onCategory,
   onTemperature,
-  onFavorites,
   onClear,
 }: ExplorerFiltersProps): ReactNode {
   const filtered = category !== 'all' || temperature !== 'all' || favoritesOnly;
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Segmented<CategoryFilter>
-          name="category"
-          legend="Method"
-          value={category}
-          onChange={onCategory}
-          options={[
-            { value: 'all', label: 'All' },
-            { value: 'espresso', label: 'Espresso & Milk' },
-            { value: 'pour-over', label: 'Pour-Over' },
-          ]}
-        />
+    <div className="flex flex-col gap-3">
+      <Segmented<CategoryFilter>
+        name="category"
+        legend="Method"
+        value={category}
+        onChange={onCategory}
+        options={[
+          { value: 'all', label: 'All' },
+          { value: 'espresso', label: 'Espresso & Milk' },
+          { value: 'pour-over', label: 'Pour-Over' },
+        ]}
+      />
+      <div className="flex justify-center">
         <Segmented<TemperatureFilter>
           name="temperature"
           legend="Serving"
           value={temperature}
           onChange={onTemperature}
+          className="w-[62%] max-w-[240px]"
           options={[
             { value: 'all', label: 'All' },
             { value: 'hot', label: 'Hot' },
@@ -54,16 +58,13 @@ export function ExplorerFilters({
           ]}
         />
       </div>
-      <div className="flex flex-wrap items-center gap-4">
-        <Button variant="neutral" aria-pressed={favoritesOnly} icon="heart" onClick={() => onFavorites(!favoritesOnly)}>
-          Favorites only
-        </Button>
-        {filtered ? (
+      {filtered ? (
+        <div className="flex justify-end">
           <Button variant="quiet" icon="x" onClick={onClear}>
             Clear filters
           </Button>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
     </div>
   );
 }

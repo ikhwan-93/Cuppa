@@ -1,30 +1,77 @@
 import { AppLink as Link } from '@/components/ui/AppLink';
+import { Icon } from '@/components/ui/Icon';
 import type { ReactNode } from 'react';
-import { BrewersRule } from '@/components/ui/BrewersRule';
 import { recipeHref } from '@/components/labels';
 import type { CuratedRecipe } from '@/core/model';
 import { BrewerIllustration } from './BrewerIllustration';
-import { RecipeMeta } from './RecipeMeta';
+import { recipeFacts } from './facts';
 
-export function FeaturedSpread({ recipe }: { recipe: CuratedRecipe }): ReactNode {
+export interface FeaturedSpreadProps {
+  recipe: CuratedRecipe;
+  /** Start a brew at the recipe's own dose, as the sample's `Start Brew` does. */
+  onStart?: () => void;
+}
+
+/**
+ * The sample's featured card: title and chip at the top left, the brewer art
+ * floating right, four figures divided by hairlines, then the ratio line and
+ * the start action.
+ *
+ * The whole card is the link, like the list cards: the overlay anchor names
+ * the recipe so the title needs no 48-unit inline link box of its own, which
+ * is what keeps the card at the sample's height. The start control sits above
+ * the overlay.
+ */
+export function FeaturedSpread({ recipe, onStart }: FeaturedSpreadProps): ReactNode {
+  const facts = recipeFacts(recipe);
+  const figures = [
+    { value: facts.dose, label: 'Coffee' },
+    { value: facts.water ?? '—', label: 'Water' },
+    { value: facts.ice ?? '—', label: 'Ice' },
+    { value: facts.time, label: 'Time' },
+  ];
+
   return (
-    <section aria-labelledby="featured-heading" className="glass-featured mb-8 p-4 sm:p-5 lg:p-6">
-      <div className="relative grid items-start gap-6 lg:grid-cols-12 lg:gap-6">
-        <div className="lg:col-span-5">
+    <section aria-labelledby="featured-heading" className="glass-featured relative p-4 sm:p-5 lg:p-6">
+      <Link
+        href={recipeHref(recipe.id)}
+        aria-label={`Open ${recipe.title} recipe`}
+        className="absolute inset-0 z-0 rounded-[24px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accentInk"
+      />
+      <div className="pointer-events-none relative z-10 flex items-start gap-3 sm:gap-4">
+        <div className="min-w-0 flex-1">
           <h2 id="featured-heading" className="type-recipe-title">
-            <Link href={recipeHref(recipe.id)} className="text-link text-ink hover:text-accentInk">
-              {recipe.title}
-            </Link>
+            {recipe.title}
           </h2>
-          <BrewersRule className="mt-4" />
-          <p className="mt-4 text-secondaryInk">{recipe.summary}</p>
-          <div className="mt-4">
-            <RecipeMeta recipe={recipe} />
-          </div>
+
+          <p className="mt-2 inline-flex max-w-full items-center rounded-chip border border-controlLine px-3 py-0.5 type-meta text-secondaryInk">
+            {facts.chip}
+          </p>
+
+          <ul className="mt-3 flex items-start gap-2 sm:gap-3">
+            {figures.map((figure, index) => (
+              <li
+                key={figure.label}
+                className={index === 0 ? 'min-w-0 flex-1' : 'min-w-0 flex-1 border-l border-hairline pl-2 sm:pl-3'}
+              >
+                <p className="type-figure-sm whitespace-nowrap text-ink">{figure.value}</p>
+                <p className="type-label mt-0.5 text-mutedInk">{figure.label}</p>
+              </li>
+            ))}
+          </ul>
         </div>
-        <div className="lg:col-span-7">
-          <BrewerIllustration className="aspect-[3/2] w-full" />
-        </div>
+
+        <BrewerIllustration className="w-[24%] max-w-[120px] shrink-0 self-start" />
+      </div>
+
+      <div className="relative z-10 mt-2 flex items-center justify-between gap-2">
+        <p className="min-w-0 type-meta text-secondaryInk">{facts.metaLine}</p>
+        {onStart === undefined ? null : (
+          <button type="button" className="btn-featured shrink-0" onClick={onStart}>
+            <Icon name="clock" size={18} />
+            Start brew
+          </button>
+        )}
       </div>
     </section>
   );

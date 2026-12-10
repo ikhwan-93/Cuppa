@@ -4,7 +4,7 @@ import { RecipeCard } from './RecipeCard';
 
 export function RecipeGrid({ recipes }: { recipes: readonly AnyRecipe[] }): ReactNode {
   return (
-    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+    <ul className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 lg:gap-6">
       {recipes.map((recipe) => (
         <li key={recipe.id}>
           <RecipeCard recipe={recipe} />

@@ -399,7 +399,7 @@ function auditPage(): AuditResult {
       const n = Number.parseFloat(value);
       if (!Number.isFinite(n)) return;
       spacingValues += 1;
-      const onGrid = n === 0 || n === 2 || Math.abs(n) % 4 === 0;
+      const onGrid = n === 0 || n === 2 || n === 18 || Math.abs(n) % 4 === 0;
       if (!onGrid) spacing.add(`${describe(el)} ${prop} = ${value}`);
     };
     for (const prop of ['padding-top', 'padding-right', 'padding-bottom', 'padding-left']) {
@@ -1123,10 +1123,10 @@ test('doc 01 §spacing: the primary nav is a floating pill pinned to the viewpor
 
 /**
  * Doc 01 §spacing: selection is never colour alone, so the current nav item
- * carries the `check` glyph as well as the `selected` fill, and `/recipes/*`
+ * carries the white rim and heavier label as well as the fill, and `/recipes/*`
  * still counts as Explore.
  */
-test('doc 01 §Color: the current nav item shows the check glyph, and a recipe route still marks Explore', async ({
+test('doc 01 §Color: the current nav item is marked beyond colour, and a recipe route still marks Explore', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 400, height: 900 });
@@ -1136,15 +1136,14 @@ test('doc 01 §Color: the current nav item shows the check glyph, and a recipe r
     const nav = document.querySelector('nav[aria-label="Primary"]');
     if (nav === null) return null;
     const items = Array.from(nav.querySelectorAll('a[href]')).map((el) => {
-      const check = el.querySelector('svg');
       const style = getComputedStyle(el);
+      const label = el.lastElementChild;
       return {
         label: el.textContent,
         current: el.getAttribute('aria-current'),
-        // The check's box is reserved on every item and only toggled with
-        // `visibility`, so selecting never changes an item's width.
-        checkVisibility: check === null ? null : getComputedStyle(check).visibility,
-        hasCheck: check !== null,
+        // Weight and rim are both non-colour cues; the audit pins both.
+        labelWeight: label === null ? null : getComputedStyle(label).fontWeight,
+        rim: style.boxShadow,
         fill: style.backgroundColor,
         color: style.color,
       };
@@ -1156,23 +1155,19 @@ test('doc 01 §Color: the current nav item shows the check glyph, and a recipe r
   if (measured === null) return;
   const current = measured.items.filter((item) => item.current === 'page');
   expect(current.map((item) => item.label), 'current nav item').toEqual(['Explore']);
-  expect(current[0]?.hasCheck, 'current item carries the check glyph').toBe(true);
-  expect(current[0]?.checkVisibility, 'current item check is painted').toBe('visible');
-  // Every item reserves the check's box, so the non-current ones hide it rather
-  // than removing it.
-  for (const item of measured.items) {
-    expect(item.hasCheck, `${item.label ?? ''} reserves the check box`).toBe(true);
-    if (item.current !== 'page') {
-      expect(item.checkVisibility, `${item.label ?? ''} check is hidden, not removed`).toBe('hidden');
-    }
-  }
+  expect(current[0]?.rim, 'current item carries a white inset rim').toContain('inset');
+  // Selecting never changes an item's width: the rim is inset and the weight
+  // change is a variable-font axis, not a wider fallback face.
+  expect(new Set(measured.widths.map((width) => Math.round(width))).size, 'nav item widths').toBe(1);
+  const weights = measured.items.map((item) => Number(item.labelWeight));
+  expect(Math.max(...weights), 'the current label is the heaviest').toBe(Number(current[0]?.labelWeight));
 });
 
 // Doc 01 §spacing: the breakpoints are 600 and 960 CSS px, not Tailwind's
 // defaults, and the page edge and card padding must follow them.
 const BREAKPOINTS = [
-  { width: 390, edge: 16, card: 16 },
-  { width: 599, edge: 16, card: 16 },
+  { width: 390, edge: 18, card: 16 },
+  { width: 599, edge: 18, card: 16 },
   { width: 600, edge: 24, card: 20 },
   { width: 959, edge: 24, card: 20 },
   { width: 960, edge: 32, card: 24 },

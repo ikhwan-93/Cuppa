@@ -2,11 +2,13 @@
 
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
-import { useHydrated, useLibrary } from '@/components/providers/AppProviders';
+import { useHydrated, useLibrary, useStores } from '@/components/providers/AppProviders';
 import { StorageNotice } from '@/components/shell/StorageNotice';
 import { Button } from '@/components/ui/Button';
+import { recipeHref } from '@/components/labels';
 import { sortLibrary } from '@/core/library';
 import type { CuratedRecipe } from '@/core/model';
+import { toTenths } from '@/core/tenths';
 import { ExplorerFilters, type CategoryFilter, type TemperatureFilter } from './ExplorerFilters';
 import { FeaturedSpread } from './FeaturedSpread';
 import { RecipeGrid } from './RecipeGrid';
@@ -28,6 +30,7 @@ export function Explorer({ curated }: { curated: readonly CuratedRecipe[] }): Re
   const searchParams = useSearchParams();
   const hydrated = useHydrated();
   const { library } = useLibrary();
+  const { brew } = useStores();
 
   const urlCategory = parseCategory(searchParams.get('category'));
   const urlTemperature = parseTemperature(searchParams.get('temp'));
@@ -82,11 +85,18 @@ export function Explorer({ curated }: { curated: readonly CuratedRecipe[] }): Re
 
   const clearAll = (): void => apply({ category: 'all', temperature: 'all', favoritesOnly: false });
 
+  /** The sample starts the featured recipe straight from its card. */
+  const startFeatured = async (recipe: CuratedRecipe): Promise<void> => {
+    const result = await brew.prepare(recipe, toTenths(recipe.doseGrams));
+    // An active session still needs the recipe page's choice dialog, so a
+    // non-ready answer falls through to the full detail screen.
+    router.push(result.status === 'ready' ? '/brew' : recipeHref(recipe.id));
+  };
+
   return (
     <>
       <StorageNotice />
-      <h1 className="type-display">Explore</h1>
-      {featured !== undefined ? <FeaturedSpread recipe={featured} /> : null}
+      <h1 className="sr-only">Explore</h1>
 
       <ExplorerFilters
         category={category}
@@ -94,15 +104,20 @@ export function Explorer({ curated }: { curated: readonly CuratedRecipe[] }): Re
         favoritesOnly={favoritesOnly}
         onCategory={(value) => apply({ ...filters, category: value })}
         onTemperature={(value) => apply({ ...filters, temperature: value })}
-        onFavorites={(value) => apply({ ...filters, favoritesOnly: value })}
         onClear={clearAll}
       />
 
-      <section aria-labelledby="results-heading" className="mt-10">
-        <div className="mb-4 flex flex-wrap items-baseline justify-between gap-4">
-          <h2 id="results-heading" className="type-section">
-            Recipes
-          </h2>
+      {featured === undefined ? null : (
+        <div className="mt-3">
+          <FeaturedSpread recipe={featured} onStart={() => void startFeatured(featured)} />
+        </div>
+      )}
+
+      <section aria-labelledby="results-heading" className="mt-5">
+        <h2 id="results-heading" className="sr-only">
+          Recipes
+        </h2>
+        <div className="mb-2 flex justify-end">
           <ResultCount count={filtered.length} />
         </div>
 

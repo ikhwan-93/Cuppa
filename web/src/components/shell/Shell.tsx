@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
+import { ExploreActions } from './ExploreActions';
 import { LiveAnnouncer } from './LiveAnnouncer';
 import { PageOutlet } from './PageOutlet';
 import { PrimaryNav } from './PrimaryNav';
@@ -15,9 +16,14 @@ export function Shell({ children }: { children: ReactNode }): ReactNode {
           in the page flow, not sticky. Persistent navigation is the floating
           pill, which is the one piece of chrome the reference keeps on top. */}
       <header>
-        <div className="page-frame flex min-h-16 flex-wrap items-center gap-x-8 gap-y-2 py-2">
+        <div className="page-frame flex min-h-16 flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2">
           <Wordmark />
-          <ReturnToBrew />
+          <div className="flex items-center gap-2">
+            <ReturnToBrew />
+            <Suspense fallback={null}>
+              <ExploreActions />
+            </Suspense>
+          </div>
         </div>
       </header>
       <div className="nav-frame">

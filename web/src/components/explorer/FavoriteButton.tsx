@@ -17,10 +17,12 @@ const REFUSAL_COPY: Record<string, string> = {
 export interface FavoriteButtonProps {
   recipeId: string;
   title: string;
+  /** A bare icon with its 48-unit hit area, for use over a card's corner. */
+  plain?: boolean;
 }
 
 /** Separate hit area from the card link; state is announced through the label. */
-export function FavoriteButton({ recipeId, title }: FavoriteButtonProps): ReactNode {
+export function FavoriteButton({ recipeId, title, plain = false }: FavoriteButtonProps): ReactNode {
   const { library } = useStores();
   const state = useLibrary();
   const [message, setMessage] = useState<string | null>(null);
@@ -31,7 +33,7 @@ export function FavoriteButton({ recipeId, title }: FavoriteButtonProps): ReactN
     <div className="flex flex-col items-end">
       <button
         type="button"
-        className="btn btn-neutral btn-icon"
+        className={plain ? 'btn-plain' : 'btn btn-neutral btn-icon'}
         aria-pressed={favorite}
         aria-label={favorite ? `Remove ${title} from favorites` : `Add ${title} to favorites`}
         disabled={!state.canWrite}
