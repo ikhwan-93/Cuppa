@@ -148,14 +148,15 @@ class ExplorerScreenTest {
         (viewModel.state.value as ExplorerUiState.Ready).content
 
     @Test
-    fun theDefaultStateShowsTheFeaturedSpreadBothFilterGroupsAndEighteenRecipes() {
+    fun theDefaultStateShowsTheFeaturedSpreadBothFilterGroupsAndTheFavoritesToggle() {
         launch()
 
         compose.onNodeWithTag("featured-spread").assertExists()
-        scrollTo(hasText("Recipes"))
-        compose.onNodeWithText("Recipes").assertExists()
-        compose.onNodeWithText("18 recipes").assertExists()
+        compose.onNodeWithText("Coffee").assertExists()
+        compose.onNodeWithText("Water").assertExists()
+        compose.onNodeWithText("Time").assertExists()
         scrollTo(hasText("Favorites only"))
+        compose.onNodeWithText("Favorites only").assertExists()
         assertEquals(
             "two segmented groups of three options",
             6,
@@ -190,10 +191,8 @@ class ExplorerScreenTest {
         compose.waitUntil(10_000) { content().results.size == 8 }
 
         assertNull("a filtered state carries no featured spread", content().featured)
-        scrollTo(hasText("8 recipes"))
-        compose.onNodeWithTag("featured-spread").assertDoesNotExist()
-
         scrollTo(hasText("Reset filters"))
+        compose.onNodeWithTag("featured-spread").assertDoesNotExist()
         compose.onNodeWithText("Reset filters").performClick()
         compose.waitUntil(10_000) { content().results.size == 18 }
 
@@ -221,7 +220,9 @@ class ExplorerScreenTest {
     @Test
     fun aStaleRevisionWritesNothingAndLeavesTheControlUnchecked() {
         launch(widthDp = 320)
-        val recipe = content().results.first()
+        // The featured card repeats the first recipe, so pick a row that only
+        // the list carries and whose favourite description is unique.
+        val recipe = content().results[1]
         val toggle = compose.onNode(hasContentDescription("Add ${recipe.title} to favorites"))
         scrollTo(hasContentDescription("Add ${recipe.title} to favorites"))
         toggle.performScrollTo().assertIsDisplayed()

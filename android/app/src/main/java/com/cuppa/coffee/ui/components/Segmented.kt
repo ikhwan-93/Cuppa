@@ -13,8 +13,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.cuppa.coffee.ui.theme.CuppaShape
 import com.cuppa.coffee.ui.theme.CuppaTarget
@@ -22,8 +23,9 @@ import com.cuppa.coffee.ui.theme.CuppaTheme
 
 /**
  * Doc 01's segmented control. It is a real radio group, and the selected state
- * is never colour alone: the selected option carries the `selected` fill, an
- * `accentInk` outline **and** a check mark.
+ * is carried by the `selected` fill and an `accentInk` outline, as the sample
+ * draws it; the group's name is exposed through [contentDescription] instead of
+ * a visible legend.
  *
  * Options keep at least 4 units of gap between distinct tap targets.
  */
@@ -34,12 +36,21 @@ fun <T> Segmented(
     label: (T) -> String,
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
+    contentDescription: String? = null,
 ) {
     val colors = CuppaTheme.colors
     val type = CuppaTheme.type
 
     Row(
-        modifier = modifier.selectableGroup(),
+        modifier = modifier
+            .selectableGroup()
+            .then(
+                if (contentDescription == null) {
+                    Modifier
+                } else {
+                    Modifier.semantics { this.contentDescription = contentDescription }
+                },
+            ),
         horizontalArrangement = Arrangement.spacedBy(CuppaTarget.gap),
     ) {
         options.forEach { option ->
@@ -63,13 +74,6 @@ fun <T> Segmented(
                 horizontalArrangement = Arrangement.spacedBy(CuppaTarget.iconToLabel),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (isSelected) {
-                    CuppaIcon(
-                        icon = CuppaIcons.Check,
-                        tint = colors.accentInk,
-                        modifier = Modifier.testTag("segmented-check"),
-                    )
-                }
                 Text(text = label(option), style = type.control, color = colors.ink)
             }
         }

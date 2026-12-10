@@ -99,6 +99,8 @@ class TypographyTest {
     fun theNumericStylesRequestTabularLiningFigures() {
         val type = cuppaType(CuppaWidth.COMPACT)
         assertEquals(NUMERIC_FEATURES, type.figure.fontFeatureSettings)
+        assertEquals(NUMERIC_FEATURES, type.figureSm.fontFeatureSettings)
+        assertEquals(NUMERIC_FEATURES, type.figureLine.fontFeatureSettings)
         assertEquals(NUMERIC_FEATURES, type.live.fontFeatureSettings)
         assertEquals(NUMERIC_FEATURES, type.numericInline.fontFeatureSettings)
         assertEquals(null, type.body.fontFeatureSettings)

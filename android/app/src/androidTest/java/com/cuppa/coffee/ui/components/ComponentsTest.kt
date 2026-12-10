@@ -105,11 +105,11 @@ class ComponentsTest {
     }
 
     /**
-     * Doc 01: the selected state is never colour alone. The selected option
-     * must carry a check mark, and that mark must sit inside the option.
+     * Doc 01 / the sample: the selected option is one fill plus one outline,
+     * and only it is selected. The reference draws no glyph inside a segment.
      */
     @Test
-    fun theSelectedSegmentCarriesACheckMarkInsideIt() {
+    fun theSelectedSegmentIsTheOnlyOneMarked() {
         compose.setContent {
             CuppaTheme {
                 Segmented(
@@ -122,18 +122,13 @@ class ComponentsTest {
         }
         compose.waitForIdle()
 
-        val checks = compose.onAllNodesWithTag("segmented-check", useUnmergedTree = true)
-            .fetchSemanticsNodes()
-        assertEquals("the selected option must show exactly one check mark", 1, checks.size)
-
-        val selected = compose.onNode(isSelected()).getUnclippedBoundsInRoot()
-        val check = compose.onAllNodesWithTag("segmented-check", useUnmergedTree = true)[0]
-            .getUnclippedBoundsInRoot()
-        assertTrue(
-            "the check mark must sit inside the selected option, was $check in $selected",
-            check.left >= selected.left && check.right <= selected.right &&
-                check.top >= selected.top && check.bottom <= selected.bottom,
+        assertEquals(
+            "exactly one option may be selected",
+            1,
+            compose.onAllNodes(isSelected()).fetchSemanticsNodes().size,
         )
+        assertTrue(compose.onAllNodesWithTag("segmented-check", useUnmergedTree = true)
+            .fetchSemanticsNodes().isEmpty())
     }
 
     /** Figures are the sans face with tabular digits: numbers align, letters stay proportional. */

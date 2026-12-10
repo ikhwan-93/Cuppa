@@ -26,6 +26,9 @@ import com.cuppa.coffee.ui.theme.CuppaTheme
  * The state is announced through the label and shown by the filled heart as
  * well as the selected fill, never by colour alone. A disabled control is
  * muted; the storage notice explains why.
+ *
+ * [plain] drops the glass face for a card's corner, where the sample shows no
+ * button at all; the 48-unit hit area is unchanged.
  */
 @Composable
 fun FavoriteToggle(
@@ -34,6 +37,7 @@ fun FavoriteToggle(
     enabled: Boolean,
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
+    plain: Boolean = false,
 ) {
     val colors = CuppaTheme.colors
     val label = if (isFavorite) {
@@ -46,21 +50,28 @@ fun FavoriteToggle(
         modifier = modifier
             .defaultMinSize(minWidth = CuppaTarget.min, minHeight = CuppaTarget.min)
             .clip(CuppaShape.control)
-            .background(
-                when {
-                    !enabled -> colors.recessed
-                    isFavorite -> colors.selected
-                    else -> colors.surface
+            .then(
+                if (plain) {
+                    Modifier
+                } else {
+                    Modifier
+                        .background(
+                            when {
+                                !enabled -> colors.recessed
+                                isFavorite -> colors.selected
+                                else -> colors.surface
+                            },
+                        )
+                        .border(
+                            width = 1.dp,
+                            color = when {
+                                !enabled -> colors.hairline
+                                isFavorite -> colors.accentInk
+                                else -> colors.controlLine
+                            },
+                            shape = CuppaShape.control,
+                        )
                 },
-            )
-            .border(
-                width = 1.dp,
-                color = when {
-                    !enabled -> colors.hairline
-                    isFavorite -> colors.accentInk
-                    else -> colors.controlLine
-                },
-                shape = CuppaShape.control,
             )
             .toggleable(
                 value = isFavorite,

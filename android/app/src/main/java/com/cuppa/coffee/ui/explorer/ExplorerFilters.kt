@@ -3,10 +3,13 @@ package com.cuppa.coffee.ui.explorer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,14 +29,15 @@ import com.cuppa.coffee.ui.theme.CuppaShape
 import com.cuppa.coffee.ui.theme.CuppaSpace
 import com.cuppa.coffee.ui.theme.CuppaTarget
 import com.cuppa.coffee.ui.theme.CuppaTheme
-import com.cuppa.coffee.ui.theme.CuppaWidth
 
 /** An option with its label already resolved from the string resources. */
 private data class LabeledOption<T>(val value: T, val label: String)
 
 /**
- * The two segmented radio groups, the favourites toggle and the reset action.
- * There is no search: doc 03 gives the Explorer three filters and nothing else.
+ * The sample's two controls: a full-width category segmented control, then a
+ * compact, centred serving control, followed by the favourites toggle and the
+ * reset action. There is no search: doc 03 gives the Explorer filters and
+ * nothing else.
  */
 @Composable
 fun ExplorerFilterBar(
@@ -44,52 +48,32 @@ fun ExplorerFilterBar(
     onClearFilters: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val wide = CuppaTheme.width != CuppaWidth.COMPACT
     // The labels are resolved here, in the composable scope, because
     // `Segmented` takes a plain `(T) -> String`.
     val categoryOptions = CategoryFilter.entries.map { LabeledOption(it, categoryFilterLabel(it)) }
     val temperatureOptions = TemperatureFilter.entries.map { LabeledOption(it, temperatureFilterLabel(it)) }
 
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(CuppaSpace.s16),
-    ) {
-        if (wide) {
-            Row(horizontalArrangement = Arrangement.spacedBy(CuppaSpace.s16)) {
-                FilterGroup(stringResource(R.string.explorer_filter_method), Modifier.weight(1f)) {
-                    Segmented(
-                        options = categoryOptions,
-                        selected = categoryOptions.first { it.value == filters.category },
-                        label = { it.label },
-                        onSelect = { onCategory(it.value) },
-                    )
-                }
-                FilterGroup(stringResource(R.string.explorer_filter_serving), Modifier.weight(1f)) {
-                    Segmented(
-                        options = temperatureOptions,
-                        selected = temperatureOptions.first { it.value == filters.temperature },
-                        label = { it.label },
-                        onSelect = { onTemperature(it.value) },
-                    )
-                }
-            }
-        } else {
-            FilterGroup(stringResource(R.string.explorer_filter_method)) {
-                Segmented(
-                    options = categoryOptions,
-                    selected = categoryOptions.first { it.value == filters.category },
-                    label = { it.label },
-                    onSelect = { onCategory(it.value) },
-                )
-            }
-            FilterGroup(stringResource(R.string.explorer_filter_serving)) {
-                Segmented(
-                    options = temperatureOptions,
-                    selected = temperatureOptions.first { it.value == filters.temperature },
-                    label = { it.label },
-                    onSelect = { onTemperature(it.value) },
-                )
-            }
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(CuppaSpace.s12)) {
+        Segmented(
+            options = categoryOptions,
+            selected = categoryOptions.first { it.value == filters.category },
+            label = { it.label },
+            onSelect = { onCategory(it.value) },
+            modifier = Modifier.fillMaxWidth(),
+            contentDescription = stringResource(R.string.explorer_filter_method),
+        )
+
+        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Segmented(
+                options = temperatureOptions,
+                selected = temperatureOptions.first { it.value == filters.temperature },
+                label = { it.label },
+                onSelect = { onTemperature(it.value) },
+                modifier = Modifier
+                    .fillMaxWidth(0.62f)
+                    .widthIn(max = 240.dp),
+                contentDescription = stringResource(R.string.explorer_filter_serving),
+            )
         }
 
         Row(
@@ -105,21 +89,6 @@ fun ExplorerFilterBar(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun FilterGroup(
-    legend: String,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
-) {
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(CuppaSpace.s8),
-    ) {
-        Text(text = legend, style = CuppaTheme.type.meta, color = CuppaTheme.colors.mutedInk)
-        content()
     }
 }
 

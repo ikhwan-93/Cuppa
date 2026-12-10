@@ -2,37 +2,31 @@ package com.cuppa.coffee.ui.explorer
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import com.cuppa.coffee.core.model.Category
+import androidx.compose.ui.unit.dp
 import com.cuppa.coffee.core.model.RecipeWire
-import com.cuppa.coffee.core.model.formatClock
-import com.cuppa.coffee.core.model.formatTenths
-import com.cuppa.coffee.core.model.toTenths
 import com.cuppa.coffee.ui.components.CuppaCard
 import com.cuppa.coffee.ui.components.FavoriteToggle
-import com.cuppa.coffee.ui.components.Figure
-import com.cuppa.coffee.ui.recipe.Labels
 import com.cuppa.coffee.ui.theme.CuppaSpace
-import com.cuppa.coffee.ui.theme.CuppaTarget
 import com.cuppa.coffee.ui.theme.CuppaTheme
+import com.cuppa.coffee.ui.theme.CuppaWidth
 
 /**
- * One recipe in a grid. The whole card is the link, so a tap anywhere on it
- * opens the recipe; the favourite control inside is a separate hit area and a
- * tap on it toggles the favourite without also opening the recipe.
+ * One recipe in the list under the featured card, as the sample sets it:
+ * title, a short subtitle, then one derived figure line.
  *
- * The title is never truncated and the card has no fixed height, so a large
- * text size makes the card grow instead of clipping the recipe's name.
+ * The whole card is the link, so a tap anywhere on it opens the recipe; the
+ * favourite control floats in the card's corner as a separate hit area, so it
+ * does not add a row of its own and a tap on it never opens the recipe. The
+ * title is never truncated and the card has no fixed height, so a large text
+ * size makes the card grow instead of clipping the recipe's name.
  */
 @Composable
 fun RecipeCard(
@@ -46,70 +40,50 @@ fun RecipeCard(
     val colors = CuppaTheme.colors
     val type = CuppaTheme.type
     val spacing = CuppaTheme.spacing
+    val facts = recipeFacts(recipe)
+    // The sample's list card is a shade under 80 units tall: horizontal padding
+    // stays at the page's card value, vertical padding is tighter at compact.
+    val vertical = if (CuppaTheme.width == CuppaWidth.COMPACT) CuppaSpace.s8 else spacing.cardPadding
 
-    CuppaCard(
-        modifier = modifier
-            .clickable(onClick = { onOpen(recipe.id) }),
-    ) {
-        Column(
+    Box(modifier = modifier) {
+        CuppaCard(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(spacing.cardPadding),
-            verticalArrangement = Arrangement.spacedBy(CuppaSpace.s12),
+                .clickable(onClick = { onOpen(recipe.id) }),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(CuppaTarget.gap),
-                verticalAlignment = Alignment.Top,
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = spacing.cardPadding, vertical = vertical),
+                verticalArrangement = Arrangement.spacedBy(CuppaSpace.hairline),
             ) {
                 Text(
                     text = recipe.title,
                     style = type.cardTitle,
                     color = colors.ink,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.padding(end = 44.dp),
                 )
-                FavoriteToggle(
-                    title = recipe.title,
-                    isFavorite = isFavorite,
-                    enabled = favoriteEnabled,
-                    onToggle = { onToggleFavorite(recipe.id) },
+
+                Text(text = recipe.summary, style = type.meta, color = colors.secondaryInk)
+
+                Text(
+                    text = facts.figureLine,
+                    style = type.figureLine,
+                    color = colors.secondaryInk,
+                    modifier = Modifier.padding(top = 2.dp),
                 )
             }
-
-            Text(text = recipe.summary, style = type.body, color = colors.secondaryInk)
-
-            RecipeMeta(recipe)
         }
-    }
-}
 
-/**
- * Method, serving, dose and time. The line wraps rather than truncating, so a
- * large text size never hides a figure.
- */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun RecipeMeta(recipe: RecipeWire, modifier: Modifier = Modifier) {
-    val colors = CuppaTheme.colors
-    val meta = CuppaTheme.type.meta
-    val numeric = meta.merge(CuppaTheme.type.numericInline)
-    val seconds = when (recipe.category) {
-        Category.POUR_OVER -> recipe.method.durationSeconds
-        Category.ESPRESSO -> recipe.method.shotTargetSeconds
-    } ?: 0
-
-    FlowRow(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(CuppaSpace.s16),
-        verticalArrangement = Arrangement.spacedBy(CuppaSpace.s4),
-    ) {
-        Text(text = Labels.category(recipe.category), style = meta, color = colors.mutedInk)
-        Text(text = Labels.temperature(recipe.temperature), style = meta, color = colors.mutedInk)
-        Figure(
-            text = "${formatTenths(toTenths(recipe.doseGrams))} g",
-            style = numeric,
-            color = colors.mutedInk,
+        FavoriteToggle(
+            title = recipe.title,
+            isFavorite = isFavorite,
+            enabled = favoriteEnabled,
+            onToggle = { onToggleFavorite(recipe.id) },
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(2.dp),
+            plain = true,
         )
-        Figure(text = formatClock(seconds * 1000L), style = numeric, color = colors.mutedInk)
     }
 }

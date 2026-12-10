@@ -88,11 +88,11 @@ class ThemeTokensTest {
     @Test
     fun theSpacingFollowsTheDocOneBreakpoints() {
         val compact = cuppaSpacing(CuppaWidth.COMPACT)
-        assertEquals(16.dp, compact.margin)
+        assertEquals(18.dp, compact.margin)
         assertEquals(16.dp, compact.cardPadding)
         assertEquals(24.dp, compact.contentGap)
         assertEquals(40.dp, compact.sectionGap)
-        assertEquals(16.dp, compact.gridGap)
+        assertEquals(12.dp, compact.gridGap)
 
         val medium = cuppaSpacing(CuppaWidth.MEDIUM)
         assertEquals(24.dp, medium.margin)
@@ -112,24 +112,30 @@ class ThemeTokensTest {
     @Test
     fun theTypeScaleFollowsTheDocOneTable() {
         val compact = cuppaType(CuppaWidth.COMPACT)
-        assertEquals(24.sp, compact.wordmark.fontSize)
-        assertEquals(28.sp, compact.wordmark.lineHeight)
+        assertEquals(28.sp, compact.wordmark.fontSize)
+        assertEquals(32.sp, compact.wordmark.lineHeight)
         assertEquals(36.sp, compact.display.fontSize)
         assertEquals(44.sp, compact.display.lineHeight)
-        assertEquals(32.sp, compact.recipeTitle.fontSize)
-        assertEquals(40.sp, compact.recipeTitle.lineHeight)
-        assertEquals(24.sp, compact.section.fontSize)
-        assertEquals(32.sp, compact.section.lineHeight)
-        assertEquals(20.sp, compact.cardTitle.fontSize)
-        assertEquals(28.sp, compact.cardTitle.lineHeight)
+        assertEquals(24.sp, compact.recipeTitle.fontSize)
+        assertEquals(30.sp, compact.recipeTitle.lineHeight)
+        assertEquals(20.sp, compact.section.fontSize)
+        assertEquals(26.sp, compact.section.lineHeight)
+        assertEquals(16.sp, compact.cardTitle.fontSize)
+        assertEquals(22.sp, compact.cardTitle.lineHeight)
         assertEquals(16.sp, compact.body.fontSize)
         assertEquals(24.sp, compact.body.lineHeight)
-        assertEquals(14.sp, compact.control.fontSize)
-        assertEquals(20.sp, compact.control.lineHeight)
-        assertEquals(12.sp, compact.meta.fontSize)
-        assertEquals(16.sp, compact.meta.lineHeight)
+        assertEquals(13.sp, compact.control.fontSize)
+        assertEquals(18.sp, compact.control.lineHeight)
+        assertEquals(11.sp, compact.meta.fontSize)
+        assertEquals(15.sp, compact.meta.lineHeight)
+        assertEquals(9.sp, compact.label.fontSize)
+        assertEquals(12.sp, compact.label.lineHeight)
         assertEquals(22.sp, compact.figure.fontSize)
-        assertEquals(32.sp, compact.figure.lineHeight)
+        assertEquals(30.sp, compact.figure.lineHeight)
+        assertEquals(16.sp, compact.figureSm.fontSize)
+        assertEquals(22.sp, compact.figureSm.lineHeight)
+        assertEquals(13.sp, compact.figureLine.fontSize)
+        assertEquals(18.sp, compact.figureLine.lineHeight)
         assertEquals(48.sp, compact.live.fontSize)
         assertEquals(56.sp, compact.live.lineHeight)
 
@@ -165,7 +171,8 @@ class ThemeTokensTest {
                 assertEquals("$name at $width must be Playfair Display", CuppaFonts.Playfair, style.fontFamily)
             }
             listOf("body" to type.body, "control" to type.control, "meta" to type.meta,
-                   "figure" to type.figure, "live" to type.live,
+                   "label" to type.label, "figure" to type.figure, "figureSm" to type.figureSm,
+                   "figureLine" to type.figureLine, "live" to type.live,
                    "numericInline" to type.numericInline).forEach { (name, style) ->
                 assertEquals("$name at $width must be Manrope", CuppaFonts.Manrope, style.fontFamily)
             }
@@ -185,7 +192,10 @@ class ThemeTokensTest {
                 "body" to type.body,
                 "control" to type.control,
                 "meta" to type.meta,
+                "label" to type.label,
                 "figure" to type.figure,
+                "figureSm" to type.figureSm,
+                "figureLine" to type.figureLine,
                 "live" to type.live,
                 "numericInline" to type.numericInline,
             ).forEach { (name, style) ->
@@ -209,9 +219,9 @@ class ThemeTokensTest {
         // -0.015 em of a 28 sp wordmark, -0.025 em of a 56 sp display.
         assertEquals(28 * -0.015f, regular.wordmark.letterSpacing.value, 0.0001f)
         assertEquals(56 * -0.025f, regular.display.letterSpacing.value, 0.0001f)
-        // 0.015 em of a 12 sp meta line at both widths.
+        // 0.015 em of a 12 sp meta line at the regular width, 11 sp at compact.
         assertEquals(12 * 0.015f, regular.meta.letterSpacing.value, 0.0001f)
-        assertEquals(12 * 0.015f, compact.meta.letterSpacing.value, 0.0001f)
+        assertEquals(11 * 0.015f, compact.meta.letterSpacing.value, 0.0001f)
         // A zero tracking is a plain zero, not an em zero.
         assertEquals(0f, regular.cardTitle.letterSpacing.value, 0.0001f)
     }
@@ -221,6 +231,8 @@ class ThemeTokensTest {
         listOf(CuppaWidth.COMPACT, CuppaWidth.EXPANDED).forEach { width ->
             val type = cuppaType(width)
             assertEquals("'tnum' 1, 'lnum' 1", type.figure.fontFeatureSettings)
+            assertEquals("'tnum' 1, 'lnum' 1", type.figureSm.fontFeatureSettings)
+            assertEquals("'tnum' 1, 'lnum' 1", type.figureLine.fontFeatureSettings)
             assertEquals("'tnum' 1, 'lnum' 1", type.live.fontFeatureSettings)
             assertEquals("'tnum' 1, 'lnum' 1", type.numericInline.fontFeatureSettings)
         }

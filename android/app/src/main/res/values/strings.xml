@@ -45,6 +45,11 @@
     <!-- Explorer -->
     <string name="explorer_recipes_heading">Recipes</string>
     <string name="explorer_featured_label">Featured recipe</string>
+    <string name="explorer_figure_coffee">Coffee</string>
+    <string name="explorer_figure_water">Water</string>
+    <string name="explorer_figure_ice">Ice</string>
+    <string name="explorer_figure_time">Time</string>
+    <string name="explorer_start_brew">Start brew</string>
     <string name="explorer_filter_method">Method</string>
     <string name="explorer_filter_serving">Serving</string>
     <string name="explorer_favorites_only">Favorites only</string>

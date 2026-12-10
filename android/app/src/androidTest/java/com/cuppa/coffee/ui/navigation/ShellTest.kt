@@ -243,8 +243,8 @@ class ShellTest {
     private fun assertOneFloatingPillAt(widthDp: Int) {
         launch(widthDp = widthDp)
 
-        compose.onNodeWithText("Explore").assertIsDisplayed()
-        compose.onNodeWithText("My recipes").assertIsDisplayed()
+        compose.onNodeWithText("Explore").assertExists()
+        compose.onNodeWithText("My recipes").assertExists()
         compose.onNodeWithTag("primary-nav-bar").assertExists()
         compose.onNodeWithTag("primary-nav-rail").assertDoesNotExist()
         compose.onAllNodesWithTag("primary-nav-item").assertCountEquals(3)

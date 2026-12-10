@@ -25,6 +25,9 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.cuppa.coffee.AppContainer
+import com.cuppa.coffee.core.model.RecipeWire
+import com.cuppa.coffee.core.model.toDomain
+import com.cuppa.coffee.core.model.toTenths
 import com.cuppa.coffee.data.preferences.Settings
 import com.cuppa.coffee.ui.explorer.ExplorerScreen
 import com.cuppa.coffee.ui.explorer.ExplorerViewModel
@@ -34,7 +37,12 @@ import com.cuppa.coffee.ui.theme.CUPPA_IS_DARK
 import com.cuppa.coffee.ui.theme.CuppaTheme
 
 @Composable
-private fun ExplorerRoute(container: AppContainer, onOpenRecipe: (String) -> Unit, onSettings: () -> Unit) {
+private fun ExplorerRoute(
+    container: AppContainer,
+    onOpenRecipe: (String) -> Unit,
+    onSettings: () -> Unit,
+    onStartBrew: (RecipeWire) -> Unit,
+) {
     val viewModel: ExplorerViewModel = viewModel(factory = container.viewModelFactory)
     val state by viewModel.state.collectAsStateWithLifecycle()
     val filters by viewModel.filters.collectAsStateWithLifecycle()
@@ -51,6 +59,7 @@ private fun ExplorerRoute(container: AppContainer, onOpenRecipe: (String) -> Uni
         onOpenRecipe = onOpenRecipe,
         onToggleFavorite = viewModel::toggleFavorite,
         notice = notice,
+        onStartBrew = onStartBrew,
     )
 }
 
@@ -67,6 +76,11 @@ fun CuppaNavHost(
 ) {
     val openRecipe: (String) -> Unit = { id -> navController.navigate(Routes.recipe(id)) }
     val goBack: () -> Unit = { navController.popBackStack() }
+    /** The featured card's start action prepares the recipe at its own dose. */
+    val startBrew: (RecipeWire) -> Unit = { recipe ->
+        container.brew.prepare(recipe.toDomain(), toTenths(recipe.doseGrams))
+        navController.navigate("brew") { launchSingleTop = true }
+    }
 
     val openSettings: () -> Unit = { navController.navigate(Routes.SETTINGS) { launchSingleTop = true } }
     val saved: (String) -> Unit = { id ->
@@ -80,7 +94,7 @@ fun CuppaNavHost(
         modifier = modifier,
     ) {
         composable(Routes.EXPLORE) {
-            ExplorerRoute(container, openRecipe, openSettings)
+            ExplorerRoute(container, openRecipe, openSettings, startBrew)
         }
 
         composable(Routes.LIBRARY) {

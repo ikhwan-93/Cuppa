@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -32,7 +33,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.cuppa.coffee.R
 import com.cuppa.coffee.ui.components.CanvasBackdrop
 import com.cuppa.coffee.ui.components.CuppaIcon
@@ -120,10 +123,11 @@ private fun WordmarkBar() {
 }
 
 /**
- * One destination in the pill. Selection is never colour alone (doc 01
- * §Color, Controls): the active item takes the `selected` fill and an
- * `accentInk` ring, and its icon tint and label weight change with it. The
- * [selectable] semantics expose the state to assistive technology.
+ * One destination in the pill, as the sample draws it: the current item is a
+ * lighter glass oval with a white icon and a heavier label. Selection is never
+ * colour alone (doc 01 §Color, Controls): the oval also carries a white rim and
+ * the label gains weight, and [selectable] exposes the state to assistive
+ * technology.
  */
 @Composable
 private fun NavItem(
@@ -133,48 +137,38 @@ private fun NavItem(
     modifier: Modifier = Modifier,
 ) {
     val colors = CuppaTheme.colors
-    val type = CuppaTheme.type
 
     Column(
         modifier = modifier
             .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-            .then(
-                if (selected) {
-                    Modifier.shadow(
-                        elevation = 8.dp,
-                        shape = CuppaShape.chip,
-                        clip = false,
-                        ambientColor = colors.accentInk,
-                        spotColor = colors.accentInk,
-                    )
-                } else {
-                    Modifier
-                },
-            )
             .clip(CuppaShape.chip)
             .then(
                 if (selected) {
                     Modifier
-                        .background(colors.selected)
-                        .border(1.dp, colors.accentInk, CuppaShape.chip)
+                        .background(colors.recessed)
+                        .border(1.dp, Color.White.copy(alpha = 0.40f), CuppaShape.chip)
                 } else {
                     Modifier
                 },
             )
             .selectable(selected = selected, role = Role.Tab, onClick = onClick)
             .testTag("primary-nav-item")
-            .padding(horizontal = 8.dp, vertical = 6.dp),
+            .padding(horizontal = 4.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
     ) {
         CuppaIcon(
             icon = item.icon,
-            tint = if (selected) colors.accentInk else colors.secondaryInk,
+            tint = if (selected) colors.ink else colors.mutedInk,
         )
         Text(
             text = stringResource(item.label),
-            style = if (selected) type.control else type.meta,
-            color = if (selected) colors.ink else colors.secondaryInk,
+            style = CuppaTheme.type.label.copy(
+                fontSize = 10.sp,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            ),
+            color = if (selected) colors.ink else colors.mutedInk,
+            maxLines = 1,
         )
     }
 }
@@ -190,18 +184,20 @@ private fun NavItem(
 @Composable
 private fun PrimaryNavBar(currentRoute: String?, onNavigate: (String) -> Unit) {
     val colors = CuppaTheme.colors
-    val spacing = CuppaTheme.spacing
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(horizontal = spacing.margin, vertical = CuppaSpace.s12),
+            .padding(vertical = CuppaSpace.s12),
         contentAlignment = Alignment.BottomCenter,
     ) {
         Box(
             modifier = Modifier
-                .fillMaxWidth()
+                // The sample's pill is ~76% of the screen, centred, not a
+                // full-width bar: 44 units of inset at 360 wide gives 273.
+                .fillMaxWidth(0.76f)
+                .widthIn(max = 320.dp)
                 .shadow(
                     elevation = 12.dp,
                     shape = CuppaShape.navBar,

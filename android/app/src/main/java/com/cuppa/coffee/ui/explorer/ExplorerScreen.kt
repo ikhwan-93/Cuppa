@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -14,16 +13,15 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.cuppa.coffee.R
+import com.cuppa.coffee.core.model.RecipeWire
 import com.cuppa.coffee.ui.components.CuppaButton
 import com.cuppa.coffee.ui.components.CuppaButtonVariant
 import com.cuppa.coffee.ui.components.CuppaCard
@@ -35,11 +33,13 @@ import com.cuppa.coffee.ui.theme.CuppaTheme
 import com.cuppa.coffee.ui.theme.CuppaWidth
 
 /**
- * The Explorer. One `LazyVerticalGrid` holds everything — the storage notice,
- * the featured spread, the filters, the results header and the cards — so there
- * is no nested vertical scrolling and the whole page moves as one surface.
+ * The Explorer, laid out like the sample: the storage notice, a full-width
+ * category control, a compact centred serving control, one featured card, then
+ * the recipe list.
  *
- * The column count comes from the available width, never from a device name.
+ * One `LazyVerticalGrid` holds everything, so there is no nested vertical
+ * scrolling and the whole page moves as one surface. The column count comes
+ * from the available width, never from a device name.
  */
 @Composable
 fun ExplorerScreen(
@@ -54,6 +54,7 @@ fun ExplorerScreen(
     modifier: Modifier = Modifier,
     notice: ExplorerNotice? = null,
     onSettings: (() -> Unit)? = null,
+    onStartBrew: (RecipeWire) -> Unit = {},
 ) {
     when (state) {
         ExplorerUiState.Loading -> Box(
@@ -87,6 +88,7 @@ fun ExplorerScreen(
             onClearFilters = onClearFilters,
             onOpenRecipe = onOpenRecipe,
             onToggleFavorite = onToggleFavorite,
+            onStartBrew = onStartBrew,
             modifier = modifier,
         )
     }
@@ -104,6 +106,7 @@ private fun ExplorerGrid(
     onClearFilters: () -> Unit,
     onOpenRecipe: (String) -> Unit,
     onToggleFavorite: (String) -> Unit,
+    onStartBrew: (RecipeWire) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spacing = CuppaTheme.spacing
@@ -136,13 +139,6 @@ private fun ExplorerGrid(
                 }
             }
 
-            val featured = content.featured
-            if (featured != null) {
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    FeaturedSpread(recipe = featured, onOpen = onOpenRecipe)
-                }
-            }
-
             item(span = { GridItemSpan(maxLineSpan) }) {
                 ExplorerFilterBar(
                     filters = filters,
@@ -153,8 +149,24 @@ private fun ExplorerGrid(
                 )
             }
 
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                ResultsHeader(count = content.results.size, notice = notice)
+            val featured = content.featured
+            if (featured != null) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    FeaturedSpread(
+                        recipe = featured,
+                        isFavorite = content.favoriteIds.contains(featured.id),
+                        favoriteEnabled = !content.storageUnreadable,
+                        onOpen = onOpenRecipe,
+                        onToggleFavorite = onToggleFavorite,
+                        onStart = { onStartBrew(featured) },
+                    )
+                }
+            }
+
+            if (notice != null) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Notice(notice)
+                }
             }
 
             if (content.results.isEmpty()) {
@@ -181,42 +193,18 @@ private fun ExplorerGrid(
 }
 
 @Composable
-private fun ResultsHeader(count: Int, notice: ExplorerNotice?) {
-    val colors = CuppaTheme.colors
-    val type = CuppaTheme.type
-
-    Column(verticalArrangement = Arrangement.spacedBy(CuppaSpace.s8)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.Bottom,
-        ) {
-            Text(
-                text = stringResource(R.string.explorer_recipes_heading),
-                style = type.section,
-                color = colors.ink,
-            )
-            Text(
-                text = pluralStringResource(R.plurals.explorer_result_count, count, count),
-                style = type.meta,
-                color = colors.mutedInk,
-            )
-        }
-
-        if (notice != null) {
-            Text(
-                text = stringResource(
-                    when (notice) {
-                        ExplorerNotice.LIBRARY_FULL -> R.string.notice_library_full
-                        ExplorerNotice.SAVE_FAILED -> R.string.notice_save_failed
-                    },
-                ),
-                style = type.meta,
-                color = colors.errorInk,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
-            )
-        }
-    }
+private fun Notice(notice: ExplorerNotice) {
+    Text(
+        text = stringResource(
+            when (notice) {
+                ExplorerNotice.LIBRARY_FULL -> R.string.notice_library_full
+                ExplorerNotice.SAVE_FAILED -> R.string.notice_save_failed
+            },
+        ),
+        style = CuppaTheme.type.meta,
+        color = CuppaTheme.colors.errorInk,
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
+    )
 }
 
 @Composable
@@ -231,7 +219,7 @@ private fun ZeroStateCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(24.dp),
+                .padding(CuppaSpace.s24),
             verticalArrangement = Arrangement.spacedBy(CuppaSpace.s16),
         ) {
             Text(

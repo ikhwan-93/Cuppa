@@ -47,11 +47,11 @@ data class CuppaSpacing(
 
 fun cuppaSpacing(width: CuppaWidth): CuppaSpacing = when (width) {
     CuppaWidth.COMPACT -> CuppaSpacing(
-        margin = 16.dp,
+        margin = 18.dp,
         cardPadding = 16.dp,
         contentGap = 24.dp,
         sectionGap = 40.dp,
-        gridGap = 16.dp,
+        gridGap = 12.dp,
     )
     CuppaWidth.MEDIUM -> CuppaSpacing(
         margin = 24.dp,

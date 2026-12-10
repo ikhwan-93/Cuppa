@@ -7,8 +7,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,36 +22,45 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.cuppa.coffee.R
 import com.cuppa.coffee.core.model.RecipeWire
-import com.cuppa.coffee.ui.components.BrewersRule
 import com.cuppa.coffee.ui.components.BrewerIllustration
+import com.cuppa.coffee.ui.components.CuppaIcon
+import com.cuppa.coffee.ui.components.CuppaIcons
+import com.cuppa.coffee.ui.components.FavoriteToggle
 import com.cuppa.coffee.ui.components.GlassBackdropLayer
 import com.cuppa.coffee.ui.theme.CuppaShape
 import com.cuppa.coffee.ui.theme.CuppaSpace
+import com.cuppa.coffee.ui.theme.CuppaTarget
 import com.cuppa.coffee.ui.theme.CuppaTheme
-import com.cuppa.coffee.ui.theme.CuppaWidth
 
 /**
- * The featured plate. The regular 5:7 leading-text / trailing-illustration
- * split at medium and expanded width, stacking copy then visual at compact.
+ * The sample's featured card: title and chip at the top left, the brewer art
+ * floating right, four figures divided by hairlines, then the ratio line and
+ * the start action.
  *
- * The brewer's rule sits below the recipe title, which is the one place doc 01
- * allows it. The plate is the strongest glass face (`raised`), with the blurred
- * canvas behind it and the `glassLine` rim; there is no paper texture.
+ * The plate stays the strongest glass face (`raised`), with the blurred canvas
+ * behind it and the `glassLine` rim. A tap anywhere opens the recipe; the
+ * favourite and start controls are separate hit areas.
  */
 @Composable
 fun FeaturedSpread(
     recipe: RecipeWire,
+    isFavorite: Boolean,
+    favoriteEnabled: Boolean,
     onOpen: (String) -> Unit,
+    onToggleFavorite: (String) -> Unit,
+    onStart: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = CuppaTheme.colors
+    val type = CuppaTheme.type
     val spacing = CuppaTheme.spacing
-    val wide = CuppaTheme.width != CuppaWidth.COMPACT
+    val facts = recipeFacts(recipe)
     val lead = CuppaTheme.elevations.e2.firstOrNull()
 
     Box(
@@ -93,52 +106,126 @@ fun FeaturedSpread(
                 },
         )
 
-        if (wide) {
+        Column(modifier = Modifier.padding(spacing.cardPadding)) {
             Row(
-                modifier = Modifier.padding(spacing.cardPadding),
-                horizontalArrangement = Arrangement.spacedBy(CuppaSpace.s24),
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(CuppaSpace.s8),
+                verticalAlignment = Alignment.Top,
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(
+                        text = recipe.title,
+                        style = type.recipeTitle,
+                        color = colors.ink,
+                    )
+
+                    if (facts.chip.isNotEmpty()) {
+                        Text(
+                            text = facts.chip,
+                            style = type.meta,
+                            color = colors.secondaryInk,
+                            modifier = Modifier
+                                .clip(CuppaShape.chip)
+                                .border(1.dp, colors.controlLine, CuppaShape.chip)
+                                .padding(horizontal = 10.dp, vertical = 4.dp),
+                        )
+                    }
+                }
+
+                // The sample's brewer art is about a quarter of the card's
+                // width, not a full-width column.
+                BrewerIllustration(
+                    Modifier
+                        .width(96.dp)
+                        .offset(y = (-4).dp),
+                )
+            }
+
+            Figures(facts = facts, modifier = Modifier.padding(top = 14.dp))
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(CuppaSpace.s8),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                FeaturedCopy(recipe, onOpen, Modifier.weight(5f))
-                BrewerIllustration(Modifier.weight(7f))
-            }
-        } else {
-            Column(
-                modifier = Modifier.padding(spacing.cardPadding),
-                verticalArrangement = Arrangement.spacedBy(CuppaSpace.s16),
-            ) {
-                FeaturedCopy(recipe, onOpen)
-                BrewerIllustration(Modifier.fillMaxWidth())
+                Text(
+                    text = facts.summaryLine,
+                    style = type.meta,
+                    color = colors.secondaryInk,
+                    modifier = Modifier.weight(1f),
+                )
+                FavoriteToggle(
+                    title = recipe.title,
+                    isFavorite = isFavorite,
+                    enabled = favoriteEnabled,
+                    onToggle = { onToggleFavorite(recipe.id) },
+                )
+                StartBrew(onStart)
             }
         }
     }
 }
 
+/** Four figures divided by hairlines, exactly as the sample sets them. */
 @Composable
-private fun FeaturedCopy(
-    recipe: RecipeWire,
-    onOpen: (String) -> Unit,
-    modifier: Modifier = Modifier,
-) {
+private fun Figures(facts: RecipeFacts, modifier: Modifier = Modifier) {
+    val colors = CuppaTheme.colors
+    val type = CuppaTheme.type
+    val figures = featuredFigures(facts)
+
+    Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+        figures.forEachIndexed { index, (value, label) ->
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(CuppaSpace.hairline),
+            ) {
+                Text(text = value, style = type.figureSm, color = colors.ink)
+                Text(text = label, style = type.label, color = colors.mutedInk)
+            }
+            if (index < figures.lastIndex) {
+                Box(
+                    Modifier
+                        .padding(horizontal = 2.dp)
+                        .width(1.dp)
+                        .height(40.dp)
+                        .background(colors.hairline),
+                )
+            }
+        }
+    }
+}
+
+/** The featured card's tinted glass capsule, not the solid accent button. */
+@Composable
+private fun StartBrew(onStart: () -> Unit) {
     val colors = CuppaTheme.colors
     val type = CuppaTheme.type
 
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(CuppaSpace.s12),
+    Row(
+        modifier = Modifier
+            .defaultMinSize(minHeight = CuppaTarget.min)
+            .clip(CuppaShape.chip)
+            .background(colors.accentFill.copy(alpha = 0.30f))
+            .border(1.dp, Color.White.copy(alpha = 0.28f), CuppaShape.chip)
+            .clickable(onClick = onStart)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(CuppaSpace.s8),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = stringResource(R.string.explorer_featured_label),
-            style = type.meta,
-            color = colors.mutedInk,
+        CuppaIcon(
+            icon = CuppaIcons.Clock,
+            tint = colors.ink,
+            modifier = Modifier.size(15.dp),
         )
         Text(
-            text = recipe.title,
-            style = type.recipeTitle,
+            text = stringResource(R.string.explorer_start_brew),
+            style = type.control,
             color = colors.ink,
         )
-        BrewersRule()
-        Text(text = recipe.summary, style = type.body, color = colors.secondaryInk)
-        RecipeMeta(recipe)
     }
 }

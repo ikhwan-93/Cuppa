@@ -41,7 +41,10 @@ data class CuppaType(
     val body: TextStyle,
     val control: TextStyle,
     val meta: TextStyle,
+    val label: TextStyle,
     val figure: TextStyle,
+    val figureSm: TextStyle,
+    val figureLine: TextStyle,
     val live: TextStyle,
     val numericInline: TextStyle,
 )
@@ -87,19 +90,25 @@ fun cuppaType(width: CuppaWidth): CuppaType {
 
     return CuppaType(
         wordmark = playfair(
-            size = if (regular) 28 else 24,
-            line = if (regular) 32 else 28,
+            size = 28,
+            line = 32,
             tracking = -0.015f,
             weight = FontWeight.SemiBold,
         ),
         display = playfair(if (regular) 56 else 36, if (regular) 64 else 44, -0.025f),
-        recipeTitle = playfair(if (regular) 44 else 32, if (regular) 52 else 40, -0.020f),
-        section = playfair(if (regular) 28 else 24, if (regular) 36 else 32, -0.010f),
-        cardTitle = playfair(if (regular) 24 else 20, if (regular) 32 else 28, 0f),
+        recipeTitle = playfair(if (regular) 44 else 24, if (regular) 52 else 30, -0.020f),
+        section = playfair(if (regular) 28 else 20, if (regular) 36 else 26, -0.010f),
+        cardTitle = playfair(if (regular) 24 else 16, if (regular) 32 else 22, 0f),
         body = manrope(16, 24, FontWeight.Normal),
-        control = manrope(14, 20, FontWeight.SemiBold),
-        meta = manrope(12, 16, FontWeight.Medium, 0.015f),
-        figure = manrope(if (regular) 24 else 22, 32, FontWeight.Medium, numeric = true),
+        control = manrope(if (regular) 14 else 13, if (regular) 20 else 18, FontWeight.SemiBold),
+        meta = manrope(if (regular) 12 else 11, if (regular) 16 else 15, FontWeight.Medium, 0.015f),
+        // The tiny caption under a featured figure (`Coffee`, `Water`).
+        label = manrope(if (regular) 10 else 9, if (regular) 14 else 12, FontWeight.Medium, 0.02f),
+        figure = manrope(if (regular) 24 else 22, if (regular) 32 else 30, FontWeight.Medium, numeric = true),
+        // The four figures across the featured card; measured 23 px at 2x.
+        figureSm = manrope(if (regular) 18 else 16, if (regular) 24 else 22, FontWeight.Medium, numeric = true),
+        // The inline figure line on a list card.
+        figureLine = manrope(if (regular) 14 else 13, if (regular) 20 else 18, FontWeight.Medium, numeric = true),
         live = manrope(
             if (regular) 64 else 48,
             if (regular) 72 else 56,
