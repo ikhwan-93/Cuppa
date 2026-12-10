@@ -25,8 +25,8 @@ extension Color {
 enum CuppaPalette {
     // Canvas â€” a vertical gradient from `canvasTop` at the top to `canvas` at
     // the bottom, with three ambient pools above it.
-    static let canvasTop = Color(hex: 0x0B1538)
-    static let canvas = Color(hex: 0x123167)
+    static let canvasTop = Color(hex: 0x123167)
+    static let canvas = Color(hex: 0x0B1538)
 
     /// The reference's upper half is a horizontal ramp from near the left edge
     /// to a bright peak in the upper right; its lower half is almost untouched
