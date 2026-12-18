@@ -95,15 +95,17 @@ private struct CuppaGlassFace: View {
             CuppaBlur()
             role.fill
         }
-        .clipShape(role.shape)
-        .overlay {
-            role.shape.stroke(CuppaPalette.glassLine, lineWidth: 1)
-        }
+        // The top specular sits inside the shape, never as a straight bar
+        // across a capsule's rounded ends.
         .overlay(alignment: .top) {
             Rectangle()
                 .fill(Color.white.opacity(0.22))
                 .frame(height: 1)
-                .padding(.horizontal, role.radius >= CuppaShapes.pill ? 14 : role.radius * 0.6)
+                .padding(.horizontal, role.radius >= CuppaShapes.pill ? 18 : role.radius * 0.6)
+        }
+        .clipShape(role.shape)
+        .overlay {
+            role.shape.stroke(CuppaPalette.glassLine, lineWidth: 1)
         }
         .compositingGroup()
         .shadow(color: .black.opacity(role.shadowAlpha), radius: role.shadowRadius, y: role.shadowY)
@@ -115,6 +117,27 @@ extension View {
     func cuppaGlass(_ role: CuppaGlassRole = .surface) -> some View {
         background { CuppaGlassFace(role: role) }
     }
+
+    /// Paints the navy canvas behind a screen. NavigationStack, List and Form
+    /// each install an opaque system background in dark mode, so every screen
+    /// root paints the canvas itself; the outer ZStack alone is covered.
+    func cuppaBackdrop() -> some View {
+        background { CanvasBackdrop().ignoresSafeArea() }
+    }
+}
+
+/// Press feedback from doc 01: scale to 0.98 over 100 ms with the standard
+/// ease, no reflow, plus a small face highlight. Used by every tappable glass
+/// control, card and nav item.
+struct CuppaPressStyle: ButtonStyle {
+    var scale: CGFloat = 0.98
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? scale : 1)
+            .brightness(configuration.isPressed ? 0.06 : 0)
+            .opacity(configuration.isPressed ? 0.92 : 1)
+            .animation(.easeOut(duration: 0.10), value: configuration.isPressed)
+    }
 }
 
 /// The canvas: a vertical navy gradient with the reference's three ambient
@@ -123,43 +146,48 @@ extension View {
 /// `body::before` layer.
 struct CanvasBackdrop: View {
     var body: some View {
-        Canvas(opaque: true, rendersAsynchronously: false) { context, size in
-            context.fill(
-                Path(CGRect(origin: .zero, size: size)),
-                with: .linearGradient(
-                    Gradient(colors: [CuppaPalette.canvasTop, CuppaPalette.canvas]),
-                    startPoint: CGPoint(x: size.width / 2, y: 0),
-                    endPoint: CGPoint(x: size.width / 2, y: size.height)
-                )
+        // A plain gradient view, not a `Canvas(opaque: true)`: on device the
+        // opaque Canvas painted black outside the simulator and the system
+        // NavigationStack background hid it. A layered gradient plus blurred
+        // radial glows is the same navy ramp and three pools, and paints in
+        // every context.
+        ZStack {
+            LinearGradient(
+                colors: [CuppaPalette.canvasTop, CuppaPalette.canvas],
+                startPoint: .top,
+                endPoint: .bottom
             )
-            for pool in CuppaPalette.ambientPools {
-                Self.draw(pool, into: &context, size: size)
+            GeometryReader { proxy in
+                let size = proxy.size
+                ZStack {
+                    ForEach(CuppaPalette.ambientPools.indices, id: \.self) { index in
+                        let pool = CuppaPalette.ambientPools[index]
+                        Circle()
+                            .fill(
+                                RadialGradient(
+                                    stops: [
+                                        .init(color: pool.color.opacity(pool.alpha), location: 0),
+                                        .init(color: pool.color.opacity(0), location: pool.stop),
+                                        .init(color: pool.color.opacity(0), location: 1),
+                                    ],
+                                    center: .center,
+                                    startRadius: 0,
+                                    endRadius: pool.radiusY * size.height
+                                )
+                            )
+                            .frame(width: pool.radiusX * size.width * 2,
+                                   height: pool.radiusY * size.height * 2)
+                            .blur(radius: 18)
+                            .position(x: pool.centerX * size.width, y: pool.centerY * size.height)
+                    }
+                }
+                .frame(width: size.width, height: size.height)
+                .clipped()
             }
         }
         .background(CuppaPalette.canvas)
         .ignoresSafeArea()
         .allowsHitTesting(false)
         .accessibilityHidden(true)
-    }
-
-    /// A CSS `radial-gradient(rx ry at cx cy)` is an ellipse whose radii are
-    /// fractions of the viewport. Draw a circular gradient of radius `ry` and
-    /// scale the horizontal axis, which reproduces the ellipse exactly.
-    private static func draw(_ pool: CuppaPalette.AmbientPool, into context: inout GraphicsContext, size: CGSize) {
-        let radiusY = pool.radiusY * size.height
-        guard radiusY > 0 else { return }
-        let radiusX = pool.radiusX * size.width
-        context.drawLayer { layer in
-            layer.translateBy(x: pool.centerX * size.width, y: pool.centerY * size.height)
-            layer.scaleBy(x: radiusX / radiusY, y: 1)
-            let gradient = Gradient(stops: [
-                .init(color: pool.color.opacity(pool.alpha), location: 0),
-                .init(color: pool.color.opacity(0), location: pool.stop),
-            ])
-            layer.fill(
-                Path(ellipseIn: CGRect(x: -radiusY, y: -radiusY, width: radiusY * 2, height: radiusY * 2)),
-                with: .radialGradient(gradient, center: .zero, startRadius: 0, endRadius: radiusY)
-            )
-        }
     }
 }

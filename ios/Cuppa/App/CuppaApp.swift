@@ -1,14 +1,22 @@
 import SwiftUI
+import Observation
 
 @main struct CuppaApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     var body: some Scene { WindowGroup { RootView() } }
 }
 
+/// Tracks whether a pushed screen (recipe detail) is on top so the floating
+/// pill can step aside and a screen's own bottom action stays reachable.
+@MainActor @Observable final class NavChrome {
+    var detailOpen = false
+}
+
 struct RootView: View {
     @State private var library = LibraryStore()
     @State private var account = AccountStore()
     @State private var brew = BrewStore()
+    @State private var chrome = NavChrome()
     @Environment(\.scenePhase) private var scenePhase
     @State private var catalog: [Recipe]?
     @State private var failed = false
@@ -25,37 +33,45 @@ struct RootView: View {
             CanvasBackdrop()
 
             selectedTab
+                .background(Color.clear)
                 .safeAreaInset(edge: .bottom, spacing: 0) {
-                    Color.clear.frame(height: brew.active ? 130 : 82)
+                    Color.clear.frame(height: chrome.detailOpen ? 0 : (brew.active ? 130 : 82))
                 }
 
-            VStack(spacing: 8) {
-                if brew.active {
-                    Button {
-                        brew.presented = true
-                    } label: {
-                        Label("Return to brew", systemImage: "timer")
-                            .font(.custom("Manrope-SemiBold", size: 13, relativeTo: .subheadline))
-                            .foregroundStyle(CuppaPalette.ink)
-                            .padding(.horizontal, 18)
-                            .padding(.vertical, 10)
-                            .cuppaGlass(.pill)
+            if !chrome.detailOpen {
+                VStack(spacing: 8) {
+                    if brew.active {
+                        Button {
+                            brew.presented = true
+                        } label: {
+                            Label("Return to brew", systemImage: "timer")
+                                .font(.custom("Manrope-SemiBold", size: 13, relativeTo: .subheadline))
+                                .foregroundStyle(CuppaPalette.ink)
+                                .padding(.horizontal, 18)
+                                .padding(.vertical, 10)
+                                .cuppaGlass(.pill)
+                        }
+                        .buttonStyle(CuppaPressStyle())
                     }
-                    .buttonStyle(.plain)
+                    CuppaPillNav(tabs: tabs, selection: $tab)
                 }
-                CuppaPillNav(tabs: tabs, selection: $tab)
+                // The sample's pill is ~76% of the screen, centred, not a
+                // full-width bar: 42 units of inset at 360 wide gives 276.
+                .padding(.horizontal, CuppaLayout.navInset)
+                .padding(.bottom, 8)
+                .transition(.opacity.combined(with: .move(edge: .bottom)))
             }
-            // The sample's pill is ~76% of the screen, centred, not a
-            // full-width bar: 42 units of inset at 360 wide gives 276.
-            .padding(.horizontal, CuppaLayout.navInset)
-            .padding(.bottom, 8)
         }
+        .animation(.easeOut(duration: 0.18), value: chrome.detailOpen)
         .tint(CuppaPalette.accentInk)
         .environment(library)
         .environment(brew)
         .environment(account)
+        .environment(chrome)
         .preferredColorScheme(.dark)
-        .sheet(isPresented: $brew.presented) { BrewView().environment(brew) }
+        .sheet(isPresented: $brew.presented) {
+            BrewView().environment(brew).presentationBackground(CuppaPalette.canvas)
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { brew.reconcile(); brew.reconcileNotifications(); Task { await account.refresh(library: library) } }
             else { brew.persist() }
@@ -98,11 +114,13 @@ struct RootView: View {
                     else if failed {
                         ContentUnavailableView("Catalog unavailable", systemImage: "book.closed")
                             .foregroundStyle(CuppaPalette.secondaryInk)
+                            .cuppaBackdrop()
                     }
                     else {
                         ProgressView("Opening catalog")
                             .foregroundStyle(CuppaPalette.secondaryInk)
                             .tint(CuppaPalette.accentInk)
+                            .cuppaBackdrop()
                     }
                 }
                 .toolbarBackground(.hidden, for: .navigationBar)

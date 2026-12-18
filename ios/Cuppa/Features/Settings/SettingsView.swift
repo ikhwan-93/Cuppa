@@ -75,6 +75,7 @@ struct SettingsView: View {
         }
         .navigationTitle("Settings")
         .scrollContentBackground(.hidden)
+        .cuppaBackdrop()
         .onChange(of: sound) { brew.reconcileNotifications() }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
             guard case .success(let url) = result else { return }

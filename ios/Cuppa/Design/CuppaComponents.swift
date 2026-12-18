@@ -123,7 +123,7 @@ struct GlassIconButton: View {
                 .frame(width: CuppaLayout.headerTap, height: CuppaLayout.headerTap)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(CuppaPressStyle())
         .accessibilityLabel(label)
     }
 }
@@ -137,6 +137,7 @@ struct CuppaSegmentedControl<Value: Hashable>: View {
     let label: (Value) -> String
     @Binding var selection: Value
     var compact = false
+    @Namespace private var thumb
 
     private var segmentHeight: CGFloat {
         compact ? CuppaLayout.compactControlHeight : CuppaLayout.controlHeight
@@ -147,7 +148,9 @@ struct CuppaSegmentedControl<Value: Hashable>: View {
             ForEach(options, id: \.self) { option in
                 let selected = selection == option
                 Button {
-                    withAnimation(.easeOut(duration: 0.14)) { selection = option }
+                    withAnimation(.spring(response: 0.30, dampingFraction: 0.84)) {
+                        selection = option
+                    }
                 } label: {
                     Text(label(option))
                         .font(.custom(selected ? "Manrope-SemiBold" : "Manrope-Medium",
@@ -168,14 +171,23 @@ struct CuppaSegmentedControl<Value: Hashable>: View {
                                     .fill(CuppaPalette.selected)
                                     .overlay {
                                         Capsule(style: .continuous)
-                                            .strokeBorder(Color.white.opacity(0.35), lineWidth: 1)
+                                            .strokeBorder(
+                                                LinearGradient(
+                                                    colors: [Color.white.opacity(0.55),
+                                                             Color.white.opacity(0.24)],
+                                                    startPoint: .top,
+                                                    endPoint: .bottom
+                                                ),
+                                                lineWidth: 1
+                                            )
                                     }
                                     .shadow(color: CuppaPalette.accentInk.opacity(0.20), radius: 8, y: 2)
+                                    .matchedGeometryEffect(id: "segment-thumb", in: thumb)
                             }
                         }
                         .contentShape(Capsule(style: .continuous))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(CuppaPressStyle(scale: 0.96))
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
@@ -224,7 +236,7 @@ struct StartBrewButton: View {
             }
             .contentShape(Capsule(style: .continuous))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(CuppaPressStyle(scale: 0.96))
         .accessibilityLabel("Start brew")
     }
 }
@@ -355,7 +367,7 @@ struct FeaturedRecipeCard: View {
                             .multilineTextAlignment(.leading)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(CuppaPressStyle(scale: 0.98))
 
                     if !chip.isEmpty {
                         Text(chip)
@@ -378,7 +390,7 @@ struct FeaturedRecipeCard: View {
                     }
 
                     figures
-                        .padding(.top, 14)
+                        .padding(.top, 12)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -404,7 +416,7 @@ struct FeaturedRecipeCard: View {
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(CuppaPressStyle(scale: 0.9))
                 .accessibilityLabel((favorite ? "Unfavorite " : "Favorite ") + recipe.title)
                 StartBrewButton(action: onStart)
             }
@@ -414,8 +426,8 @@ struct FeaturedRecipeCard: View {
         .contentShape(RoundedRectangle(cornerRadius: CuppaShapes.featured, style: .continuous))
     }
 
-    /// Four figures divided by hairlines, exactly as the sample sets them:
-    /// each column takes an equal share of the space left of the brewer art.
+    /// The four figures across the featured card, each column an equal share
+    /// of the space left of the brewer art.
     private var figures: some View {
         let columns: [(String, String)] = [
             (facts.dose, "Coffee"),
@@ -503,58 +515,71 @@ struct CuppaTab: Identifiable {
 struct CuppaPillNav: View {
     let tabs: [CuppaTab]
     @Binding var selection: Int
+    @Namespace private var pillSpace
 
     var body: some View {
         HStack(spacing: 0) {
             ForEach(tabs) { tab in
                 let selected = selection == tab.id
                 Button {
-                    withAnimation(.easeOut(duration: 0.14)) { selection = tab.id }
+                    withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) {
+                        selection = tab.id
+                    }
                 } label: {
-                    VStack(spacing: 2) {
+                    VStack(spacing: 1.5) {
                         ZStack {
                             if selected {
                                 Circle()
                                     .fill(
                                         LinearGradient(
-                                            colors: [Color(hex: 0x9CE1F9), CuppaPalette.accentInk],
-                                            startPoint: .topLeading,
-                                            endPoint: .bottomTrailing
+                                            colors: [Color(hex: 0xB9EDFF), Color(hex: 0x7BD6FF), Color(hex: 0x4FB6F5)],
+                                            startPoint: .top,
+                                            endPoint: .bottom
                                         )
                                     )
-                                    .overlay {
-                                        Circle().strokeBorder(Color.white.opacity(0.45), lineWidth: 0.5)
-                                    }
                                     .shadow(color: CuppaPalette.accentInk.opacity(0.45), radius: 4)
+                                    .matchedGeometryEffect(id: "nav-disc", in: pillSpace)
                             }
                             Image(systemName: tab.systemName)
-                                .font(.system(size: selected ? 12 : 16,
-                                              weight: selected ? .semibold : .medium))
+                                .font(.system(size: selected ? 12 : 15,
+                                              weight: selected ? .semibold : .regular))
                                 .foregroundStyle(selected ? CuppaPalette.onAccent : CuppaPalette.mutedInk)
                         }
                         .frame(width: CuppaLayout.navDisc, height: CuppaLayout.navDisc)
 
                         Text(tab.title)
-                            .font(.custom("Manrope-Medium", size: 10, relativeTo: .caption2))
-                            .fontWeight(selected ? .semibold : .medium)
-                            .foregroundStyle(selected ? CuppaPalette.accentInk : CuppaPalette.mutedInk)
+                            .font(.custom(selected ? "Manrope-SemiBold" : "Manrope-Medium",
+                                          size: 10,
+                                          relativeTo: .caption2))
+                            .foregroundStyle(selected ? Color(hex: 0x9ED8FB) : CuppaPalette.mutedInk)
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
                     }
+                    // Sample: pill 276 x 48.5, item 40.5 inside 4-unit padding.
                     .frame(maxWidth: .infinity, minHeight: CuppaLayout.navItemHeight)
                     .background {
                         if selected {
                             Capsule(style: .continuous)
-                                .fill(CuppaPalette.recessed)
+                                .fill(Color.rgba(0x8FA8E8, 0.16))
                                 .overlay {
                                     Capsule(style: .continuous)
-                                        .strokeBorder(Color.white.opacity(0.40), lineWidth: 1)
+                                        .strokeBorder(
+                                            LinearGradient(
+                                                colors: [Color.white.opacity(0.46),
+                                                         Color(hex: 0x9CC7FF).opacity(0.18),
+                                                         Color.white.opacity(0.26)],
+                                                startPoint: .topLeading,
+                                                endPoint: .bottomTrailing
+                                            ),
+                                            lineWidth: 1
+                                        )
                                 }
+                                .matchedGeometryEffect(id: "nav-oval", in: pillSpace)
                         }
                     }
                     .contentShape(Capsule(style: .continuous))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(CuppaPressStyle(scale: 0.96))
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }

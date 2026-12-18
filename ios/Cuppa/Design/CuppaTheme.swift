@@ -111,7 +111,7 @@ enum CuppaLayout {
     static let listCardPaddingV: CGFloat = 10
 
     static let navInset: CGFloat = 42
-    static let navItemHeight: CGFloat = 44
+    static let navItemHeight: CGFloat = 40
     static let navPadding: CGFloat = 4
     static let navDisc: CGFloat = 21
 }

@@ -61,6 +61,7 @@ struct LibraryView: View {
         }
         .navigationTitle(RecipeCopy.customHeading)
         .scrollContentBackground(.hidden)
+        .cuppaBackdrop()
         .toolbar { Button(RecipeCopy.addRecipe) { creating = true }.disabled(!library.available) }
         .sheet(isPresented: $creating) { RecipeEditor(recipe: RecipeEditor.blank(), duplicate: false) }
         .sheet(item: $editing) { RecipeEditor(recipe: $0, duplicate: false) }
@@ -262,6 +263,9 @@ struct RecipeEditor: View {
                 }
                 if let saveError { Text(saveError).foregroundStyle(.red) }
             }
+            .scrollContentBackground(.hidden)
+            .cuppaBackdrop()
+            .toolbarBackground(.hidden, for: .navigationBar)
             .onChange(of: draft.title) { dirty = true }
             .onChange(of: doseText) { _, value in
                 let clamped = DoseField.clamp(value)

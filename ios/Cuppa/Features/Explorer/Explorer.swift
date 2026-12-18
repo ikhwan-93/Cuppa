@@ -86,7 +86,7 @@ struct Explorer: View {
                         } label: {
                             RecipeListCard(recipe: recipe)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(CuppaPressStyle(scale: 0.985))
 
                         Button {
                             toggleFavorite(recipe)
@@ -99,7 +99,7 @@ struct Explorer: View {
                                 .frame(width: 44, height: 44)
                                 .contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(CuppaPressStyle(scale: 0.9))
                         .padding(6)
                         .accessibilityLabel((favorites.contains(recipe.id) ? "Unfavorite " : "Favorite ")
                                             + recipe.title)
@@ -111,6 +111,7 @@ struct Explorer: View {
             .padding(.bottom, 20)
         }
         .scrollIndicators(.hidden)
+        .cuppaBackdrop()
         .toolbar(.hidden, for: .navigationBar)
     }
 
