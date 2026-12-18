@@ -11,7 +11,10 @@ on:
 permissions:
   contents: read
 env:
-  DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+  # The macos-26 image is arm64-only and was cancelled four times on runner
+  # acquisition. macos-15 is an Intel image with Xcode 26.3 and iOS 26.2
+  # simulators, which covers this project's iOS 17 target.
+  DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
   # Every Swift test method in ios/CuppaTests must run; a silent "0 tests"
   # pass is a failure. Bump this together with any test added or removed.
   # 48 after the explorer layout test joined the suite.
@@ -20,7 +23,7 @@ env:
   EXPECTED_TESTS: '48'
 jobs:
   verify:
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
