@@ -15,6 +15,7 @@ env:
   # Every Swift test method in ios/CuppaTests must run; a silent "0 tests"
   # pass is a failure. Bump this together with any test added or removed.
   # 48 after the explorer layout test joined the suite.
+  # Re-run: previous attempt cancelled before runner acquisition.
   EXPECTED_TESTS: '48'
 jobs:
   verify:
