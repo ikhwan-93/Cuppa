@@ -1,6 +1,6 @@
 {
   "note": "Validation vectors from docs/02-DATA-SCHEMA.md.",
-  "expectCatalogEntries": 18,
+  "expectCatalogEntries": 20,
   "releaseEntryRange": [16, 20],
   "invalid": [
     {

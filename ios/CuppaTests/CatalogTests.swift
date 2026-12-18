@@ -5,7 +5,7 @@ import UIKit
 final class CatalogTests: XCTestCase {
     func testSharedSeed() throws {
         let recipes = try Catalog.bundled()
-        XCTAssertEqual(recipes.count, 18)
+        XCTAssertEqual(recipes.count, 20)
         XCTAssertEqual(recipes.first?.id, "hoffmann-ultimate-v60")
         XCTAssertEqual(recipes.first?.method.stages?.last?.atSeconds, 105)
         XCTAssertEqual(recipes.first { $0.id == "cortado" }?.method.milkMl, 45)

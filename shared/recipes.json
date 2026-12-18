@@ -66,6 +66,18 @@
       "provenance": {"kind": "published-baseline", "note": "Stumptown publishes the input weights, pour starts and four-minute check, and suggests water just off the boil (about 205 °F). Cuppa uses a lower 94 °C guide temperature as its starting point.", "sources": [{"title": "Brew Guide: Chemex", "publisher": "Stumptown Coffee Roasters", "url": "https://www.stumptowncoffee.com/pages/brew-guide-chemex"}]}
     },
     {
+      "id": "hario-switch-steep-release", "title": "Hario Switch Steep & Release", "summary": "A steeped V60 that drains through paper for body and clarity.",
+      "category": "pour-over", "temperature": "hot", "doseGrams": 15,
+      "method": {"brewer": "v60", "hotWaterGrams": 250, "waterTempCelsius": 93, "grind": "medium", "durationSeconds": 180, "stages": [
+        {"atSeconds": 0, "kind": "pour", "label": "Bloom", "instruction": "With the valve closed, wet the bed evenly.", "cumulativeWaterGrams": 50},
+        {"atSeconds": 30, "kind": "pour", "label": "Fill", "instruction": "Pour to the full target; the valve stays shut so the coffee steeps.", "cumulativeWaterGrams": 250},
+        {"atSeconds": 120, "kind": "action", "label": "Open the valve", "instruction": "Open the switch and give the cone a gentle swirl as it drains."}
+      ]},
+      "preparation": ["Rinse the filter with the valve open, discard the water, then close the valve.", "Add the grounds, level the bed and tare the scale."],
+      "assembly": ["Let the brewer drain fully, then remove it from the server."],
+      "provenance": {"kind": "published-baseline", "note": "Hario publishes the 15 g dose, 250 g water, 50 g bloom, the 30 s and 2:00 cues and a 3:00 finish. Its temperature range is 92–94 °C; Cuppa selects 93 °C.", "sources": [{"title": "How to Brew with the Hario V60 Switch", "publisher": "Hario UK", "url": "https://www.hario.co.uk/pages/brew-guides/switch"}]}
+    },
+    {
       "id": "philocoffea-iced-v60", "title": "Japanese Iced V60", "summary": "Five small pours flash-chill onto weighed ice.",
       "category": "pour-over", "temperature": "iced", "doseGrams": 20,
       "method": {"brewer": "v60", "hotWaterGrams": 120, "iceGrams": 80, "waterTempCelsius": 94, "grind": "medium-fine", "durationSeconds": 150, "stages": [
@@ -112,6 +124,14 @@
       "method": {"yieldGrams": 24, "waterTempCelsius": 93, "shotTargetSeconds": 25},
       "preparation": ["Preheat the machine and cup. Grind into a dry basket, distribute, tamp level and tare the cup."], "assembly": ["Serve immediately in a warm demitasse."],
       "provenance": {"kind": "adaptation", "note": "The dish source uses an 18 g double dose but measures output by volume and gives a different time. Cuppa selects a shorter weighed yield of 24 g and a 25-second check.", "sources": [{"title": "Ristretto", "publisher": "A Couple Cooks", "url": "https://www.acouplecooks.com/ristretto/"}]}
+    },
+    {
+      "id": "blue-bottle-ristretto", "title": "Blue Bottle Ristretto", "summary": "A short pull with a dense, sweet texture.",
+      "category": "espresso", "temperature": "hot", "doseGrams": 20,
+      "method": {"yieldGrams": 22, "waterTempCelsius": 93, "shotTargetSeconds": 33},
+      "preparation": ["Preheat the machine for at least 30 minutes, then flush the group head.", "Grind extra-fine into the basket, level, tamp level and place the cup on a scale."],
+      "assembly": ["Serve immediately in a warm demitasse."],
+      "provenance": {"kind": "published-baseline", "note": "Blue Bottle publishes the 20 g dose, 22 g yield and a 28–38 s pull. Cuppa uses the midpoint of that range as the timer target; the temperature is Cuppa's default.", "sources": [{"title": "Espresso, Short Pull Brew Guide", "publisher": "Blue Bottle Coffee", "url": "https://bluebottlecoffee.com/us/eng/brew-guides/espresso"}]}
     },
     {
       "id": "cortado", "title": "Cortado", "summary": "A short espresso drink with softly textured milk.", "category": "espresso", "temperature": "hot", "doseGrams": 18,

@@ -18,7 +18,7 @@ mojibake under PowerShell; use `->` and `-`.
 
 - **Cuppa** brews coffee: web app (`web/`, Next.js), Android (`android/`), iOS (`ios/`
   branch in a worktree at `C:\Users\Ikhwan\.local\share\opencode\worktree\6b85ee\ios`).
-- The **shared catalog** is `shared/recipes.json`, 18 recipes, single source of truth.
+- The **shared catalog** is `shared/recipes.json`, 20 recipes, single source of truth.
 - Specs: `docs/00-ARCHITECTURE.md` through `docs/06-UNSLOP-QA-CHECKLIST.md`.
 - **Never** change a recipe's weights, times or source labels. Flag problems with
   evidence instead (decided and implemented 2026-12-08, see section 5; one video watch open).

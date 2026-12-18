@@ -36,7 +36,7 @@ describe('validateCatalog', () => {
     expect(result.ok).toBe(true);
   });
 
-  test('the seed holds exactly 18 curated entries', () => {
+  test('the seed holds exactly 20 curated entries', () => {
     const result = validateCatalog(seedRaw);
     expect(result.ok).toBe(true);
     if (result.ok) expect(result.value.recipes.length).toBe(validationFixture.expectCatalogEntries);
