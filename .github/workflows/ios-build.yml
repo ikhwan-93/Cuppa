@@ -14,6 +14,7 @@ env:
   DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
   # Every Swift test method in ios/CuppaTests must run; a silent "0 tests"
   # pass is a failure. Bump this together with any test added or removed.
+  # 48 after the explorer layout test joined the suite.
   EXPECTED_TESTS: '48'
 jobs:
   verify:
