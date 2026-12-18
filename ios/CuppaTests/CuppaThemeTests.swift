@@ -7,12 +7,14 @@ import UIKit
 /// the native tokens to the values the web palette was measured against, so the
 /// three platforms cannot drift apart silently.
 final class CuppaThemeTests: XCTestCase {
+    @MainActor
     private func components(_ color: Color) -> (CGFloat, CGFloat, CGFloat, CGFloat) {
         var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
         XCTAssertTrue(UIColor(color).getRed(&red, green: &green, blue: &blue, alpha: &alpha))
         return (red, green, blue, alpha)
     }
 
+    @MainActor
     func testCanvasAndInkMatchTheReference() {
         // The sample is lighter at the top (#123168 at y=4) and darker at the
         // bottom (#0B1433), so `canvasTop` is the light end. Asserting both
@@ -43,6 +45,7 @@ final class CuppaThemeTests: XCTestCase {
         XCTAssertEqual(muted.2, 0xDE / 255, accuracy: 0.005)
     }
 
+    @MainActor
     func testGlassFillsMatchDoc01() {
         let surface = components(CuppaPalette.surfaceFill)
         XCTAssertEqual(surface.0, 0x5A / 255, accuracy: 0.005)

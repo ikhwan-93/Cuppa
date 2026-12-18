@@ -73,7 +73,7 @@ struct Explorer: View {
 
                 if results.isEmpty {
                     Text("No recipes match these filters.")
-                        .cuppaType(.body)
+                        .cuppaType(CuppaType.body)
                         .foregroundStyle(CuppaPalette.mutedInk)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.vertical, 24)
@@ -117,7 +117,7 @@ struct Explorer: View {
     private var header: some View {
         HStack(alignment: .center, spacing: 10) {
             Text("Cuppa")
-                .cuppaType(.wordmark)
+                .cuppaType(CuppaType.wordmark)
                 .foregroundStyle(CuppaPalette.ink)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 8)

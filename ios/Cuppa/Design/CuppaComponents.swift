@@ -318,7 +318,7 @@ struct FeaturedRecipeCard: View {
                         RecipeDetail(recipe: recipe)
                     } label: {
                         Text(recipe.title)
-                            .cuppaType(.recipeTitle)
+                            .cuppaType(CuppaType.recipeTitle)
                             .foregroundStyle(CuppaPalette.ink)
                             .multilineTextAlignment(.leading)
                             .fixedSize(horizontal: false, vertical: true)
@@ -327,7 +327,7 @@ struct FeaturedRecipeCard: View {
 
                     if !chip.isEmpty {
                         Text(chip)
-                            .cuppaType(.meta)
+                            .cuppaType(CuppaType.meta)
                             .foregroundStyle(CuppaPalette.secondaryInk)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 4)
@@ -351,7 +351,7 @@ struct FeaturedRecipeCard: View {
 
             HStack(alignment: .center, spacing: 10) {
                 Text(facts.summaryLine)
-                    .cuppaType(.meta)
+                    .cuppaType(CuppaType.meta)
                     .foregroundStyle(CuppaPalette.secondaryInk)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 6)
@@ -385,11 +385,11 @@ struct FeaturedRecipeCard: View {
             ForEach(columns.indices, id: \.self) { index in
                 VStack(alignment: .leading, spacing: 2) {
                     Text(columns[index].0)
-                        .cuppaType(.figureSm)
+                        .cuppaType(CuppaType.figureSm)
                         .monospacedDigit()
                         .foregroundStyle(CuppaPalette.ink)
                     Text(columns[index].1)
-                        .cuppaType(.label)
+                        .cuppaType(CuppaType.label)
                         .foregroundStyle(CuppaPalette.mutedInk)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -413,7 +413,7 @@ struct RecipeListCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(recipe.title)
-                .cuppaType(.cardTitle)
+                .cuppaType(CuppaType.cardTitle)
                 .foregroundStyle(CuppaPalette.ink)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
@@ -421,12 +421,12 @@ struct RecipeListCard: View {
 
             // Title, summary, then the derived figure line, as the sample does.
             Text(recipe.summary)
-                .cuppaType(.meta)
+                .cuppaType(CuppaType.meta)
                 .foregroundStyle(CuppaPalette.secondaryInk)
                 .fixedSize(horizontal: false, vertical: true)
 
             Text(facts.figureLine)
-                .cuppaType(.figureLine)
+                .cuppaType(CuppaType.figureLine)
                 .monospacedDigit()
                 .foregroundStyle(CuppaPalette.secondaryInk)
                 .padding(.top, 2)
