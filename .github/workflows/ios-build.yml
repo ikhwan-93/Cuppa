@@ -16,6 +16,7 @@ env:
   # pass is a failure. Bump this together with any test added or removed.
   # 48 after the explorer layout test joined the suite.
   # Re-run: previous attempt cancelled before runner acquisition.
+  # Retry 2: macOS runner capacity failure again.
   EXPECTED_TESTS: '48'
 jobs:
   verify:
