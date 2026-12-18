@@ -1,6 +1,7 @@
 package com.cuppa.coffee.core.model
 
 import com.cuppa.coffee.testing.Fixtures
+import com.cuppa.coffee.testing.ValidationFixture
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
@@ -14,9 +15,14 @@ import org.junit.Test
 class WireModelsTest {
 
     @Test
-    fun catalogDecodesWithSchemaVersionOneAndEighteenRecipes() {
+    fun catalogDecodesWithSchemaVersionOneAndTheExpectedRecipeCount() {
         assertEquals(1, Fixtures.catalog.schemaVersion)
-        assertEquals(18, Fixtures.catalog.recipes.size)
+        // Derived from the shared fixture rather than pinned: the catalog grows
+        // every few releases and a literal here went stale twice.
+        val expected = Fixtures.FixtureJson
+            .decodeFromString(ValidationFixture.serializer(), Fixtures.text("validation.json"))
+            .expectCatalogEntries
+        assertEquals(expected, Fixtures.catalog.recipes.size)
     }
 
     @Test

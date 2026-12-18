@@ -133,10 +133,12 @@ class ValidateDocumentsTest {
         val tampered = catalogWithRecipes(catalogRecipes().map { patchMethod(it, "hoffmann-ultimate-v60", "cocoaGrams" to JsonPrimitive(5.0)) })
         assertIssue(issuesOf(validateCatalog(tampered)), "/recipes/0/method/cocoaGrams", IssueCode.INVALID_FIELD)
 
-        // Out of range on espresso. Resolve the index from the catalog rather than pinning it.
+        // Out of range on espresso. `checkQuantity` reports a value outside its
+        // bounds as OUT_OF_RANGE, matching the web validator and the other
+        // quantity fields; only a non-number or a finer quantum is INVALID_FIELD.
         val latteIndex = catalogRecipes().indexOfFirst { it.jsonObject.getValue("id").jsonPrimitive.content == "latte" }
         val overRange = catalogWithRecipes(catalogRecipes().map { patchMethod(it, "latte", "syrupMl" to JsonPrimitive(601.0)) })
-        assertIssue(issuesOf(validateCatalog(overRange)), "/recipes/$latteIndex/method/syrupMl", IssueCode.INVALID_FIELD)
+        assertIssue(issuesOf(validateCatalog(overRange)), "/recipes/$latteIndex/method/syrupMl", IssueCode.OUT_OF_RANGE)
     }
 
     private fun catalogRecipes(): List<JsonElement> = catalogElement.jsonObject.getValue("recipes").jsonArray
@@ -239,7 +241,7 @@ class ValidateDocumentsTest {
         val result = validateCatalogSeed(Fixtures.text("recipes.json"))
         assertTrue("expected the seed to validate, got $result", result is Result.Ok)
         val catalog = (result as Result.Ok).value
-        assertEquals(18, catalog.recipes.size)
+        assertEquals(validation.expectCatalogEntries, catalog.recipes.size)
         catalog.recipes.forEach { wire ->
             val domain = wire.toDomain()
             assertEquals(wire.id, domain.id)

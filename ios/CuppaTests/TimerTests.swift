@@ -362,24 +362,28 @@ final class TimerTests: XCTestCase {
 
     // MARK: - Spoken cues
 
-    private func announcement(_ second: Int, state: String = "running", totalSeconds: Int = 210) throws -> (key: String, text: String)? {
+    // `BrewStore` is `@MainActor`, so even its `static let` is main-actor
+    // isolated: a non-isolated helper reading `preCueLeadSeconds` does not
+    // compile under Swift 6. The helper and the tests that use it are isolated
+    // for that reason, exactly like the store tests above.
+    @MainActor private func announcement(_ second: Int, state: String = "running", totalSeconds: Int = 210) throws -> (key: String, text: String)? {
         brewCueAnnouncement(recipe: try hoffmann(), state: state, second: second,
                             totalSeconds: totalSeconds, lead: BrewStore.preCueLeadSeconds)
     }
 
-    func testSpokenCueAnnouncesAPourWhenItArrives() throws {
+    @MainActor func testSpokenCueAnnouncesAPourWhenItArrives() throws {
         let cue = try XCTUnwrap(announcement(45))
         XCTAssertEqual(cue.text, "Main pour")
         XCTAssertEqual(cue.key, "stage-1")
     }
 
-    func testSpokenCueStaysSilentAtTheStartOfTheBrew() throws {
+    @MainActor func testSpokenCueStaysSilentAtTheStartOfTheBrew() throws {
         // The first stage is the brew starting, which the Start button already
         // announced; saying the label again is noise.
         XCTAssertNil(try announcement(0))
     }
 
-    func testSpokenCueWarnsBeforeAPourAndKeepsOneKeyForTheWholeLead() throws {
+    @MainActor func testSpokenCueWarnsBeforeAPourAndKeepsOneKeyForTheWholeLead() throws {
         // Every second of the lead returns the same key, so the view announces
         // once rather than once per second.
         let first = try XCTUnwrap(announcement(42))
@@ -390,25 +394,25 @@ final class TimerTests: XCTestCase {
         XCTAssertNil(try announcement(41), "Nothing is due outside the lead")
     }
 
-    func testSpokenCueWarnsBeforeTheEndOfTheBrew() throws {
+    @MainActor func testSpokenCueWarnsBeforeTheEndOfTheBrew() throws {
         let cue = try XCTUnwrap(announcement(207))
         XCTAssertEqual(cue.text, "Brew finishing soon")
         XCTAssertNil(try announcement(203))
     }
 
-    func testSpokenCueAnnouncesTheFinish() throws {
+    @MainActor func testSpokenCueAnnouncesTheFinish() throws {
         let cue = try XCTUnwrap(announcement(210))
         XCTAssertEqual(cue.key, "finish")
         XCTAssertEqual(cue.text, "Brew finished. Check the drawdown.")
     }
 
-    func testSpokenCueNeverFiresWhilePausedOrIdle() throws {
+    @MainActor func testSpokenCueNeverFiresWhilePausedOrIdle() throws {
         XCTAssertNil(try announcement(45, state: "paused"))
         XCTAssertNil(try announcement(45, state: "idle"))
         XCTAssertNil(try announcement(45, state: "finished"))
     }
 
-    func testSpokenCueOnAnEspressoShotAnnouncesTheTarget() throws {
+    @MainActor func testSpokenCueOnAnEspressoShotAnnouncesTheTarget() throws {
         let shot = try XCTUnwrap(Catalog.bundled().first { $0.id == "double-espresso" })
         let seconds = try XCTUnwrap(shot.method.shotTargetSeconds)
         let cue = try XCTUnwrap(brewCueAnnouncement(recipe: shot, state: "running", second: seconds,

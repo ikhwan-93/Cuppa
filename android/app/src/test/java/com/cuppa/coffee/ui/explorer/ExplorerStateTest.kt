@@ -93,7 +93,7 @@ class ExplorerStateTest {
         val content = explorerContent(curated, emptyList(), emptyList(), ExplorerFilters())
 
         assertEquals(FEATURED_ID, content.featured?.id)
-        assertEquals(18, content.results.size)
+        assertEquals(curated.size, content.results.size)
         assertEquals(ZeroState.NONE, content.zeroState)
         assertTrue("the default state must carry no favourites", content.favoriteIds.isEmpty())
     }
@@ -155,7 +155,7 @@ class ExplorerStateTest {
 
         val content = explorerContent(curated, listOf(recipe), emptyList(), ExplorerFilters())
 
-        assertEquals(19, content.results.size)
+        assertEquals(curated.size + 1, content.results.size)
         assertEquals(idA(), content.results.last().id)
         assertTrue(
             "the custom recipe must follow the last curated one",
