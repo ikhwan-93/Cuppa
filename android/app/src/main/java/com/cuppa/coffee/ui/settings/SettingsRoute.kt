@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.cuppa.coffee.AppContainer
+import com.cuppa.coffee.R
 import com.cuppa.coffee.data.backup.BackupContracts
 import kotlinx.coroutines.launch
 import java.io.IOException
@@ -66,19 +67,19 @@ fun SettingsRoute(container: AppContainer) {
     val enabled = health == LibraryHealth.Ready && !state.busy && state.export == null
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Settings", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
+        Text(stringResource(R.string.nav_settings), Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
         settings?.let { current ->
-            Heading("Brew cues")
-            PreferenceSwitch("Sound", current.sound) { save { container.settings.setSound(it) } }
-            PreferenceSwitch("Haptics", current.haptics) { save { container.settings.setHaptics(it) } }
-            Text("Background cues use an ongoing notification with timer controls. Device sleep or stopping the app can delay or prevent cues.")
-            PreferenceSwitch("Background brew cues", current.backgroundCues) { enabled ->
+            Heading(stringResource(R.string.settings_brew_cues))
+            PreferenceSwitch(stringResource(R.string.settings_sound), current.sound) { save { container.settings.setSound(it) } }
+            PreferenceSwitch(stringResource(R.string.settings_haptics), current.haptics) { save { container.settings.setHaptics(it) } }
+            Text(stringResource(R.string.settings_background_cues_body))
+            PreferenceSwitch(stringResource(R.string.settings_background_cues), current.backgroundCues) { enabled ->
                 if (enabled && android.os.Build.VERSION.SDK_INT >= 33) notificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
                 else save { container.settings.setBackgroundCues(enabled) }
             }
-            if (permissionDenied || (current.backgroundCues && !com.cuppa.coffee.service.BrewTimerService.permitted(context))) Text("Background cues are off. Elapsed time will recover when you return.")
+            if (permissionDenied || (current.backgroundCues && !com.cuppa.coffee.service.BrewTimerService.permitted(context))) Text(stringResource(R.string.settings_background_cues_off))
         }
-        if (preferenceError) Text("Could not save the preference. Try again.")
+        if (preferenceError) Text(stringResource(R.string.settings_preference_error))
         HorizontalDivider()
         AccountSection(
             account = account,
@@ -89,29 +90,29 @@ fun SettingsRoute(container: AppContainer) {
             onSignOut = vm::signOut,
         )
         HorizontalDivider()
-        Heading("Manual backup")
-        Text("Backups include your custom recipe text and favorites. Nothing is uploaded by Cuppa. Clearing app data or uninstalling removes the local library; keep a manual backup to restore it.")
-        OutlinedButton(enabled = enabled, onClick = vm::prepareExport) { Text("Export backup") }
+        Heading(stringResource(R.string.settings_manual_backup))
+        Text(stringResource(R.string.settings_backup_body))
+        OutlinedButton(enabled = enabled, onClick = vm::prepareExport) { Text(stringResource(R.string.settings_export)) }
         OutlinedButton(enabled = enabled, onClick = {
             try { open.launch(BackupContracts.openDocument) } catch (_: ActivityNotFoundException) {
                 vm.dismiss("No document picker is available.")
             }
-        }) { Text("Import backup") }
+        }) { Text(stringResource(R.string.settings_import)) }
         if (state.busy) LinearProgressIndicator()
         state.message?.let { Text(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
         if (corrupt != null || health == LibraryHealth.Unavailable) {
-            Heading("Library recovery")
-            Text("Couldn't load your saved data. Bundled recipes are still available. Your saved records have been left untouched.")
-            if (corrupt != null) OutlinedButton(enabled = !state.busy, onClick = { resetRevision = corrupt.revision }) { Text("Reset local library") }
+            Heading(stringResource(R.string.settings_library_recovery))
+            Text(stringResource(R.string.settings_recovery_body))
+            if (corrupt != null) OutlinedButton(enabled = !state.busy, onClick = { resetRevision = corrupt.revision }) { Text(stringResource(R.string.settings_reset_library)) }
         }
     }
     state.preview?.let { p ->
-        Confirmation("Import preview", "Recipes to add: ${p.added.size}\nRecipes to replace: ${p.replaced.size}\nExisting recipes kept: ${p.kept.size}\nFavorites to add: ${p.favoritesAdded.size}\nUnknown favorites skipped: ${p.favoritesSkipped.size}",
-            "Confirm import", vm::confirmImport, { vm.dismiss() })
+        Confirmation(stringResource(R.string.settings_import_preview), stringResource(R.string.settings_import_preview_body, p.added.size, p.replaced.size, p.kept.size, p.favoritesAdded.size, p.favoritesSkipped.size),
+            stringResource(R.string.settings_confirm_import), vm::confirmImport, { vm.dismiss() })
     }
     resetRevision?.takeIf { it == corrupt?.revision }?.let { expectedRevision ->
-        Confirmation("Reset local library?", "This permanently deletes all custom recipes and favorites, including unreadable records. Bundled recipes and preferences are kept.",
-            "Reset library", { resetRevision = null; vm.reset(expectedRevision) }, { resetRevision = null })
+        Confirmation(stringResource(R.string.settings_reset_library_title), stringResource(R.string.settings_reset_library_body),
+            stringResource(R.string.settings_reset_library_action), { resetRevision = null; vm.reset(expectedRevision) }, { resetRevision = null })
     }
 }
 
@@ -254,6 +255,6 @@ private fun PreferenceSwitch(label: String, checked: Boolean, change: (Boolean) 
 private fun Confirmation(title: String, description: String, action: String, confirm: () -> Unit, cancel: () -> Unit) {
     AlertDialog(onDismissRequest = cancel, title = { Text(title) }, text = { Text(description, Modifier.verticalScroll(rememberScrollState())) },
         confirmButton = { TextButton(onClick = confirm) { Text(action) } },
-        dismissButton = { TextButton(onClick = cancel) { Text("Cancel") } })
+        dismissButton = { TextButton(onClick = cancel) { Text(stringResource(R.string.cancel)) } })
 }
 

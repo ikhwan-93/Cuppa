@@ -38,20 +38,20 @@ fun EditorRoute(container: AppContainer, editId: String?, fromId: String?, onSav
     val form: @Composable ()->Unit = {
         Surface(shape = MaterialTheme.shapes.medium) {
             Column(Modifier.imePadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(if (editId != null) "Edit recipe" else if (fromId != null) "Duplicate recipe" else "Add recipe", style = MaterialTheme.typography.headlineMedium)
+                Text(stringResource(if (editId != null) R.string.edit_recipe else if (fromId != null) R.string.duplicate_recipe else R.string.add_recipe), style = MaterialTheme.typography.headlineMedium)
                 state.notice?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
                 state.issues.firstOrNull()?.let { issue ->
                     val location = issue.path.trim('/').split('/').joinToString(" / ") { part ->
                         part.toIntOrNull()?.let { (it + 1).toString() } ?: label(part)
                     }
-                    Text("$location: ${stringResource(issueMessage(issue.code))}", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.editor_field_value, location, stringResource(issueMessage(issue.code))), color = MaterialTheme.colorScheme.error)
                 }
                 val draft = state.draft
                 if (draft != null) Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     EditorFields(draft, state, vm::change)
                 } else if (state.notice == null) CircularProgressIndicator()
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = dismiss, enabled = !state.busy) { Text("Cancel") }
+                    TextButton(onClick = dismiss, enabled = !state.busy) { Text(stringResource(R.string.cancel)) }
                     if (draft != null) Button(onClick = vm::save, enabled = !state.busy) { Text(stringResource(R.string.editor_save)) }
                 }
             }
@@ -59,8 +59,8 @@ fun EditorRoute(container: AppContainer, editId: String?, fromId: String?, onSav
     }
     if (LocalCuppaWidth.current == CuppaWidth.EXPANDED) Dialog(onDismissRequest = dismiss) { form() } else form()
     if (confirm) AlertDialog(onDismissRequest = { confirm = false }, title = { Text(stringResource(R.string.editor_discard)) },
-        confirmButton = { TextButton(onClick = { confirm = false; onBack() }) { Text("Discard") } },
-        dismissButton = { TextButton(onClick = { confirm = false }) { Text("Keep editing") } })
+        confirmButton = { TextButton(onClick = { confirm = false; onBack() }) { Text(stringResource(R.string.editor_discard_action)) } },
+        dismissButton = { TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.editor_keep_editing)) } })
 }
 
 private fun label(key: String) = when (key) {
@@ -111,32 +111,32 @@ private fun EditorFields(d: EditorDraft, state: EditorState, change: (EditorDraf
         if (choices.isEmpty()) field("/method/$k",label(k),d.method[k].orEmpty()) { change(d.setMethod(k,it)) }
         else Box {
             var open by remember { mutableStateOf(false) }
-            OutlinedButton(onClick = { open = true }) { Text("${label(k)}: ${d.method[k]}") }
+            OutlinedButton(onClick = { open = true }) { Text(stringResource(R.string.editor_field_value, label(k), d.method[k].orEmpty())) }
             DropdownMenu(open,{ open = false }) { choices.forEach { option -> DropdownMenuItem({ Text(option) },{ change(d.setMethod(k,option)); open = false }) } }
         }
     }
     if (d.isPour) {
         d.stages.forEachIndexed { i, stage -> key(stage.key) {
             fun replace(value: StageDraft) = change(d.copy(stages = d.stages.toMutableList().apply { set(i,value) }))
-            Text("Stage ${i + 1}", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.editor_stage_heading, i + 1), style = MaterialTheme.typography.titleMedium)
             Segmented(listOf("pour","action"), stage.kind, { it.replaceFirstChar(Char::uppercase) }, { replace(stage.copy(kind = it)) })
             val fields = listOf("atSeconds","label","instruction") + if (stage.kind == "pour") listOf("cumulativeWaterGrams") else emptyList()
             fields.forEach { k -> field("/method/stages/$i/$k", label(k),stage.fields[k].orEmpty()) { replace(stage.copy(fields = stage.fields + (k to it))) } }
-            if (stage.kind == "action") Text("Actions have no water target.")
+            if (stage.kind == "action") Text(stringResource(R.string.editor_actions_no_water))
             listOf(-1,1).forEach { delta -> if (i + delta in d.stages.indices) TextButton(onClick = {
                 change(d.copy(stages = d.stages.toMutableList().apply { add(i+delta,removeAt(i)) }))
-            }) { Text("Move stage ${i+1} ${if (delta < 0) "up" else "down"}") } }
-            TextButton(onClick = { change(d.copy(stages = d.stages - stage)) },enabled = d.stages.size > 1) { Text("Remove stage ${i+1}") }
+            }) { Text(stringResource(R.string.editor_move_stage, i + 1, stringResource(if (delta < 0) R.string.editor_move_up else R.string.editor_move_down))) } }
+            TextButton(onClick = { change(d.copy(stages = d.stages - stage)) },enabled = d.stages.size > 1) { Text(stringResource(R.string.editor_remove_stage, i + 1)) }
         } }
-        Row { listOf("pour","action").forEach { kind -> TextButton(onClick = { change(d.copy(stages = d.stages + StageDraft(kind = kind))) },enabled = d.stages.size < 20) { Text("Add $kind") } } }
+        Row { listOf("pour","action").forEach { kind -> TextButton(onClick = { change(d.copy(stages = d.stages + StageDraft(kind = kind))) },enabled = d.stages.size < 20) { Text(stringResource(R.string.editor_add_kind, kind)) } } }
     }
     listOf("preparation","assembly").forEach { group ->
         val steps = if (group == "preparation") d.preparation else d.assembly
         fun set(items: List<StepDraft>) = change(if (group == "preparation") d.copy(preparation = items) else d.copy(assembly = items))
         steps.forEachIndexed { i, step -> key(step.key) {
-            field("/$group/$i", "${label(group)} ${i+1}",step.text) { set(steps.toMutableList().apply { set(i,step.copy(text = it)) }) }
-            if (steps.size > 1) TextButton(onClick = { set(steps - step) }) { Text("Remove $group ${i+1}") }
+            field("/$group/$i", stringResource(R.string.editor_step_name, label(group), i + 1),step.text) { set(steps.toMutableList().apply { set(i,step.copy(text = it)) }) }
+            if (steps.size > 1) TextButton(onClick = { set(steps - step) }) { Text(stringResource(R.string.editor_remove_step, group, i + 1)) }
         } }
-        TextButton(onClick = { set(steps + StepDraft()) },enabled = steps.size < 12) { Text("Add $group step") }
+        TextButton(onClick = { set(steps + StepDraft()) },enabled = steps.size < 12) { Text(stringResource(R.string.editor_add_step, group)) }
     }
 }

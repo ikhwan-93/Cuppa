@@ -14,6 +14,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -25,6 +26,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.cuppa.coffee.AppContainer
+import com.cuppa.coffee.R
 import com.cuppa.coffee.core.model.RecipeWire
 import com.cuppa.coffee.core.model.toDomain
 import com.cuppa.coffee.core.model.toTenths
@@ -175,16 +177,16 @@ fun CuppaApp(
         pendingRoute?.let { target ->
             androidx.compose.material3.AlertDialog(
                 onDismissRequest = { pendingRoute = null },
-                title = { androidx.compose.material3.Text("Discard changes?") },
-                text = { androidx.compose.material3.Text("Your unsaved recipe changes will be lost.") },
-                confirmButton = { com.cuppa.coffee.ui.components.CuppaButton("Discard", { pendingRoute = null; navigate(target, discardEditor = true) }) },
-                dismissButton = { com.cuppa.coffee.ui.components.CuppaButton("Keep editing", { pendingRoute = null }) },
+                title = { androidx.compose.material3.Text(stringResource(R.string.editor_discard)) },
+                text = { androidx.compose.material3.Text(stringResource(R.string.nav_discard_body)) },
+                confirmButton = { com.cuppa.coffee.ui.components.CuppaButton(stringResource(R.string.editor_discard_action), { pendingRoute = null; navigate(target, discardEditor = true) }) },
+                dismissButton = { com.cuppa.coffee.ui.components.CuppaButton(stringResource(R.string.editor_keep_editing), { pendingRoute = null }) },
             )
         }
         Shell(currentRoute = currentRoute, onNavigate = ::requestRoute) {
             androidx.compose.foundation.layout.Column {
                 val brew by container.brew.state.collectAsStateWithLifecycle()
-                if (brew.active && currentRoute != "brew") com.cuppa.coffee.ui.components.CuppaButton("Return to brew", { requestRoute("brew") })
+                if (brew.active && currentRoute != "brew") com.cuppa.coffee.ui.components.CuppaButton(stringResource(R.string.return_to_brew), { requestRoute("brew") })
                 CuppaNavHost(navController = navController, container = container)
             }
         }
