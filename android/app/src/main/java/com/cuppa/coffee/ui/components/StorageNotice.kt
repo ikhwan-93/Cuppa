@@ -49,7 +49,7 @@ fun StorageNotice(state: StorageNoticeState, modifier: Modifier = Modifier, onSe
                     style = type.body,
                     color = colors.secondaryInk,
                 )
-                if (onSettings != null) CuppaButton("Open Settings", onSettings, variant = CuppaButtonVariant.NEUTRAL)
+                if (onSettings != null) CuppaButton(stringResource(R.string.storage_open_settings), onSettings, variant = CuppaButtonVariant.NEUTRAL)
             }
         }
     }

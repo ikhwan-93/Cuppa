@@ -105,22 +105,22 @@ fun RecipeDetailScreen(
                     onToggleFavorite = onToggleFavorite,
                 )
 
-                onBrew?.let { start -> CuppaButton("Start guided brew", { if (state.dose.draftResult is DoseDraft.Valid && !state.scaled.tooSmall) start() else onDoseBlur() }) }
+                onBrew?.let { start -> CuppaButton(stringResource(R.string.recipe_start_brew), { if (state.dose.draftResult is DoseDraft.Valid && !state.scaled.tooSmall) start() else onDoseBlur() }) }
                 if (state.isCustom) {
                     var revision by androidx.compose.runtime.saveable.rememberSaveable(state.recipe.id) { mutableStateOf<Long?>(null) }
-                    CuppaButton("Edit recipe", onEdit, enabled = !state.storageUnreadable)
-                    CuppaButton("Delete recipe", { revision = state.revision }, variant = CuppaButtonVariant.DESTRUCTIVE, enabled = !state.storageUnreadable)
+                    CuppaButton(stringResource(R.string.edit_recipe), onEdit, enabled = !state.storageUnreadable)
+                    CuppaButton(stringResource(R.string.recipe_delete_recipe), { revision = state.revision }, variant = CuppaButtonVariant.DESTRUCTIVE, enabled = !state.storageUnreadable)
                     revision?.let { expected ->
                         androidx.compose.material3.AlertDialog(
                             onDismissRequest = { revision = null },
-                            title = { Text("Delete ${state.recipe.title}?") },
-                            text = { Text("This recipe will be permanently removed from My recipes.") },
-                            confirmButton = { CuppaButton("Delete", { revision = null; onDelete(expected) }, variant = CuppaButtonVariant.DESTRUCTIVE) },
-                            dismissButton = { CuppaButton("Cancel", { revision = null }, variant = CuppaButtonVariant.NEUTRAL) },
+                            title = { Text(stringResource(R.string.recipe_delete_title, state.recipe.title)) },
+                            text = { Text(stringResource(R.string.recipe_delete_body)) },
+                            confirmButton = { CuppaButton(stringResource(R.string.recipe_delete_action), { revision = null; onDelete(expected) }, variant = CuppaButtonVariant.DESTRUCTIVE) },
+                            dismissButton = { CuppaButton(stringResource(R.string.cancel), { revision = null }, variant = CuppaButtonVariant.NEUTRAL) },
                         )
                     }
                 } else {
-                    CuppaButton("Duplicate recipe", onDuplicate, enabled = !state.storageUnreadable)
+                    CuppaButton(stringResource(R.string.duplicate_recipe), onDuplicate, enabled = !state.storageUnreadable)
                 }
 
                 if (notice != null) {
@@ -249,7 +249,20 @@ fun RecipeRoute(container: AppContainer, id: String, onBack: () -> Unit, onEdit:
         container.brew.prepare(ready.recipe, ready.dose.appliedTenths)
         openBrew()
     }
-    if (conflict) androidx.compose.material3.AlertDialog(onDismissRequest = { conflict = false }, title = { Text("A brew is already in progress") }, confirmButton = { CuppaButton("Return to brew", { conflict = false; openBrew() }) }, dismissButton = { CuppaButton("Discard and start new", { conflict = false; container.brew.action("Reset", container.brew.state.value.timer.sessionId); prepare() }) })
+    if (conflict) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { conflict = false },
+        title = { Text(stringResource(R.string.recipe_brew_conflict)) },
+        confirmButton = {
+            CuppaButton(stringResource(R.string.return_to_brew), { conflict = false; openBrew() })
+        },
+        dismissButton = {
+            CuppaButton(stringResource(R.string.recipe_brew_conflict_discard), {
+                conflict = false
+                container.brew.action("Reset", container.brew.state.value.timer.sessionId)
+                prepare()
+            })
+        },
+    )
 
     RecipeDetailScreen(
         state = state,

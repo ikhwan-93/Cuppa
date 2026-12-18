@@ -103,7 +103,7 @@ fun LibraryScreen(
                 }
 
                 item(span = { GridItemSpan(maxLineSpan) }) {
-                    com.cuppa.coffee.ui.components.CuppaButton("Add recipe", onAdd, enabled = !state.storageUnreadable)
+                    com.cuppa.coffee.ui.components.CuppaButton(stringResource(R.string.add_recipe), onAdd, enabled = !state.storageUnreadable)
                 }
                 if (state.recipes.isEmpty()) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
