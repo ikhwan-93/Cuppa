@@ -93,7 +93,7 @@ struct RecipeEditor: View {
                category: .pourOver, temperature: .hot, doseGrams: 0,
                method: Method(waterTempCelsius: 94, brewer: "v60", grind: "medium-fine", hotWaterGrams: nil, iceGrams: nil, durationSeconds: 180,
                    stages: [Stage(atSeconds: 0, kind: "pour", label: "", instruction: "", cumulativeWaterGrams: nil)],
-                   yieldGrams: nil, shotTargetSeconds: nil, milkMl: nil, milkTempCelsius: nil, dilutionWaterMl: nil, condensedMilkGrams: nil, tonicMl: nil),
+                   yieldGrams: nil, shotTargetSeconds: nil, milkMl: nil, milkTempCelsius: nil, dilutionWaterMl: nil, condensedMilkGrams: nil, tonicMl: nil, cocoaGrams: nil, sugarGrams: nil, syrupMl: nil, caramelMl: nil),
                preparation: [""], assembly: [""], provenance: nil)
     }
     @Environment(LibraryStore.self) private var library
@@ -161,7 +161,7 @@ struct RecipeEditor: View {
         if path.hasPrefix("/method/") && path.count > "/method/".count {
             return (.method(String(path.dropFirst("/method/".count))), "Enter a value in the allowed range with at most one decimal place.")
         }
-        if path == "/method" { return (.preparation(0), "This recipe's method does not match its category.") }
+        if path == "/method" { return (.method("waterTempCelsius"), "This recipe's method does not match its category. Check the category and serving.") }
         return nil
     }
 
@@ -287,6 +287,14 @@ struct RecipeEditor: View {
             .onChange(of: draft.preparation) { dirty = true }
             .onChange(of: draft.assembly) { dirty = true }
             .navigationTitle(expectedUpdatedAt == nil ? "New recipe" : "Edit recipe")
+            // A decimal pad has no return key, so the only way out of a numeric
+            // field was to tap elsewhere. This puts a Done key on the keyboard.
+            .toolbar {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Done") { focus = nil }
+                }
+            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { if dirty { discard = true } else { dismiss() } } }
                 ToolbarItem(placement: .confirmationAction) {
@@ -308,6 +316,10 @@ struct RecipeEditor: View {
             }
             .confirmationDialog("Discard changes?", isPresented: $discard) {
                 Button("Discard", role: .destructive) { dismiss() }
+                // Without an explicit `role: .cancel` iOS renders no way out, so
+                // a mis-tap on the toolbar Cancel while dirty destroyed a whole
+                // recipe's edits with no second chance.
+                Button("Keep editing", role: .cancel) {}
             }
         }.interactiveDismissDisabled(dirty)
     }

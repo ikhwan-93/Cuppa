@@ -22,13 +22,21 @@ struct BrewSnapshot: Codable, Sendable {
     private let notifications = BrewNotifications()
     private var notificationTask: Task<Void, Never>?
     private let feedback = BrewFeedback()
+    /// Observes every cue the store emits. Tests inject a log to assert which
+    /// cues fire and when; production leaves the default and nothing is kept.
+    private let onCue: @MainActor (String) -> Void
     private var lastBoundary = 0
+    /// The stage index the last pre-cue played for, so the light tick before a
+    /// pour sounds once per stage rather than every second. Nil when none has.
+    private var lastPreCueBoundary: Int?
     private let file: URL?
     private let setIdleTimerDisabled: @MainActor (Bool) -> Void
 
     init(fileURL: URL? = nil,
-         setIdleTimerDisabled: @escaping @MainActor (Bool) -> Void = { UIApplication.shared.isIdleTimerDisabled = $0 }) {
+         setIdleTimerDisabled: @escaping @MainActor (Bool) -> Void = { UIApplication.shared.isIdleTimerDisabled = $0 },
+         onCue: @escaping @MainActor (String) -> Void = { _ in }) {
         self.setIdleTimerDisabled = setIdleTimerDisabled
+        self.onCue = onCue
         file = fileURL ?? (try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
                                            appropriateFor: nil, create: true).appendingPathComponent("cuppa-session-v1.json")
         )
@@ -48,10 +56,15 @@ struct BrewSnapshot: Codable, Sendable {
                 anchor = clock.now
             }
             snapshot = saved
+            // The brew may be well past several cues after a reopen; treat the
+            // stage it is in as already announced so only cues from here on sound.
+            lastBoundary = saved.recipe.method.stages?.lastIndex(where: { $0.atSeconds <= Int(elapsed) }) ?? 0
             reconcile()
         }
         updateIdleTimer()
     }
+    /// How long before a pour cue the light pre-cue tick sounds.
+    static let preCueLeadSeconds = 3
     var duration: Double { Double(snapshot?.recipe.method.durationSeconds ?? snapshot?.recipe.method.shotTargetSeconds ?? 0) }
     var elapsed: Double {
         guard let snapshot else { return 0 }
@@ -89,6 +102,7 @@ struct BrewSnapshot: Codable, Sendable {
         anchor = nil
         displayedSecond = 0
         lastBoundary = 0
+        lastPreCueBoundary = nil
         persist()
         presented = true
     }
@@ -96,8 +110,24 @@ struct BrewSnapshot: Codable, Sendable {
         displayedSecond = Int(elapsed)
         let boundary = snapshot?.recipe.method.stages?.lastIndex(where: { $0.atSeconds <= displayedSecond }) ?? 0
         let finished = snapshot?.state == "running" && elapsed >= duration
-        if cues, snapshot?.state == "running", finished || boundary > lastBoundary { feedback.play(finished: finished) }
-        lastBoundary = boundary
+        let running = snapshot?.state == "running"
+        if running, cues, finished || boundary > lastBoundary {
+            feedback.play(finished: finished)
+            onCue(finished ? "finish" : "cue")
+        }
+        // The boundary is tracked only while running. A pause freezes the clock,
+        // so nothing is crossed while paused and a resume cannot replay a cue.
+        if running { lastBoundary = boundary }
+        // Pre-cue: a light tick `lead` seconds before each pour cue and before
+        // the end of the brew, so the kettle is in hand in time.
+        // Espresso recipes have no stages, so they never pre-cue.
+        if running, cues, !finished,
+           let stages = snapshot?.recipe.method.stages, !stages.isEmpty,
+           brewPreCueDue(stages: stages, second: displayedSecond, totalSeconds: Int(duration), lead: Self.preCueLeadSeconds, playedBoundary: lastPreCueBoundary) {
+            lastPreCueBoundary = boundary
+            feedback.playPreCue()
+            onCue("pre")
+        }
         if snapshot?.state == "running", elapsed >= duration {
             let total = duration
             snapshot?.elapsed = total
@@ -132,6 +162,7 @@ struct BrewSnapshot: Codable, Sendable {
     func reset() {
         feedback.stop()
         lastBoundary = 0
+        lastPreCueBoundary = nil
         displayedSecond = 0
         snapshot?.elapsed = 0
         snapshot?.state = "idle"

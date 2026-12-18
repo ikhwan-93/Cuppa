@@ -20,6 +20,9 @@ struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var catalog: [Recipe]?
     @State private var failed = false
+    /// Why the catalog failed to open. A bare "Catalog unavailable" gave the
+    /// user nothing to act on when the bundled file was rejected.
+    @State private var catalogError = ""
     @State private var tab = 0
 
     private let tabs = [
@@ -76,6 +79,18 @@ struct RootView: View {
             if phase == .active { brew.reconcile(); brew.reconcileNotifications(); Task { await account.refresh(library: library) } }
             else { brew.persist() }
         }
+        // The brew clock ticks from the app root, not from the brew sheet. The
+        // sheet can be dismissed mid-brew — "Return to brew" exists for exactly
+        // that — and a ticker owned by the sheet stopped with it: the clock
+        // froze, the finish cue never sounded and the session never completed.
+        // The root lives for the whole app lifetime, so a running brew keeps
+        // time wherever the user has wandered to.
+        .task {
+            while !Task.isCancelled {
+                brew.reconcile(cues: true)
+                do { try await Task.sleep(for: .seconds(1)) } catch { return }
+            }
+        }
         .onReceive(NotificationCenter.default.publisher(for: .init("CuppaOpenBrew"))) { notification in
             guard let identifier = notification.object as? String else { return }
             brew.openFromNotification(identifier: identifier)
@@ -90,7 +105,7 @@ struct RootView: View {
                 catalog = opened
                 account.curatedIds = opened.map(\.id)
             }
-            catch { failed = true }
+            catch { failed = true; catalogError = error.localizedDescription }
             await account.refresh(library: library)
         }
     }
@@ -112,7 +127,8 @@ struct RootView: View {
                 Group {
                     if let catalog { Explorer(recipes: catalog, onAddRecipe: { tab = 1 }) }
                     else if failed {
-                        ContentUnavailableView("Catalog unavailable", systemImage: "book.closed")
+                        ContentUnavailableView("Catalog unavailable", systemImage: "book.closed",
+                                               description: Text(catalogError))
                             .foregroundStyle(CuppaPalette.secondaryInk)
                             .cuppaBackdrop()
                     }

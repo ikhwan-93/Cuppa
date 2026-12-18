@@ -232,5 +232,11 @@ enum CuppaFormat {
     static func clock(_ seconds: Int) -> String {
         String(format: "%d:%02d", seconds / 60, seconds % 60)
     }
+
+    /// A quantity in tenths of a gram, as `50 g` or `50.5 g`. Scaled targets
+    /// arrive in tenths; whole values drop the decimal like the explorer does.
+    static func grams(_ tenths: Int64) -> String {
+        tenths % 10 == 0 ? "\(tenths / 10) g" : String(format: "%.1f g", Double(tenths) / 10)
+    }
 }
 

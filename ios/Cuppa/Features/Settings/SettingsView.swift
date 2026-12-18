@@ -20,6 +20,11 @@ struct SettingsView: View {
     @State private var exporting = false
     @State private var document: BackupDocument?
     @State private var error: String?
+    /// Kept apart from `error`, which reports import and export failures: a
+    /// denied notification permission is about the cue toggles, and it must
+    /// clear when the toggle changes rather than lingering until the next
+    /// successful import.
+    @State private var cueNotice: String?
     @State private var importing = false
     @State private var preview: Backup?
     @State private var previewRevision = 0
@@ -30,6 +35,17 @@ struct SettingsView: View {
     @State private var password = ""
     @State private var accountMessage: String?
     @State private var signingOut = false
+    /// Plays the pour cue once so the volume can be checked without starting a
+    /// brew. It goes through the same path as a live cue.
+    ///
+    /// The object is held for the whole cue: `BrewFeedback` owns the only strong
+    /// reference to its `AVAudioPlayer`, so a temporary would be deallocated as
+    /// soon as this function returned and the sound would stop mid-file — the
+    /// haptic fired and the button felt like it worked, but nothing was heard.
+    @State private var previewFeedback = BrewFeedback()
+    private func previewCue() {
+        previewFeedback.play(finished: false)
+    }
     var body: some View {
         Form {
             if account.configured { accountSection }
@@ -58,18 +74,25 @@ struct SettingsView: View {
             Section("Brew cues") {
                 Toggle("Sound", isOn: $sound)
                 Toggle("Haptics", isOn: $haptics)
+                Button("Preview cue") { previewCue() }
+                    .disabled(!sound && !haptics)
+                    // With Sound off the button only vibrates, which otherwise
+                    // reads as a broken speaker rather than a chosen setting.
+                    .accessibilityHint(sound ? "Plays the pour cue" : "Vibrates only, sound is off")
                 Toggle("Background notifications", isOn: $backgroundCues)
                     .onChange(of: backgroundCues) { _, enabled in
+                        cueNotice = nil
                         Task {
                             if enabled {
                                 let granted = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
-                                if !granted { backgroundCues = false; error = "Notifications denied. Enable notifications in iOS Settings for background cues." }
+                                if !granted { backgroundCues = false; cueNotice = "Notifications denied. Enable notifications in iOS Settings for background cues." }
                             }
                             brew.reconcileNotifications()
                         }
                     }
                 Link("Open iOS Settings", destination: URL(string: UIApplication.openSettingsURLString)!)
-                Text("Notifications may be delayed or silenced. Watch your scale. Background haptics are controlled by iOS.")
+                Text("Cues sound and vibrate while the app is open. Background notifications may be delayed or silenced, so keep your scale in view.")
+                if let cueNotice { Text(cueNotice).foregroundStyle(.red) }
             }
             if let error { Text(error).foregroundStyle(.red) }
         }

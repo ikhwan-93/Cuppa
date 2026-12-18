@@ -10,7 +10,7 @@ struct MethodDraft: Equatable {
     func apply(to recipe: inout Recipe) throws {
         let keys = recipe.category == .pourOver
             ? ["waterTempCelsius", "brewer", "grind", "durationSeconds"]
-            : ["waterTempCelsius", "yieldGrams", "shotTargetSeconds", "milkMl", "milkTempCelsius", "condensedMilkGrams", "tonicMl", "dilutionWaterMl"]
+            : ["waterTempCelsius", "yieldGrams", "shotTargetSeconds", "milkMl", "milkTempCelsius", "condensedMilkGrams", "tonicMl", "dilutionWaterMl", "cocoaGrams", "sugarGrams", "syrupMl", "caramelMl"]
         var object: [String: Any] = [:]
         for key in keys + (recipe.temperature == .iced ? ["iceGrams"] : []) {
             if key == "milkTempCelsius" && recipe.temperature != .hot { continue }
@@ -25,6 +25,16 @@ struct MethodDraft: Equatable {
         if recipe.category == .pourOver {
             object["hotWaterGrams"] = recipe.method.hotWaterGrams
             object["stages"] = try JSONSerialization.jsonObject(with: JSONEncoder().encode(recipe.method.stages ?? []))
+        } else if let stages = recipe.method.stages, !stages.isEmpty {
+            // Switching a recipe from pour-over to espresso mid-edit used to
+            // carry its pour steps across, and validation then rejected the whole
+            // method with "does not match its category" — shown under an
+            // unrelated preparation step. An espresso method has no stages.
+            recipe.method.stages = nil
+            recipe.method.hotWaterGrams = nil
+            recipe.method.brewer = nil
+            recipe.method.grind = nil
+            recipe.method.durationSeconds = nil
         }
         recipe.method = try JSONDecoder().decode(Method.self, from: JSONSerialization.data(withJSONObject: object))
     }
@@ -51,25 +61,32 @@ struct MethodEditor: View {
     }
     var body: some View {
         Section(RecipeCopy.ingredientsHeading) {
-            field("Water temperature (°C)", "waterTempCelsius", decimal: false)
+            field(RecipeCopy.waterTemperature + " (°C)", "waterTempCelsius", decimal: false)
             if category == .pourOver {
-                Picker("Brewer", selection: Binding(get: { draft.values["brewer"] ?? "v60" }, set: { draft.values["brewer"] = $0 })) {
-                    ForEach(["v60", "kalita-wave", "chemex", "other"], id: \.self) { Text($0) }
+                Picker(RecipeCopy.brewer, selection: Binding(get: { draft.values["brewer"] ?? "v60" }, set: { draft.values["brewer"] = $0 })) {
+                    // The detail screen shows these through `CuppaLabel`, so the
+                    // editor must too: the two used to disagree, showing
+                    // "kalita-wave" here and "Kalita Wave" there.
+                    ForEach(["v60", "kalita-wave", "chemex", "other"], id: \.self) { Text(CuppaLabel.brewer($0) ?? $0) }
                 }
-                Picker("Grind", selection: Binding(get: { draft.values["grind"] ?? "medium-fine" }, set: { draft.values["grind"] = $0 })) {
-                    ForEach(["fine", "medium-fine", "medium", "medium-coarse", "coarse"], id: \.self) { Text($0) }
+                Picker(RecipeCopy.grind, selection: Binding(get: { draft.values["grind"] ?? "medium-fine" }, set: { draft.values["grind"] = $0 })) {
+                    ForEach(["fine", "medium-fine", "medium", "medium-coarse", "coarse"], id: \.self) { Text(CuppaLabel.grind($0) ?? $0) }
                 }
-                field("Duration (seconds)", "durationSeconds", decimal: false)
+                field(RecipeCopy.duration + " (seconds)", "durationSeconds", decimal: false)
             } else {
-                field("Shot yield (g)", "yieldGrams")
-                field("Shot target (seconds)", "shotTargetSeconds", decimal: false)
-                field("Milk (mL, optional)", "milkMl")
-                if temperature == .hot { field("Milk temperature (°C, optional)", "milkTempCelsius", decimal: false) }
-                field("Condensed milk (g, optional)", "condensedMilkGrams")
-                field("Dilution water (mL, optional)", "dilutionWaterMl")
-                if temperature == .iced { field("Tonic (mL, optional)", "tonicMl") }
+                field(RecipeCopy.shotYield + " (g)", "yieldGrams")
+                field(RecipeCopy.shotTarget + " (seconds)", "shotTargetSeconds", decimal: false)
+                field(RecipeCopy.milk + " (mL, optional)", "milkMl")
+                if temperature == .hot { field(RecipeCopy.milkTemperature + " (°C, optional)", "milkTempCelsius", decimal: false) }
+                field(RecipeCopy.condensedMilk + " (g, optional)", "condensedMilkGrams")
+                field(RecipeCopy.dilutionWater + " (mL, optional)", "dilutionWaterMl")
+                if temperature == .iced { field(RecipeCopy.tonic + " (mL, optional)", "tonicMl") }
+                field(RecipeCopy.cocoa + " (g, optional)", "cocoaGrams")
+                field(RecipeCopy.sugar + " (g, optional)", "sugarGrams")
+                field(RecipeCopy.syrup + " (mL, optional)", "syrupMl")
+                field(RecipeCopy.caramel + " (mL, optional)", "caramelMl")
             }
-            if temperature == .iced { field("Ice (g)", "iceGrams") }
+            if temperature == .iced { field(RecipeCopy.ice + " (g)", "iceGrams") }
         }
     }
 }

@@ -18,9 +18,10 @@ env:
   # Every Swift test method in ios/CuppaTests must run; a silent "0 tests"
   # pass is a failure. Bump this together with any test added or removed.
   # 48 after the explorer layout test joined the suite.
-  # Re-run: previous attempt cancelled before runner acquisition.
-  # Retry 2: macOS runner capacity failure again.
-  EXPECTED_TESTS: '48'
+  # 66 after the stage-timing, pre-cue and cue-behaviour tests joined TimerTests.
+  # 67 after the flavour-field test joined CatalogTests.
+  # 68 after the iOS release-range test joined CatalogTests.
+  EXPECTED_TESTS: '75'
 jobs:
   verify:
     runs-on: macos-26-intel
