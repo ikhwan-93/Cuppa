@@ -69,6 +69,14 @@ export function Dialog({
       onClose={() => {
         if (open) onClose();
       }}
+      // The documented contract promises Escape, the backdrop and Cancel all
+      // reach `onClose`; `showModal()` alone does not make the backdrop
+      // dismissible, so a tap on the wash is routed here. Clicks inside the
+      // dialog bubble from children, so only a direct hit on the dialog element
+      // counts as the backdrop.
+      onClick={(event) => {
+        if (event.target === dialogRef.current) onClose();
+      }}
     >
       <h2 id={titleId} data-dialog-heading tabIndex={-1} className="type-section">
         {title}

@@ -44,7 +44,7 @@ export function NewRecipeEditor({ curated }: NewRecipeEditorProps): ReactNode {
           source={source}
           onDirtyChange={setDirty}
           onSaved={(recipe) => router.push(recipeHref(recipe.id))}
-          onCancel={() => router.push('/my-recipes')}
+          onCancel={() => guard.request('/my-recipes')}
         />
       </div>
 

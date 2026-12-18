@@ -183,6 +183,82 @@ describe('draftFromRecipe', () => {
     expect(draft.espresso.milkTemp).toBe('60');
     expect(draft.espresso.ice).toBe('');
   });
+
+  test('round-trips the flavour fields without loss', () => {
+    const recipe: CustomRecipe = {
+      id: IDENTITY.id,
+      title: 'Mocha',
+      summary: 'Summary',
+      category: 'espresso',
+      temperature: 'hot',
+      doseGrams: 18,
+      preparation: ['Grind'],
+      assembly: ['Serve'],
+      createdAt: IDENTITY.createdAt,
+      updatedAt: IDENTITY.updatedAt,
+      method: {
+        yieldGrams: 36,
+        waterTempCelsius: 93,
+        shotTargetSeconds: 28,
+        milkMl: 180,
+        milkTempCelsius: 65,
+        cocoaGrams: 5,
+        sugarGrams: 8,
+        dilutionWaterMl: 15,
+      },
+    };
+
+    const draft = draftFromRecipe(recipe, rowId);
+    expect(draft.espresso.cocoa).toBe('5');
+    expect(draft.espresso.sugar).toBe('8');
+    expect(draft.espresso.syrup).toBe('');
+    expect(draft.espresso.caramel).toBe('');
+
+    const result = draftToCandidate(draft, IDENTITY);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.method).toMatchObject({
+      cocoaGrams: 5,
+      sugarGrams: 8,
+      dilutionWaterMl: 15,
+    });
+    expect(result.value.method).not.toHaveProperty('syrupMl');
+    expect(result.value.method).not.toHaveProperty('caramelMl');
+  });
+
+  test('typed flavour values survive a save', () => {
+    const draft = {
+      ...validEspressoDraft(),
+      espresso: { ...validEspressoDraft().espresso, cocoa: '5', sugar: '8', syrup: '10', caramel: '10' },
+    };
+    const result = draftToCandidate(draft, IDENTITY);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.method).toMatchObject({ cocoaGrams: 5, sugarGrams: 8, syrupMl: 10, caramelMl: 10 });
+  });
+
+  test('a flavour value stashed on a pour-over draft never reaches the recipe', () => {
+    // Both method branches are kept in the draft for the session, so a value
+    // typed while the category was espresso must not leak onto a pour-over.
+    const base = validPourOverDraft();
+    const draft = { ...base, espresso: { ...base.espresso, cocoa: '5', syrup: '10' } };
+    const result = draftToCandidate(draft, IDENTITY);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.method).not.toHaveProperty('cocoaGrams');
+    expect(result.value.method).not.toHaveProperty('syrupMl');
+  });
+
+  test('reports an out-of-range flavour value with its own path', () => {
+    const draft = {
+      ...validEspressoDraft(),
+      espresso: { ...validEspressoDraft().espresso, syrup: '900' },
+    };
+    const result = draftToCandidate(draft, IDENTITY);
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.issues).toContainEqual({ path: '/method/syrupMl', code: 'out_of_range' });
+  });
 });
 
 describe('stage and step editing', () => {
@@ -353,6 +429,35 @@ describe('issue copy', () => {
     ]);
     expect(Object.keys(errors)).toEqual(['/title', '/method/stages/1/atSeconds']);
     expect(errors['/title']).toBe(issueMessage({ path: '/title', code: 'required' }));
+  });
+
+  test('a quantity error names the unit and an example', () => {
+    expect(issueMessage({ path: '/method/cocoaGrams', code: 'invalid_field' })).toBe(
+      'Enter a number in grams, for example 5.',
+    );
+    expect(issueMessage({ path: '/method/syrupMl', code: 'invalid_field' })).toBe(
+      'Enter a number in millilitres, for example 10.',
+    );
+  });
+
+  test('a range error states the allowed range', () => {
+    expect(issueMessage({ path: '/method/cocoaGrams', code: 'out_of_range' })).toBe(
+      'Enter a number between 1 and 200 grams.',
+    );
+    expect(issueMessage({ path: '/method/syrupMl', code: 'out_of_range' })).toBe(
+      'Enter a number between 1 and 600 millilitres.',
+    );
+  });
+
+  test('a non-quantity field keeps the generic copy', () => {
+    expect(issueMessage({ path: '/title', code: 'required' })).toBe('This field is required.');
+    expect(issueMessage({ path: '/method/grind', code: 'invalid_field' })).toBe('This value is not valid here.');
+  });
+
+  test('a nested stage field still reads as a schedule problem', () => {
+    expect(issueMessage({ path: '/method/stages/2/atSeconds', code: 'schedule_invalid' })).toBe(
+      'Stage times must increase and stay before the brew duration.',
+    );
   });
 });
 

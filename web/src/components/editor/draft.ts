@@ -47,6 +47,10 @@ export interface EspressoDraft {
   condensedMilk: string;
   tonic: string;
   dilution: string;
+  cocoa: string;
+  sugar: string;
+  syrup: string;
+  caramel: string;
 }
 
 /**
@@ -130,6 +134,10 @@ export function createDraft(rowId: RowIdFactory = defaultRowId): RecipeDraft {
       condensedMilk: '',
       tonic: '',
       dilution: '',
+      cocoa: '',
+      sugar: '',
+      syrup: '',
+      caramel: '',
     },
   };
 }
@@ -154,6 +162,10 @@ const EMPTY_ESPRESSO: EspressoDraft = {
   condensedMilk: '',
   tonic: '',
   dilution: '',
+  cocoa: '',
+  sugar: '',
+  syrup: '',
+  caramel: '',
 };
 
 export function draftFromRecipe(recipe: AnyRecipe, rowId: RowIdFactory = defaultRowId): RecipeDraft {
@@ -199,6 +211,10 @@ export function draftFromRecipe(recipe: AnyRecipe, rowId: RowIdFactory = default
       condensedMilk: quantityText(method.condensedMilkGrams),
       tonic: quantityText(method.tonicMl),
       dilution: quantityText(method.dilutionWaterMl),
+      cocoa: quantityText(method.cocoaGrams),
+      sugar: quantityText(method.sugarGrams),
+      syrup: quantityText(method.syrupMl),
+      caramel: quantityText(method.caramelMl),
     };
   }
 
@@ -382,6 +398,11 @@ function buildEspressoMethod(draft: RecipeDraft, issues: Issue[]): Record<string
   );
   assign(method, 'dilutionWaterMl', readQuantity(source.dilution, '/method/dilutionWaterMl', issues, false));
 
+  assign(method, 'cocoaGrams', readQuantity(source.cocoa, '/method/cocoaGrams', issues, false));
+  assign(method, 'sugarGrams', readQuantity(source.sugar, '/method/sugarGrams', issues, false));
+  assign(method, 'syrupMl', readQuantity(source.syrup, '/method/syrupMl', issues, false));
+  assign(method, 'caramelMl', readQuantity(source.caramel, '/method/caramelMl', issues, false));
+
   return method;
 }
 
@@ -433,14 +454,62 @@ export function draftToCandidate(draft: RecipeDraft, identity: DraftIdentity): R
   return ok(validated.value);
 }
 
+/** The unit a numeric method field is measured in, for an actionable message. */
+const QUANTITY_UNIT: Record<string, { unit: string; example: string }> = {
+  doseGrams: { unit: 'grams', example: '18' },
+  hotWaterGrams: { unit: 'grams', example: '300' },
+  iceGrams: { unit: 'grams', example: '120' },
+  yieldGrams: { unit: 'grams', example: '36' },
+  milkMl: { unit: 'millilitres', example: '180' },
+  condensedMilkGrams: { unit: 'grams', example: '15' },
+  tonicMl: { unit: 'millilitres', example: '100' },
+  dilutionWaterMl: { unit: 'millilitres', example: '15' },
+  cocoaGrams: { unit: 'grams', example: '5' },
+  sugarGrams: { unit: 'grams', example: '8' },
+  syrupMl: { unit: 'millilitres', example: '10' },
+  caramelMl: { unit: 'millilitres', example: '10' },
+  waterTempCelsius: { unit: 'degrees Celsius', example: '93' },
+  milkTempCelsius: { unit: 'degrees Celsius', example: '65' },
+  durationSeconds: { unit: 'seconds', example: '180' },
+  shotTargetSeconds: { unit: 'seconds', example: '28' },
+  cumulativeWaterGrams: { unit: 'grams', example: '60' },
+};
+
+const QUANTITY_RANGE: Record<string, [number, number]> = {
+  doseGrams: [5, 100],
+  hotWaterGrams: [10, 2000],
+  iceGrams: [1, 1500],
+  yieldGrams: [5, 150],
+  milkMl: [1, 600],
+  condensedMilkGrams: [1, 200],
+  tonicMl: [1, 600],
+  dilutionWaterMl: [1, 600],
+  cocoaGrams: [1, 200],
+  sugarGrams: [1, 200],
+  syrupMl: [1, 600],
+  caramelMl: [1, 600],
+  waterTempCelsius: [75, 100],
+  milkTempCelsius: [40, 75],
+};
+
 export function issueMessage(issue: Issue): string {
+  const leaf = issue.path.split('/').filter((part) => part !== '').pop() ?? '';
+  const quantity = QUANTITY_UNIT[leaf];
+
   switch (issue.code) {
     case 'required':
-      return 'This field is required.';
+      return quantity === undefined
+        ? 'This field is required.'
+        : `Enter a number in ${quantity.unit}, for example ${quantity.example}.`;
     case 'invalid_field':
-      return 'This value is not valid here.';
-    case 'out_of_range':
-      return 'This value is outside the allowed range.';
+      return quantity === undefined
+        ? 'This value is not valid here.'
+        : `Enter a number in ${quantity.unit}, for example ${quantity.example}.`;
+    case 'out_of_range': {
+      const range = QUANTITY_RANGE[leaf];
+      if (quantity === undefined || range === undefined) return 'This value is outside the allowed range.';
+      return `Enter a number between ${range[0]} and ${range[1]} ${quantity.unit}.`;
+    }
     case 'schedule_invalid':
       return issue.path.endsWith('atSeconds')
         ? 'Stage times must increase and stay before the brew duration.'

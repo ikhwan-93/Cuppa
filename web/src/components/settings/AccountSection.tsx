@@ -17,6 +17,9 @@ export function AccountSection(): ReactNode {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
+  // Creating an account should let a password manager offer a generated
+  // password rather than autofill the existing one.
+  const [creating, setCreating] = useState(false);
 
   // Opening Settings pulls, as the spec requires. A signed-out or unconfigured
   // build makes no request.
@@ -39,6 +42,12 @@ export function AccountSection(): ReactNode {
 
   const submit = async (create: boolean): Promise<void> => {
     if (state.busy) return;
+    // "Create account" is a plain button, so the browser's `required` check
+    // never runs for it. Check here so both paths refuse the same way.
+    if (email.trim() === '' || password === '') {
+      setFormError('Enter your email address and password.');
+      return;
+    }
     setFormError(null);
     const outcome = create ? await account.signUp(email, password) : await account.signIn(email, password);
     // The password leaves component state as soon as it has been used.
@@ -60,12 +69,14 @@ export function AccountSection(): ReactNode {
       </h2>
 
       <p role="status" aria-live="polite" className="mt-2 text-secondaryInk">
-        {state.busy ? 'Syncing...' : (formError ?? state.statusText)}
+        {state.busy ? 'Syncing…' : (formError ?? state.statusText)}
       </p>
 
       {signedIn ? (
         <>
-          <p className="mt-2 text-secondaryInk">Signed in as {state.session?.email}.</p>
+          <p className="mt-2 text-secondaryInk">
+            Signed in as <span translate="no">{state.session?.email}</span>.
+          </p>
           <div className="mt-4 flex flex-wrap gap-4">
             <Button variant="neutral" onClick={() => void account.refresh()} disabled={state.busy}>
               Sync now
@@ -83,6 +94,8 @@ export function AccountSection(): ReactNode {
             type="email"
             inputMode="email"
             autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             required
@@ -91,20 +104,28 @@ export function AccountSection(): ReactNode {
             id="account-password"
             label="Password"
             type="password"
-            autoComplete="current-password"
+            autoComplete={creating ? 'new-password' : 'current-password'}
             hint="At least 8 characters."
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             required
           />
           <div className="flex flex-wrap gap-4">
-            <Button type="submit" variant="primary" disabled={state.busy}>
+            <Button
+              type="submit"
+              variant="primary"
+              disabled={state.busy}
+              onClick={() => setCreating(false)}
+            >
               Sign in
             </Button>
             <Button
               variant="neutral"
               disabled={state.busy}
-              onClick={() => void submit(true)}
+              onClick={() => {
+                setCreating(true);
+                void submit(true);
+              }}
             >
               Create account
             </Button>

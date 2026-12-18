@@ -61,7 +61,9 @@ export function EditorForm({
   const [submitting, setSubmitting] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
-  const dirty = isDraftDirty(initial, draft);
+  // Stringifies the whole draft, so it is memoised: recomputing on every
+  // keystroke walks every step and stage of a large recipe for nothing.
+  const dirty = useMemo(() => isDraftDirty(initial, draft), [initial, draft]);
 
   useEffect(() => {
     onDirtyChange?.(dirty);
@@ -261,7 +263,7 @@ export function EditorForm({
 
       <div className="mt-8 flex flex-wrap gap-4">
         <Button type="submit" variant="primary" icon="check" disabled={submitting}>
-          {submitting ? 'Saving…' : SAVE_LABEL[mode]}
+          <span aria-live="polite">{submitting ? 'Saving…' : SAVE_LABEL[mode]}</span>
         </Button>
         <Button variant="neutral" onClick={onCancel} disabled={submitting}>
           Cancel

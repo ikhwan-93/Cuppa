@@ -134,6 +134,13 @@
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
     overflow-x: clip;
+    /* The floating nav is fixed to the viewport bottom, so a keyboard-focused
+       element scrolled into view would otherwise land underneath it and its
+       focus ring would be invisible. Reserving the bar's height as scroll
+       padding makes the browser stop short of the pill instead. Layout is
+       untouched, so the sticky-occlusion gate (which measures at the end of
+       the scroll range) still sees the page as it really is. */
+    scroll-padding-bottom: calc(var(--nav-bar-reserve, 92px) + 8px);
   }
 
   body {
@@ -822,6 +829,9 @@
     border-radius: var(--radius-overlay);
     background-color: var(--glass-fill-overlay);
     box-shadow: var(--glass-spec-top), var(--glass-shadow-overlay);
+    /* A scrollable dialog would otherwise chain to the page behind it once it
+       reaches its end. */
+    overscroll-behavior: contain;
   }
 
   .glass-featured {

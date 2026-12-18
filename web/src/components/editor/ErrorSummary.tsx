@@ -9,6 +9,62 @@ export function fieldId(path: string): string {
   return `field-${path.replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '')}`;
 }
 
+const SEGMENT_LABEL: Record<string, string> = {
+  method: 'Method',
+  stages: 'Pour steps',
+  preparation: 'Preparation',
+  assembly: 'Assembly',
+  title: 'Title',
+  summary: 'Summary',
+  doseGrams: 'Coffee dose',
+  temperature: 'Temperature',
+  category: 'Category',
+  atSeconds: 'Start time',
+  cumulativeWaterGrams: 'Scale target',
+  label: 'Name',
+  instruction: 'Instruction',
+  hotWaterGrams: 'Hot water',
+  iceGrams: 'Ice',
+  waterTempCelsius: 'Water temperature',
+  brewer: 'Brewer',
+  grind: 'Grind',
+  durationSeconds: 'Brew time',
+  yieldGrams: 'Yield',
+  shotTargetSeconds: 'Shot time',
+  milkMl: 'Milk',
+  milkTempCelsius: 'Milk temperature',
+  condensedMilkGrams: 'Condensed milk',
+  tonicMl: 'Tonic',
+  dilutionWaterMl: 'Dilution water',
+  cocoaGrams: 'Cocoa',
+  sugarGrams: 'Sugar',
+  syrupMl: 'Vanilla syrup',
+  caramelMl: 'Caramel',
+};
+
+/**
+ * A JSON Pointer as a phrase a person can act on, e.g.
+ * `/method/stages/2/label` → "Method › Pour steps 3 › Name".
+ * Falls back to the raw segment for anything unmapped so a new field is never
+ * silently blank.
+ */
+export function fieldLabel(path: string): string {
+  const parts = path.split('/').filter((part) => part !== '');
+  if (parts.length === 0) return 'This recipe';
+  let ordinal = 0;
+  return parts
+    .map((part) => {
+      if (/^\d+$/.test(part)) {
+        ordinal = Number(part) + 1;
+        return '';
+      }
+      const name = SEGMENT_LABEL[part] ?? part;
+      return ordinal > 0 ? `${name} ${ordinal}` : name;
+    })
+    .filter((part) => part !== '')
+    .join(' › ');
+}
+
 export interface ErrorSummaryProps {
   issues: readonly Issue[];
   heading?: string;
@@ -32,9 +88,15 @@ export function ErrorSummary({ issues, heading = 'There is a problem' }: ErrorSu
   if (issues.length === 0) return null;
 
   const focusField = (event: MouseEvent<HTMLAnchorElement>, path: string): void => {
-    const field = document.getElementById(fieldId(path));
-    if (field === null) return;
+    // Always cancel the in-page navigation: when the field is not on screen
+    // (an iced-only field after switching to hot, say) the raw `#hash` would
+    // otherwise jump the page to a dead anchor.
     event.preventDefault();
+    const field = document.getElementById(fieldId(path));
+    if (field === null) {
+      ref.current?.focus();
+      return;
+    }
     field.focus();
     field.scrollIntoView({ block: 'nearest' });
   };
@@ -60,7 +122,7 @@ export function ErrorSummary({ issues, heading = 'There is a problem' }: ErrorSu
             >
               {issueMessage(issue)}
             </Link>
-            <span className="type-meta ml-2 text-mutedInk">{issue.path}</span>
+            <span className="type-meta ml-2 text-mutedInk">{fieldLabel(issue.path)}</span>
           </li>
         ))}
       </ul>

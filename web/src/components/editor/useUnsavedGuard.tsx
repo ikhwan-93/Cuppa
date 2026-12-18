@@ -9,6 +9,8 @@ export interface UnsavedGuard {
   pendingHref: string | null;
   confirm: () => void;
   cancel: () => void;
+  /** Routes a programmatic navigation through the same confirmation as a link. */
+  request: (href: string) => void;
 }
 
 /**
@@ -52,6 +54,16 @@ export function useUnsavedGuard(dirty: boolean): UnsavedGuard {
       if (href !== null) router.push(href);
     },
     cancel: () => setPendingHref(null),
+    // A button-driven route change never fires the anchor listener above, so a
+    // dirty draft would be discarded with no prompt. Callers that navigate in
+    // code route through here instead of calling `router.push` directly.
+    request: (href: string) => {
+      if (!dirty) {
+        router.push(href);
+        return;
+      }
+      setPendingHref(href);
+    },
   };
 }
 

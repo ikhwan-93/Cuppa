@@ -35,5 +35,15 @@ jobs:
           else
             echo "audit:recipes not defined in this branch; skipping"
           fi
+      # A dead provenance link is an editorial failure, not a flaky one: the
+      # check exits 1 only on `dead`, never on `blocked` (bot protection), so a
+      # server that refuses an automated client cannot fail the build.
+      - name: Check catalog source links (if present)
+        run: |
+          if npm run | grep -q links:check; then
+            npm run links:check
+          else
+            echo "links:check not defined in this branch; skipping"
+          fi
       - name: Build with no account values (proves the empty-config path)
         run: npm run build

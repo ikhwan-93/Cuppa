@@ -50,7 +50,7 @@ export function EditRecipeEditor(): ReactNode {
           source={recipe}
           onDirtyChange={setDirty}
           onSaved={(saved) => router.push(recipeHref(saved.id))}
-          onCancel={() => router.push('/my-recipes')}
+          onCancel={() => guard.request('/my-recipes')}
         />
       </div>
       <UnsavedGuardDialog guard={guard} />

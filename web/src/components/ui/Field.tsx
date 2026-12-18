@@ -24,7 +24,9 @@ function FieldChrome({ id, label, hint, error, children }: FieldChromeProps): Re
         </p>
       ) : null}
       {error !== undefined ? (
-        <p id={errorId} className="type-meta mt-2 flex items-start gap-2 text-errorInk">
+        // A blur-triggered error is otherwise silent for a screen reader until
+        // the field is focused again.
+        <p id={errorId} role="alert" className="type-meta mt-2 flex items-start gap-2 text-errorInk">
           <Icon name="alert" className="mt-px shrink-0" />
           <span>{error}</span>
         </p>
@@ -62,6 +64,8 @@ export function TextField({
         {...rest}
         ref={inputRef}
         id={id}
+        // Autofill, IME and form tooling key on `name`; no caller passes one.
+        name={rest.name ?? id}
         className={['field-input', numeric ? 'figure' : '', className ?? ''].filter((v) => v !== '').join(' ')}
         aria-invalid={error === undefined ? undefined : true}
         aria-describedby={describedBy === '' ? undefined : describedBy}
@@ -94,6 +98,7 @@ export function TextAreaField({
       <textarea
         {...rest}
         id={id}
+        name={rest.name ?? id}
         className={['field-input', className ?? ''].filter((v) => v !== '').join(' ')}
         aria-invalid={error === undefined ? undefined : true}
         aria-describedby={describedBy === '' ? undefined : describedBy}
