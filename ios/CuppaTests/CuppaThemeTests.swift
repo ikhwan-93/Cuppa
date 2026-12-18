@@ -90,6 +90,20 @@ final class CuppaThemeTests: XCTestCase {
         XCTAssertEqual(CuppaType.label.size, 9)
     }
 
+    func testExplorerLayoutMatchesTheSampleProportions() {
+        // Measured from the reference at 360 x 640 pt: 18 pt page margin,
+        // 37 / 33 pt segmented controls, and a 38 pt header disc in a 48 pt
+        // tap frame.
+        XCTAssertEqual(CuppaLayout.pageMargin, 18)
+        XCTAssertEqual(CuppaLayout.controlHeight + CuppaLayout.controlPadding * 2, 37)
+        XCTAssertEqual(CuppaLayout.compactControlHeight + CuppaLayout.controlPadding * 2, 33)
+        XCTAssertEqual(CuppaLayout.headerTap, 48)
+        XCTAssertEqual(CuppaLayout.headerDisc, 38)
+        XCTAssertEqual(CuppaLayout.headerTap - CuppaLayout.headerDisc, 10)
+        XCTAssertEqual(CuppaLayout.navInset * 2 + 276, 360)
+        XCTAssertEqual(CuppaLayout.navDisc, 21)
+    }
+
     func testFactsAreDerivedFromTheRecipe() throws {
         let recipe = try XCTUnwrap(
             try Catalog.bundled().first { $0.id == "hoffmann-ultimate-v60" }

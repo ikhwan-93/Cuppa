@@ -20,10 +20,10 @@ extension Color {
     }
 }
 
-/// Doc 01 Â§Color. One navy palette for every surface; the app has no light
+/// Doc 01 §Color. One navy palette for every surface; the app has no light
 /// mode, so nothing here reads the colour scheme.
 enum CuppaPalette {
-    // Canvas â€” a vertical gradient from `canvasTop` at the top to `canvas` at
+    // Canvas — a vertical gradient from `canvasTop` at the top to `canvas` at
     // the bottom, with three ambient pools above it.
     static let canvasTop = Color(hex: 0x123167)
     static let canvas = Color(hex: 0x0B1538)
@@ -60,7 +60,7 @@ enum CuppaPalette {
     static let errorInk = Color(hex: 0xFF8A80)
     static let successInk = Color(hex: 0x8FD6A0)
 
-    // Glass faces, straight from doc 01 Â§Color. A face is a blur of what is
+    // Glass faces, straight from doc 01 §Color. A face is a blur of what is
     // behind it plus one of these controlled fills.
     static let surfaceFill = Color.rgba(0x5A8CFF, 0.20)      // surface, E1
     static let raisedFill = Color.rgba(0x7D91FA, 0.13)       // raised, E2
@@ -74,7 +74,7 @@ enum CuppaPalette {
     static let hairline = Color.rgba(0x96C8FF, 0.18)
 }
 
-/// Doc 01 Â§Spacing, shape, and layout.
+/// Doc 01 §Spacing, shape, and layout.
 enum CuppaShapes {
     static let control: CGFloat = 10
     static let card: CGFloat = 16
@@ -84,7 +84,39 @@ enum CuppaShapes {
     static let pill: CGFloat = 999
 }
 
-/// Doc 01 Â§Type. Two families: Playfair Display for the five display roles and
+/// Layout proportions measured from the reference screen at 360 x 640 pt:
+/// an 18 pt page margin, 37 pt and 33 pt segmented controls, 38 pt header
+/// discs inside 48 pt tap frames, and a 276 pt floating nav pill.
+enum CuppaLayout {
+    static let pageMargin: CGFloat = 18
+    static let sectionGap: CGFloat = 17
+    static let cardGap: CGFloat = 10.5
+    static let headerBottomGap: CGFloat = 2
+
+    static let controlHeight: CGFloat = 29
+    static let compactControlHeight: CGFloat = 25
+    static let controlPadding: CGFloat = 4
+    static let compactSegmentMinWidth: CGFloat = 54
+
+    static let headerDisc: CGFloat = 38
+    static let headerTap: CGFloat = 48
+    static let headerActionGap: CGFloat = 4
+
+    static let featuredPadding: CGFloat = 16
+    static let featuredRowGap: CGFloat = 5
+    static let featuredArtWidth: CGFloat = 74
+    static let featuredArtHeight: CGFloat = 108
+
+    static let listCardPaddingH: CGFloat = 16
+    static let listCardPaddingV: CGFloat = 10
+
+    static let navInset: CGFloat = 42
+    static let navItemHeight: CGFloat = 44
+    static let navPadding: CGFloat = 4
+    static let navDisc: CGFloat = 21
+}
+
+/// Doc 01 §Type. Two families: Playfair Display for the five display roles and
 /// Manrope for everything else. Sizes follow the compact column of the table.
 struct CuppaTextStyle: Sendable {
     let font: Font
@@ -103,7 +135,7 @@ extension View {
 }
 
 enum CuppaType {
-    // Display roles â€” Playfair Display.
+    // Display roles — Playfair Display.
     static let wordmark = CuppaTextStyle(
         font: .custom("PlayfairDisplay-SemiBold", size: 28, relativeTo: .title2),
         size: 28,
@@ -135,7 +167,7 @@ enum CuppaType {
         lineSpacing: 4
     )
 
-    // Everything else â€” Manrope.
+    // Everything else — Manrope.
     static let body = CuppaTextStyle(
         font: .custom("Manrope-Regular", size: 16, relativeTo: .body),
         size: 16,

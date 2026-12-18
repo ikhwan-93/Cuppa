@@ -46,8 +46,8 @@ struct RootView: View {
                 CuppaPillNav(tabs: tabs, selection: $tab)
             }
             // The sample's pill is ~76% of the screen, centred, not a
-            // full-width bar: 44 units of inset at 360 wide gives 272.
-            .padding(.horizontal, 44)
+            // full-width bar: 42 units of inset at 360 wide gives 276.
+            .padding(.horizontal, CuppaLayout.navInset)
             .padding(.bottom, 8)
         }
         .tint(CuppaPalette.accentInk)

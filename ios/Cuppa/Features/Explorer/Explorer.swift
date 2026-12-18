@@ -34,13 +34,13 @@ struct Explorer: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: CuppaLayout.cardGap) {
                 header
-                    .padding(.bottom, 8)
+                    .padding(.bottom, CuppaLayout.headerBottomGap)
 
                 if searching {
                     searchField
-                        .padding(.bottom, 8)
+                        .padding(.bottom, CuppaLayout.headerBottomGap)
                 }
 
                 CuppaSegmentedControl(
@@ -48,7 +48,7 @@ struct Explorer: View {
                     label: { $0?.label ?? "All" },
                     selection: $category
                 )
-                .padding(.bottom, 8)
+                .padding(.bottom, CuppaLayout.sectionGap - CuppaLayout.cardGap)
 
                 HStack {
                     Spacer(minLength: 0)
@@ -60,7 +60,7 @@ struct Explorer: View {
                     )
                     Spacer(minLength: 0)
                 }
-                .padding(.bottom, 8)
+                .padding(.bottom, CuppaLayout.sectionGap - CuppaLayout.cardGap)
 
                 if let featured {
                     FeaturedRecipeCard(
@@ -106,7 +106,7 @@ struct Explorer: View {
                     }
                 }
             }
-            .padding(.horizontal, 20)
+            .padding(.horizontal, CuppaLayout.pageMargin)
             .padding(.top, 8)
             .padding(.bottom, 20)
         }
@@ -115,7 +115,7 @@ struct Explorer: View {
     }
 
     private var header: some View {
-        HStack(alignment: .center, spacing: 10) {
+        HStack(alignment: .center, spacing: CuppaLayout.headerActionGap) {
             Text("Cuppa")
                 .cuppaType(CuppaType.wordmark)
                 .foregroundStyle(CuppaPalette.ink)
@@ -127,6 +127,10 @@ struct Explorer: View {
                 if !searching { search = "" }
             }
         }
+        // The sample's discs sit on the page margin; each 48-unit tap frame
+        // carries transparent padding around its 38-unit face, so pull the
+        // trailing edge back out by that padding.
+        .padding(.trailing, -(CuppaLayout.headerTap - CuppaLayout.headerDisc) / 2)
     }
 
     private var searchField: some View {
