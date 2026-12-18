@@ -114,6 +114,18 @@
       "provenance": {"kind": "adaptation", "note": "CoffeeGeek gives a 35 g dose, 250 g ice, about 250 ml of hot water, a 70 g bloom over about 20 seconds and a 30-second pause. Cuppa weighs the water at 250 g, about 4 % more than 250 ml; the end cue is Cuppa’s; 205 °F rounds to 96 °C.", "sources": [{"title": "Japanese Iced Coffee How To", "publisher": "CoffeeGeek", "url": "https://coffeegeek.com/guides/howtos/japanese-iced-coffee-how-to/"}]}
     },
     {
+      "id": "kurasu-iced-v60", "title": "Kurasu Kyoto Iced V60", "summary": "A Kyoto-style iced pour-over with three gentle pours onto ice.",
+      "category": "pour-over", "temperature": "iced", "doseGrams": 16,
+      "method": {"brewer": "v60", "hotWaterGrams": 150, "iceGrams": 70, "waterTempCelsius": 91, "grind": "medium-fine", "durationSeconds": 130, "stages": [
+        {"atSeconds": 0, "kind": "pour", "label": "First pour", "instruction": "Pour 40 g onto the bed in about ten seconds.", "cumulativeWaterGrams": 40},
+        {"atSeconds": 40, "kind": "pour", "label": "Second pour", "instruction": "Add 60 g in an even, gentle spiral, again in about ten seconds.", "cumulativeWaterGrams": 100},
+        {"atSeconds": 70, "kind": "pour", "label": "Third pour", "instruction": "Make this last pour nice and gentle; it sets the final concentration.", "cumulativeWaterGrams": 150}
+      ]},
+      "preparation": ["Add the 70 g of ice cubes inside your server before brewing.", "Rinse the filter, add the medium-fine grounds and tare the brewer on the scale."],
+      "assembly": ["Try to finish each pour in ten seconds; the brew finishes at about 2:10.", "Swirl the server so the melted ice mixes evenly, then serve."],
+      "provenance": {"kind": "published-baseline", "note": "Kurasu publishes 16 g of coffee, 150 g of water at 91 °C and 70 g of ice, poured as 40 g at 0:00, 60 g at 0:40 and 50 g at 1:10, with a finish at about 2:10.", "sources": [{"title": "Japanese Brew Guide on Iced Pour-over Coffee", "publisher": "Kurasu Kyoto", "url": "https://kurasu.kyoto/blogs/recipe/japanese-brew-guide-on-iced-pour-over-coffee"}]}
+    },
+    {
       "id": "double-espresso", "title": "Double Espresso", "summary": "A scale-first 1:2 double shot.", "category": "espresso", "temperature": "hot", "doseGrams": 20,
       "method": {"yieldGrams": 40, "waterTempCelsius": 93, "shotTargetSeconds": 30},
       "preparation": ["Preheat the machine and cup. Grind into a dry basket, distribute, tamp level and tare the cup."], "assembly": ["Serve immediately in the preheated cup."],
@@ -180,6 +192,30 @@
       "method": {"yieldGrams": 36, "waterTempCelsius": 93, "shotTargetSeconds": 28, "dilutionWaterMl": 100, "iceGrams": 100},
       "preparation": ["Heat the machine. Prepare and tamp a double basket, then tare a separate espresso cup."], "assembly": ["Put weighed ice and cold water in the glass.", "Add the shot and stir once."],
       "provenance": {"kind": "house", "note": "The drink reference documents the cold water and ice build: its cold water is 2 tablespoons (30 mL) and optional, and it prefers no dilution at all. Cuppa keeps a more diluted 100 mL serving with a weighed double.", "sources": [{"title": "Iced Americano", "publisher": "A Couple Cooks", "url": "https://www.acouplecooks.com/iced-americano/"}]}
+    },
+    {
+      "id": "spanish-latte", "title": "Spanish Latte", "summary": "A double shot with warm milk and a spoon of condensed milk.",
+      "category": "espresso", "temperature": "hot", "doseGrams": 18,
+      "method": {"yieldGrams": 36, "waterTempCelsius": 93, "shotTargetSeconds": 28, "milkMl": 120, "milkTempCelsius": 60, "condensedMilkGrams": 15},
+      "preparation": ["Preheat the machine and cup. Prepare and tamp a double basket, then tare the cup.", "Measure the condensed milk into the serving cup."],
+      "assembly": ["Pull the shot and stir the condensed milk into it until dissolved.", "Warm 120 mL of milk to 60 °C without boiling, then pour it over the sweetened espresso."],
+      "provenance": {"kind": "published-baseline", "note": "Online Coffee Guide gives an 18 g dose yielding 36 g, 120 g of milk warmed to 60 °C and 15 g of sweetened condensed milk. Cuppa records the milk in millilitres and adds its own 28-second check and water temperature.", "sources": [{"title": "Spanish Latte: Condensed-Milk Recipe, Calories and Iced Version", "publisher": "Online Coffee Guide", "url": "https://www.onlinecoffeeguide.com/coffee-drinks/spanish-latte"}]}
+    },
+    {
+      "id": "mocha", "title": "Mocha", "summary": "A double shot with a cocoa paste and steamed milk.",
+      "category": "espresso", "temperature": "hot", "doseGrams": 18,
+      "method": {"yieldGrams": 36, "waterTempCelsius": 93, "shotTargetSeconds": 28, "milkMl": 180, "milkTempCelsius": 65, "cocoaGrams": 5, "sugarGrams": 8, "dilutionWaterMl": 15},
+      "preparation": ["Make a cocoa paste: mix the cocoa and sugar with the hot water until smooth.", "Preheat the machine and cup. Prepare and tamp a double basket, then tare the cup."],
+      "assembly": ["Pull the shot over the cocoa paste and stir until dissolved.", "Steam the milk to 65 °C and pour it over the coffee; whipped cream is optional."],
+      "provenance": {"kind": "adaptation", "note": "Chroma Coffee gives 5 g of cocoa, 8 g of sugar and 15 mL of hot water for the paste, plus 180 mL of milk. It pours a volume-measured double; Cuppa uses its own weighed 18 g double at 36 g in 28 seconds and sets the milk temperature.", "sources": [{"title": "Mocha Recipe with Cocoa, Espresso, and Milk", "publisher": "Chroma Coffee", "url": "https://chromacoffees.com/blogs/coffee-recipies/mocha-recipe"}]}
+    },
+    {
+      "id": "iced-caramel-macchiato", "title": "Iced Caramel Macchiato", "summary": "Cold milk and vanilla syrup over ice, marked with espresso and caramel.",
+      "category": "espresso", "temperature": "iced", "doseGrams": 18,
+      "method": {"yieldGrams": 36, "waterTempCelsius": 93, "shotTargetSeconds": 28, "milkMl": 180, "iceGrams": 140, "syrupMl": 10, "caramelMl": 10},
+      "preparation": ["Heat the machine. Prepare and tamp a double basket, then tare a small espresso cup.", "Combine the vanilla syrup and cold milk in a tall glass."],
+      "assembly": ["Add the ice to the glass.", "Pour the shot slowly over the top so it marks the milk, then drizzle the caramel over the ice."],
+      "provenance": {"kind": "adaptation", "note": "Chroma Coffee gives 10 mL of vanilla coffee syrup, 180 mL of cold milk, about 140 g of ice and 10 mL of pourable caramel sauce. It pours a volume-measured double; Cuppa uses its own weighed 18 g double at 36 g in 28 seconds.", "sources": [{"title": "Iced Caramel Macchiato Recipe at Home", "publisher": "Chroma Coffee", "url": "https://chromacoffees.com/blogs/coffee-recipies/iced-caramel-macchiato-recipe"}]}
     }
   ]
 }

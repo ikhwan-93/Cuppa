@@ -69,6 +69,11 @@ private val ESPRESSO_OPTIONAL = listOf(
     "condensedMilkGrams",
     "tonicMl",
     "dilutionWaterMl",
+    // Flavourings: espresso only, allowed hot or iced, scaled with the dose.
+    "cocoaGrams",
+    "sugarGrams",
+    "syrupMl",
+    "caramelMl",
 )
 
 private val ACTION_STAGE_KEYS = listOf("atSeconds", "kind", "label", "instruction")
@@ -548,6 +553,25 @@ internal fun validateEspressoMethod(
             checkQuantity(obj["dilutionWaterMl"], join(path, "dilutionWaterMl"), 1.0, 600.0, collector)
     }
 
+    // Flavourings. No temperature coupling: a hot caramel macchiato is as
+    // legitimate as an iced one, so unlike tonic these are allowed either way.
+    var cocoaGrams: Double? = null
+    if (obj.containsKey("cocoaGrams")) {
+        cocoaGrams = checkQuantity(obj["cocoaGrams"], join(path, "cocoaGrams"), 1.0, 200.0, collector)
+    }
+    var sugarGrams: Double? = null
+    if (obj.containsKey("sugarGrams")) {
+        sugarGrams = checkQuantity(obj["sugarGrams"], join(path, "sugarGrams"), 1.0, 200.0, collector)
+    }
+    var syrupMl: Double? = null
+    if (obj.containsKey("syrupMl")) {
+        syrupMl = checkQuantity(obj["syrupMl"], join(path, "syrupMl"), 1.0, 600.0, collector)
+    }
+    var caramelMl: Double? = null
+    if (obj.containsKey("caramelMl")) {
+        caramelMl = checkQuantity(obj["caramelMl"], join(path, "caramelMl"), 1.0, 600.0, collector)
+    }
+
     if (yieldGrams == null || waterTempCelsius == null || shotTargetSeconds == null) return null
 
     return MethodWire(
@@ -560,6 +584,10 @@ internal fun validateEspressoMethod(
         condensedMilkGrams = condensedMilkGrams,
         tonicMl = tonicMl,
         dilutionWaterMl = dilutionWaterMl,
+        cocoaGrams = cocoaGrams,
+        sugarGrams = sugarGrams,
+        syrupMl = syrupMl,
+        caramelMl = caramelMl,
     )
 }
 

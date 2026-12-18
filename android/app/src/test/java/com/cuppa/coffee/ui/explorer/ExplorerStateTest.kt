@@ -53,7 +53,7 @@ class ExplorerStateTest {
 
     @Test
     fun theBundledCatalogIsTheOneTheScreenIsBuiltFor() {
-        assertEquals("the bundled catalog must hold 20 recipes", 20, curated.size)
+        assertEquals("the bundled catalog must hold 24 recipes", 24, curated.size)
         assertNotNull("the featured id must exist", curated.firstOrNull { it.id == FEATURED_ID })
     }
 

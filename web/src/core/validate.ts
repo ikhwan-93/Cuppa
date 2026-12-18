@@ -38,10 +38,10 @@ const MAX_CATALOG_ENTRIES = 1000;
 const MAX_CUSTOM_RECIPES = 500;
 const MAX_FAVORITE_IDS = 1500;
 const RELEASE_MIN_ENTRIES = 16;
-const RELEASE_MAX_ENTRIES = 20;
+const RELEASE_MAX_ENTRIES = 24;
 
 export interface CatalogOptions {
-  /** Release builds additionally assert 16–20 curated entries. */
+  /** Release builds additionally assert 16–24 curated entries. */
   release?: boolean;
 }
 
@@ -507,6 +507,10 @@ function validateEspressoMethod(
     'condensedMilkGrams',
     'tonicMl',
     'dilutionWaterMl',
+    'cocoaGrams',
+    'sugarGrams',
+    'syrupMl',
+    'caramelMl',
   ];
   checkKeys(value, path, required, optional, collector);
 
@@ -567,6 +571,29 @@ function validateEspressoMethod(
     if (dilution !== null) dilutionWaterMl = dilution;
   }
 
+  // Flavourings. No temperature coupling: a hot caramel macchiato is as
+  // legitimate as an iced one, so unlike tonicMl these are allowed either way.
+  let cocoaGrams: number | undefined;
+  if (Object.prototype.hasOwnProperty.call(value, 'cocoaGrams')) {
+    const cocoa = checkQuantity(value.cocoaGrams, join(path, 'cocoaGrams'), 1, 200, collector);
+    if (cocoa !== null) cocoaGrams = cocoa;
+  }
+  let sugarGrams: number | undefined;
+  if (Object.prototype.hasOwnProperty.call(value, 'sugarGrams')) {
+    const sugar = checkQuantity(value.sugarGrams, join(path, 'sugarGrams'), 1, 200, collector);
+    if (sugar !== null) sugarGrams = sugar;
+  }
+  let syrupMl: number | undefined;
+  if (Object.prototype.hasOwnProperty.call(value, 'syrupMl')) {
+    const syrup = checkQuantity(value.syrupMl, join(path, 'syrupMl'), 1, 600, collector);
+    if (syrup !== null) syrupMl = syrup;
+  }
+  let caramelMl: number | undefined;
+  if (Object.prototype.hasOwnProperty.call(value, 'caramelMl')) {
+    const caramel = checkQuantity(value.caramelMl, join(path, 'caramelMl'), 1, 600, collector);
+    if (caramel !== null) caramelMl = caramel;
+  }
+
   if (yieldGrams === null || waterTempCelsius === null || shotTargetSeconds === null) return null;
 
   const method: EspressoMethod = { yieldGrams, waterTempCelsius, shotTargetSeconds };
@@ -576,6 +603,10 @@ function validateEspressoMethod(
   if (condensedMilkGrams !== undefined) method.condensedMilkGrams = condensedMilkGrams;
   if (tonicMl !== undefined) method.tonicMl = tonicMl;
   if (dilutionWaterMl !== undefined) method.dilutionWaterMl = dilutionWaterMl;
+  if (cocoaGrams !== undefined) method.cocoaGrams = cocoaGrams;
+  if (sugarGrams !== undefined) method.sugarGrams = sugarGrams;
+  if (syrupMl !== undefined) method.syrupMl = syrupMl;
+  if (caramelMl !== undefined) method.caramelMl = caramelMl;
   return method;
 }
 

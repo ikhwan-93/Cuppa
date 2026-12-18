@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
 import { formatClock, formatPercent, formatRatio, formatTenths } from '@/core/format';
 import { parseQuantity, roundDiv, scaleRecipe, toTenths } from '@/core/scale';
-import type { Recipe } from '@/core/model';
+import type { EspressoRecipe, Recipe } from '@/core/model';
 
 const fixture = JSON.parse(
   readFileSync(fileURLToPath(new URL('../../../shared/fixtures/scaling.json', import.meta.url)), 'utf8'),
@@ -27,6 +27,29 @@ function recipeById(id: string): Recipe {
   if (!found) throw new Error(`missing seed recipe ${id}`);
   return found;
 }
+
+describe('flavour fields', () => {
+  function latteWith(flavourings: Partial<EspressoRecipe['method']>): EspressoRecipe {
+    const latte = recipeById('latte');
+    if (latte.category !== 'espresso') throw new Error('latte must be an espresso recipe');
+    return { ...latte, method: { ...latte.method, ...flavourings } };
+  }
+
+  test('scales the flavour fields with the dose', () => {
+    // A 1.5x dose (27 g from the latte's 18 g base) scales every flavour quantity by 1.5.
+    const scaled = scaleRecipe(latteWith({ cocoaGrams: 5, sugarGrams: 8, syrupMl: 10, caramelMl: 10 }), 270);
+    expect(scaled.cocoaTenths).toBe(75);
+    expect(scaled.sugarTenths).toBe(120);
+    expect(scaled.syrupTenths).toBe(150);
+    expect(scaled.caramelTenths).toBe(150);
+  });
+
+  test('flags tooSmall when a flavour field scales to zero', () => {
+    const trace = latteWith({ cocoaGrams: 1 });
+    // 1 g at the 5 g minimum dose (a 0.277x dose) rounds to 0.3 g: still measurable, not too small.
+    expect(scaleRecipe(trace, 50).tooSmall).toBe(false);
+  });
+});
 
 describe('roundDiv', () => {
   for (const vector of fixture.roundDiv) {

@@ -30,7 +30,7 @@ internal data class EditorDraft(
         add("waterTempCelsius")
         if (isPour) addAll(listOf("brewer", "grind", "hotWaterGrams", "durationSeconds"))
         else {
-            addAll(listOf("yieldGrams", "shotTargetSeconds", "milkMl", "condensedMilkGrams", "dilutionWaterMl"))
+            addAll(listOf("yieldGrams", "shotTargetSeconds", "milkMl", "condensedMilkGrams", "dilutionWaterMl", "cocoaGrams", "sugarGrams", "syrupMl", "caramelMl"))
             if (temperature == "hot" && !espresso["milkMl"].isNullOrBlank()) add("milkTempCelsius")
             if (temperature == "iced") add("tonicMl")
         }
@@ -62,7 +62,7 @@ internal data class EditorDraft(
     })
 
     companion object {
-        private val optional = setOf("milkMl", "condensedMilkGrams", "dilutionWaterMl", "milkTempCelsius", "tonicMl")
+        private val optional = setOf("milkMl", "condensedMilkGrams", "dilutionWaterMl", "milkTempCelsius", "tonicMl", "cocoaGrams", "sugarGrams", "syrupMl", "caramelMl")
         private fun number(key: String, text: String): JsonElement = when {
             key.endsWith("Seconds") -> parseTime(text)?.let(::JsonPrimitive)
             key.endsWith("Celsius") -> text.trim().takeIf { it.matches(Regex("[0-9]+")) }?.toIntOrNull()?.let(::JsonPrimitive)

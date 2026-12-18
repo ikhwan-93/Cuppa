@@ -1,7 +1,7 @@
 {
   "note": "Validation vectors from docs/02-DATA-SCHEMA.md.",
-  "expectCatalogEntries": 20,
-  "releaseEntryRange": [16, 20],
+  "expectCatalogEntries": 24,
+  "releaseEntryRange": [16, 24],
   "invalid": [
     {
       "name": "unknown root key",

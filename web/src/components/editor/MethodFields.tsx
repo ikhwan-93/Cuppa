@@ -190,6 +190,50 @@ export function MethodFields({ draft, onChange, errorFor, onBlur, newRowId }: Me
         onChange={(event) => set({ dilution: event.target.value })}
         onBlur={() => onBlur('/method/dilutionWaterMl')}
       />
+      <TextField
+        id={fieldId('/method/cocoaGrams')}
+        label="Cocoa (g, optional)"
+        inputMode="decimal"
+        autoComplete="off"
+        numeric
+        value={method.cocoa}
+        error={errorFor('/method/cocoaGrams')}
+        onChange={(event) => set({ cocoa: event.target.value })}
+        onBlur={() => onBlur('/method/cocoaGrams')}
+      />
+      <TextField
+        id={fieldId('/method/sugarGrams')}
+        label="Sugar (g, optional)"
+        inputMode="decimal"
+        autoComplete="off"
+        numeric
+        value={method.sugar}
+        error={errorFor('/method/sugarGrams')}
+        onChange={(event) => set({ sugar: event.target.value })}
+        onBlur={() => onBlur('/method/sugarGrams')}
+      />
+      <TextField
+        id={fieldId('/method/syrupMl')}
+        label="Vanilla syrup (mL, optional)"
+        inputMode="decimal"
+        autoComplete="off"
+        numeric
+        value={method.syrup}
+        error={errorFor('/method/syrupMl')}
+        onChange={(event) => set({ syrup: event.target.value })}
+        onBlur={() => onBlur('/method/syrupMl')}
+      />
+      <TextField
+        id={fieldId('/method/caramelMl')}
+        label="Caramel (mL, optional)"
+        inputMode="decimal"
+        autoComplete="off"
+        numeric
+        value={method.caramel}
+        error={errorFor('/method/caramelMl')}
+        onChange={(event) => set({ caramel: event.target.value })}
+        onBlur={() => onBlur('/method/caramelMl')}
+      />
       {draft.temperature === 'iced' ? (
         <>
           <TextField

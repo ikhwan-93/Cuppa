@@ -97,6 +97,33 @@ function finding(id, check, message) {
 }
 
 /**
+ * Clock spans that are timestamps rather than ratio claims: an `m:ss` span whose
+ * value is one of the recipe's own stage times or its duration, and which is
+ * introduced by a time word. A note may quote `50 g at 1:10` without the ratio
+ * pass reading `1:10` as a brew ratio. Both signals are required, so a ratio
+ * claim that merely happens to equal a stage time is still checked.
+ *
+ * @param {string} note
+ * @param {Set<number>} seconds
+ * @returns {{start: number, end: number}[]}
+ */
+function timestampSpans(note, seconds) {
+  const spans = [];
+  const regex = /\b(\d{1,2}):(\d{2})\b/g;
+  let match = regex.exec(note);
+  while (match !== null) {
+    const value = Number(match[1]) * 60 + Number(match[2]);
+    const before = note.slice(0, match.index);
+    const introduced = /(?:at|after|until|from|around|about|finishing|finish(?:es|ed)?|starting|start)\s+$/i.test(before);
+    if (Number(match[2]) <= 59 && seconds.has(value) && introduced) {
+      spans.push({ start: match.index, end: match.index + match[0].length });
+    }
+    match = regex.exec(note);
+  }
+  return spans;
+}
+
+/**
  * @param {unknown} recipe
  * @returns {{errors: Finding[], warnings: Finding[]}}
  */
@@ -142,7 +169,9 @@ function auditRecipe(recipe) {
   // Ratio claims: only a recipe that brews with water has a water ratio.
   if (dose !== null && dose > 0 && hotWater !== null) {
     const ratio = (hotWater + (ice ?? 0)) / dose;
-    const ranges = collect(note, new RegExp(`1\\s*:\\s*(\\d+(?:\\.\\d+)?)\\s*(?:${DASH}|to)\\s*1\\s*:\\s*(\\d+(?:\\.\\d+)?)`, 'gi'));
+    const ownTimes = new Set([duration, ...stages.map((stage) => (isObject(stage) ? numberOrNull(stage.atSeconds) : null))].filter((value) => value !== null));
+    const ratioNote = blank(note, timestampSpans(note, ownTimes));
+    const ranges = collect(ratioNote, new RegExp(`1\\s*:\\s*(\\d+(?:\\.\\d+)?)\\s*(?:${DASH}|to)\\s*1\\s*:\\s*(\\d+(?:\\.\\d+)?)`, 'gi'));
     for (const span of ranges) {
       const low = Number(span.groups[0]);
       const high = Number(span.groups[1]);
@@ -150,7 +179,7 @@ function auditRecipe(recipe) {
         errors.push(finding(id, 'ratio', `note claims 1:${low}-1:${high} but the recipe brews 1:${round(ratio, 2)}`));
       }
     }
-    const singles = collect(blank(note, ranges), /1\s*:\s*(\d+(?:\.\d+)?)/g);
+    const singles = collect(blank(ratioNote, ranges), /1\s*:\s*(\d+(?:\.\d+)?)/g);
     for (const span of singles) {
       const claimed = Number(span.groups[0]);
       if (Math.abs(ratio - claimed) > RATIO_TOLERANCE) {

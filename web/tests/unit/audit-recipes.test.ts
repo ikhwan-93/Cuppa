@@ -91,6 +91,38 @@ describe('ratio claims in a note', () => {
   test('ignores a coffee-to-milk ratio on an espresso recipe', () => {
     expect(audit(espresso('The source keeps a 1:1 coffee-to-milk ratio.')).errors).toEqual([]);
   });
+
+  test('ignores a stage timestamp that is not a ratio claim', () => {
+    // A pour at 70 s means `at 1:10` is a time, not the 1:10 ratio the recipe
+    // does not brew (150 g + 70 g on 16 g is 1:13.75).
+    const recipe = pourOver('Pour 50 g at 1:10.', {
+      hotWaterGrams: 150,
+      iceGrams: 70,
+      durationSeconds: 130,
+      stages: [
+        { atSeconds: 0, kind: 'pour', cumulativeWaterGrams: 40 },
+        { atSeconds: 40, kind: 'pour', cumulativeWaterGrams: 100 },
+        { atSeconds: 70, kind: 'pour', cumulativeWaterGrams: 150 },
+      ],
+    }, 16);
+    expect(audit(recipe).errors).toEqual([]);
+  });
+
+  test('still checks a ratio claim that happens to equal a stage time', () => {
+    // 1:90 is a ratio claim, not a timestamp: the seconds field makes it invalid
+    // as a clock, and no time word introduces it.
+    const errors = audit(pourOver('The source brews this at 1:90.')).errors;
+    expect(errors).toHaveLength(1);
+    expect(errors[0]?.check).toBe('ratio');
+  });
+
+  test('still checks a ratio claim introduced by a time word', () => {
+    // `finishing at 1:16` is a real 1:16 ratio claim because 96 s is not one of
+    // this recipe's stage times or its duration.
+    const errors = audit(pourOver('The source brews this finishing at 1:16.')).errors;
+    expect(errors).toHaveLength(1);
+    expect(errors[0]?.check).toBe('ratio');
+  });
 });
 
 describe('temperature claims in a note', () => {

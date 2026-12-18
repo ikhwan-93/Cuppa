@@ -243,6 +243,39 @@ class ScaleTest {
         assertEquals(68, scaled.milkTempCelsius)
     }
 
+    /**
+     * `scaling.json` has no case carrying cocoa, sugar, syrup or caramel, so
+     * those four branches have no fixture coverage — swapping any two of the
+     * assignments would pass every other test. Both catalog drinks that use
+     * them are checked, at a 1.5x dose, and the unused fields must stay null.
+     */
+    @Test
+    fun flavourFieldsAreScaledIntoTheirOwnFields() {
+        val mocha = scaleRecipe(Fixtures.recipe("mocha").toDomain(), 270)
+        assertEquals(75, mocha.cocoaTenths)
+        assertEquals(120, mocha.sugarTenths)
+        assertEquals(225, mocha.dilutionWaterMlTenths)
+        assertNull(mocha.syrupTenths)
+        assertNull(mocha.caramelTenths)
+
+        val macchiato = scaleRecipe(Fixtures.recipe("iced-caramel-macchiato").toDomain(), 270)
+        assertEquals(150, macchiato.syrupTenths)
+        assertEquals(150, macchiato.caramelTenths)
+        assertNull(macchiato.cocoaTenths)
+        assertNull(macchiato.sugarTenths)
+        assertNull(macchiato.dilutionWaterMlTenths)
+    }
+
+    /** A recipe without flavourings leaves all four fields absent. */
+    @Test
+    fun flavourFieldsStayNullWhenTheRecipeHasNone() {
+        val latte = scaleRecipe(Fixtures.recipe("latte").toDomain(), 200)
+        assertNull(latte.cocoaTenths)
+        assertNull(latte.sugarTenths)
+        assertNull(latte.syrupTenths)
+        assertNull(latte.caramelTenths)
+    }
+
     private fun pourOver(hotWaterGrams: Double, iceGrams: Double?, doseGrams: Double): PourOverRecipe =
         PourOverRecipe(
             id = "synthetic-pour-over",

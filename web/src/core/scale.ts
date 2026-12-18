@@ -57,6 +57,11 @@ export interface ScaledRecipe {
   condensedMilkTenths?: number;
   tonicMlTenths?: number;
   dilutionWaterMlTenths?: number;
+  /** Flavourings, in tenths of a gram or millilitre. */
+  cocoaTenths?: number;
+  sugarTenths?: number;
+  syrupTenths?: number;
+  caramelTenths?: number;
   stages?: ScaledStage[];
   /** `1:<value>` numerator in tenths, from unrounded base quantities. */
   ratioTenths: number;
@@ -175,6 +180,10 @@ export function scaleRecipe(recipe: Recipe, doseTenths: number): ScaledRecipe {
     ['condensedMilkGrams', method.condensedMilkGrams],
     ['tonicMl', method.tonicMl],
     ['dilutionWaterMl', method.dilutionWaterMl],
+    ['cocoaGrams', method.cocoaGrams],
+    ['sugarGrams', method.sugarGrams],
+    ['syrupMl', method.syrupMl],
+    ['caramelMl', method.caramelMl],
   ];
 
   for (const [key, value] of optionalQuantities) {
@@ -186,6 +195,10 @@ export function scaleRecipe(recipe: Recipe, doseTenths: number): ScaledRecipe {
     if (key === 'condensedMilkGrams') scaled.condensedMilkTenths = scaledTenths;
     if (key === 'tonicMl') scaled.tonicMlTenths = scaledTenths;
     if (key === 'dilutionWaterMl') scaled.dilutionWaterMlTenths = scaledTenths;
+    if (key === 'cocoaGrams') scaled.cocoaTenths = scaledTenths;
+    if (key === 'sugarGrams') scaled.sugarTenths = scaledTenths;
+    if (key === 'syrupMl') scaled.syrupTenths = scaledTenths;
+    if (key === 'caramelMl') scaled.caramelTenths = scaledTenths;
   }
 
   if (method.milkTempCelsius !== undefined) {

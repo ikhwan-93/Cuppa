@@ -38,6 +38,10 @@ enum RecipeCopy {
     static var condensedMilk: String { text("Condensed milk", "Method quantity label") }
     static var dilutionWater: String { text("Dilution water", "Method quantity label") }
     static var tonic: String { text("Tonic", "Method quantity label") }
+    static var cocoa: String { text("Cocoa", "Method quantity label") }
+    static var sugar: String { text("Sugar", "Method quantity label") }
+    static var syrup: String { text("Vanilla syrup", "Method quantity label") }
+    static var caramel: String { text("Caramel", "Method quantity label") }
     static var waterTemperature: String { text("Water temperature", "Method quantity label") }
     static var milkTemperature: String { text("Milk temperature", "Method quantity label") }
     static var shotTarget: String { text("Shot target", "Method time label") }

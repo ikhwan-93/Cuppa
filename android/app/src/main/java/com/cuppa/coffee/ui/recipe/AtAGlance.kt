@@ -206,6 +206,10 @@ fun AtAGlance(
                     ),
                 )
             }
+            scaled.cocoaTenths?.let { add(GlanceRow(label = stringResource(R.string.glance_cocoa), value = formatTenths(it), unit = grams)) }
+            scaled.sugarTenths?.let { add(GlanceRow(label = stringResource(R.string.glance_sugar), value = formatTenths(it), unit = grams)) }
+            scaled.syrupTenths?.let { add(GlanceRow(label = stringResource(R.string.glance_vanilla_syrup), value = formatTenths(it), unit = millilitres)) }
+            scaled.caramelTenths?.let { add(GlanceRow(label = stringResource(R.string.glance_caramel), value = formatTenths(it), unit = millilitres)) }
         }
     }
 

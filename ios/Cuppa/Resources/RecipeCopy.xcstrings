@@ -85,6 +85,30 @@
         }
       }
     },
+    "Caramel" : {
+      "comment" : "Method quantity label",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caramel"
+          }
+        }
+      }
+    },
+    "Cocoa" : {
+      "comment" : "Method quantity label",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cocoa"
+          }
+        }
+      }
+    },
     "Condensed milk" : {
       "comment" : "Method quantity label",
       "extractionState" : "manual",
@@ -445,6 +469,18 @@
         }
       }
     },
+    "Sugar" : {
+      "comment" : "Method quantity label",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sugar"
+          }
+        }
+      }
+    },
     "Tonic" : {
       "comment" : "Method quantity label",
       "extractionState" : "manual",
@@ -465,6 +501,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Total"
+          }
+        }
+      }
+    },
+    "Vanilla syrup" : {
+      "comment" : "Method quantity label",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vanilla syrup"
           }
         }
       }

@@ -169,6 +169,10 @@ struct RecipeDetail: View {
         if let value = method.condensedMilkGrams { rows.append(GlanceRow(label: RecipeCopy.condensedMilk, value: grams(value))) }
         if let value = method.dilutionWaterMl { rows.append(GlanceRow(label: RecipeCopy.dilutionWater, value: decimal(scaled(value)) + " mL")) }
         if let value = method.tonicMl { rows.append(GlanceRow(label: RecipeCopy.tonic, value: decimal(scaled(value)) + " mL")) }
+        if let value = method.cocoaGrams { rows.append(GlanceRow(label: RecipeCopy.cocoa, value: grams(value))) }
+        if let value = method.sugarGrams { rows.append(GlanceRow(label: RecipeCopy.sugar, value: grams(value))) }
+        if let value = method.syrupMl { rows.append(GlanceRow(label: RecipeCopy.syrup, value: decimal(scaled(value)) + " mL")) }
+        if let value = method.caramelMl { rows.append(GlanceRow(label: RecipeCopy.caramel, value: decimal(scaled(value)) + " mL")) }
         rows.append(GlanceRow(label: RecipeCopy.waterTemperature, value: "\(method.waterTempCelsius)°C"))
         if let value = method.milkTempCelsius { rows.append(GlanceRow(label: RecipeCopy.milkTemperature, value: "\(value)°C")) }
         if let value = method.shotTargetSeconds { rows.append(GlanceRow(label: RecipeCopy.shotTarget, value: "\(value) s")) }

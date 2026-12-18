@@ -20,7 +20,7 @@ class PrimitivesTest {
         assertEquals(500, MAX_CUSTOM_RECIPES)
         assertEquals(1500, MAX_FAVORITE_IDS)
         assertEquals(16, RELEASE_MIN_ENTRIES)
-        assertEquals(20, RELEASE_MAX_ENTRIES)
+        assertEquals(24, RELEASE_MAX_ENTRIES)
     }
 
     @Test

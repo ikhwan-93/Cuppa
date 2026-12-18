@@ -58,6 +58,10 @@ data class EspressoRecipe(
     val condensedMilkGrams: Double?,
     val tonicMl: Double?,
     val dilutionWaterMl: Double?,
+    val cocoaGrams: Double?,
+    val sugarGrams: Double?,
+    val syrupMl: Double?,
+    val caramelMl: Double?,
     override val provenance: Provenance? = null,
     override val createdAt: String? = null,
     override val updatedAt: String? = null,
@@ -150,6 +154,10 @@ fun RecipeWire.toDomain(): Recipe = when (category) {
         condensedMilkGrams = method.condensedMilkGrams,
         tonicMl = method.tonicMl,
         dilutionWaterMl = method.dilutionWaterMl,
+        cocoaGrams = method.cocoaGrams,
+        sugarGrams = method.sugarGrams,
+        syrupMl = method.syrupMl,
+        caramelMl = method.caramelMl,
     )
 }
 
@@ -194,6 +202,10 @@ fun Recipe.toWire(): RecipeWire = RecipeWire(
             condensedMilkGrams = condensedMilkGrams,
             tonicMl = tonicMl,
             dilutionWaterMl = dilutionWaterMl,
+            cocoaGrams = cocoaGrams,
+            sugarGrams = sugarGrams,
+            syrupMl = syrupMl,
+            caramelMl = caramelMl,
         )
     },
 )

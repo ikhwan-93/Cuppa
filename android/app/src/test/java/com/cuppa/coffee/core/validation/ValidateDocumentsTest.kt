@@ -12,6 +12,9 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -100,7 +103,7 @@ class ValidateDocumentsTest {
 
     @Test
     fun theBundledCatalogValidatesUnderReleaseOptions() {
-        assertEquals(listOf(16, 20), validation.releaseEntryRange)
+        assertEquals(listOf(16, 24), validation.releaseEntryRange)
         val result = validateCatalog(catalogElement, CatalogOptions(release = true))
         assertTrue("expected the catalog to validate, got $result", result is Result.Ok)
     }
@@ -108,9 +111,43 @@ class ValidateDocumentsTest {
     @Test
     fun theReleaseRangeIsEnforcedAtBothEnds() {
         assertIssue(issuesOf(validateCatalog(catalogOf(15), CatalogOptions(release = true))), "/recipes", IssueCode.LIMIT_EXCEEDED)
-        assertIssue(issuesOf(validateCatalog(catalogOf(21), CatalogOptions(release = true))), "/recipes", IssueCode.LIMIT_EXCEEDED)
+        assertIssue(issuesOf(validateCatalog(catalogOf(25), CatalogOptions(release = true))), "/recipes", IssueCode.LIMIT_EXCEEDED)
         assertTrue(validateCatalog(catalogOf(16), CatalogOptions(release = true)) is Result.Ok)
-        assertTrue(validateCatalog(catalogOf(20), CatalogOptions(release = true)) is Result.Ok)
+        assertTrue(validateCatalog(catalogOf(24), CatalogOptions(release = true)) is Result.Ok)
+    }
+
+    @Test
+    fun flavourFieldsDecodeOnEspressoAndAreRefusedOnPourOver() {
+        val result = validateCatalog(catalogElement)
+        assertTrue("expected the catalog to validate, got $result", result is Result.Ok)
+        val recipes = (result as Result.Ok).value.recipes
+        val mocha = recipes.single { it.id == "mocha" }.method
+        assertEquals(5.0, mocha.cocoaGrams)
+        assertEquals(8.0, mocha.sugarGrams)
+        assertEquals(null, mocha.syrupMl)
+        val macchiato = recipes.single { it.id == "iced-caramel-macchiato" }.method
+        assertEquals(10.0, macchiato.syrupMl)
+        assertEquals(10.0, macchiato.caramelMl)
+
+        // A flavour field on a pour-over is an unknown key there and must be refused, not dropped.
+        val tampered = catalogWithRecipes(catalogRecipes().map { patchMethod(it, "hoffmann-ultimate-v60", "cocoaGrams" to JsonPrimitive(5.0)) })
+        assertIssue(issuesOf(validateCatalog(tampered)), "/recipes/0/method/cocoaGrams", IssueCode.INVALID_FIELD)
+
+        // Out of range on espresso. Resolve the index from the catalog rather than pinning it.
+        val latteIndex = catalogRecipes().indexOfFirst { it.jsonObject.getValue("id").jsonPrimitive.content == "latte" }
+        val overRange = catalogWithRecipes(catalogRecipes().map { patchMethod(it, "latte", "syrupMl" to JsonPrimitive(601.0)) })
+        assertIssue(issuesOf(validateCatalog(overRange)), "/recipes/$latteIndex/method/syrupMl", IssueCode.INVALID_FIELD)
+    }
+
+    private fun catalogRecipes(): List<JsonElement> = catalogElement.jsonObject.getValue("recipes").jsonArray
+
+    private fun catalogWithRecipes(recipes: List<JsonElement>): JsonObject =
+        JsonObject(mapOf("schemaVersion" to JsonPrimitive(1), "recipes" to JsonArray(recipes)))
+
+    private fun patchMethod(element: JsonElement, id: String, extra: Pair<String, JsonPrimitive>): JsonElement {
+        val recipe = element.jsonObject
+        if (recipe.getValue("id").jsonPrimitive.content != id) return element
+        return JsonObject(recipe + ("method" to JsonObject(recipe.getValue("method").jsonObject + extra)))
     }
 
     @Test

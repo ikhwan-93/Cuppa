@@ -58,6 +58,11 @@ export interface EspressoMethod {
   condensedMilkGrams?: number;
   tonicMl?: number;
   dilutionWaterMl?: number;
+  /** Optional flavourings; espresso only, allowed hot or iced, scaled with the dose. */
+  cocoaGrams?: number;
+  sugarGrams?: number;
+  syrupMl?: number;
+  caramelMl?: number;
 }
 
 export interface RecipeBase {

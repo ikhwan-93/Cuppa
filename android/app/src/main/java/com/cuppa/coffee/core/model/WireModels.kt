@@ -62,6 +62,11 @@ import kotlinx.serialization.Serializable
     val condensedMilkGrams: Double? = null,
     val tonicMl: Double? = null,
     val dilutionWaterMl: Double? = null,
+    // Flavourings: espresso only, allowed hot or iced, scaled with the dose.
+    val cocoaGrams: Double? = null,
+    val sugarGrams: Double? = null,
+    val syrupMl: Double? = null,
+    val caramelMl: Double? = null,
 )
 
 @Serializable data class RecipeWire(

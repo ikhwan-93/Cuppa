@@ -98,6 +98,10 @@
     <string name="glance_tonic">Tonic</string>
     <string name="glance_dilution_water">Dilution water</string>
     <string name="glance_dilution_water_note">Added after the shot; unrelated to reservoir water.</string>
+    <string name="glance_cocoa">Cocoa</string>
+    <string name="glance_sugar">Sugar</string>
+    <string name="glance_vanilla_syrup">Vanilla syrup</string>
+    <string name="glance_caramel">Caramel</string>
 
     <string name="recipe_scale_heading">Scale</string>
     <string name="recipe_scale_range">Calculator range %1$s. Times, temperatures and grind do not change.</string>

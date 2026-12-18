@@ -30,19 +30,63 @@ function codes(issues: Issue[]): string[] {
   return issues.map((i) => i.code);
 }
 
+function catalogWith(recipe: Record<string, unknown>): unknown {
+  return { schemaVersion: 1, recipes: [recipe] };
+}
+
+function seedRecipe(id: string): Record<string, unknown> {
+  const found = (seedRaw as { recipes: Record<string, unknown>[] }).recipes.find((r) => r.id === id);
+  if (!found) throw new Error(`missing seed recipe ${id}`);
+  return structuredClone(found);
+}
+
+describe('flavour fields', () => {
+  test('espresso accepts cocoa, sugar, syrup and caramel', () => {
+    const latte = seedRecipe('latte');
+    latte.method = { ...(latte.method as object), cocoaGrams: 5, sugarGrams: 8, syrupMl: 10, caramelMl: 10 };
+    expect(validateCatalog(catalogWith(latte)).ok).toBe(true);
+  });
+
+  test('flavour fields are rejected on a pour-over', () => {
+    const pour = seedRecipe('hoffmann-ultimate-v60');
+    pour.method = { ...(pour.method as object), cocoaGrams: 5 };
+    const result = validateCatalog(catalogWith(pour));
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.issues.map((i) => i.path)).toContain('/recipes/0/method/cocoaGrams');
+  });
+
+  test('flavour fields are rejected out of range', () => {
+    const over = seedRecipe('latte');
+    over.method = { ...(over.method as object), cocoaGrams: 201 };
+    expect(validateCatalog(catalogWith(over)).ok).toBe(false);
+    const under = seedRecipe('latte');
+    under.method = { ...(under.method as object), syrupMl: 0 };
+    expect(validateCatalog(catalogWith(under)).ok).toBe(false);
+    const tooMuchSyrup = seedRecipe('latte');
+    tooMuchSyrup.method = { ...(tooMuchSyrup.method as object), syrupMl: 601 };
+    expect(validateCatalog(catalogWith(tooMuchSyrup)).ok).toBe(false);
+  });
+
+  test('flavour fields are allowed hot and iced, with no temperature coupling', () => {
+    const iced = seedRecipe('iced-latte');
+    iced.method = { ...(iced.method as object), syrupMl: 10, caramelMl: 10 };
+    expect(validateCatalog(catalogWith(iced)).ok).toBe(true);
+  });
+});
+
 describe('validateCatalog', () => {
   test('the shipped seed catalog validates', () => {
     const result = validateCatalog(seedRaw);
     expect(result.ok).toBe(true);
   });
 
-  test('the seed holds exactly 20 curated entries', () => {
+  test('the seed holds exactly 24 curated entries', () => {
     const result = validateCatalog(seedRaw);
     expect(result.ok).toBe(true);
     if (result.ok) expect(result.value.recipes.length).toBe(validationFixture.expectCatalogEntries);
   });
 
-  test('release mode enforces the 16–20 curated range', () => {
+  test('release mode enforces the 16–24 curated range', () => {
     expect(validateCatalog(seedRaw, { release: true }).ok).toBe(true);
     const one = { schemaVersion: 1, recipes: (seedRaw as { recipes: unknown[] }).recipes.slice(0, 1) };
     const result = validateCatalog(one, { release: true });

@@ -40,6 +40,10 @@ export interface EspressoMethod {
   condensedMilkGrams?: number;
   tonicMl?: number;
   dilutionWaterMl?: number;
+  cocoaGrams?: number;
+  sugarGrams?: number;
+  syrupMl?: number;
+  caramelMl?: number;
 }
 export interface RecipeBase {
   id: string;
@@ -116,7 +120,11 @@ import kotlinx.serialization.Serializable
     val milkTempCelsius: Int? = null,
     val condensedMilkGrams: Double? = null,
     val tonicMl: Double? = null,
-    val dilutionWaterMl: Double? = null
+    val dilutionWaterMl: Double? = null,
+    val cocoaGrams: Double? = null,
+    val sugarGrams: Double? = null,
+    val syrupMl: Double? = null,
+    val caramelMl: Double? = null
 )
 @Serializable data class RecipeWire(
     val id: String, val title: String, val summary: String, val category: Category,
@@ -173,6 +181,10 @@ struct MethodWire: Codable, Sendable {
     let condensedMilkGrams: Double?
     let tonicMl: Double?
     let dilutionWaterMl: Double?
+    let cocoaGrams: Double?
+    let sugarGrams: Double?
+    let syrupMl: Double?
+    let caramelMl: Double?
 }
 struct RecipeWire: Codable, Sendable {
     let id: String; let title: String; let summary: String; let category: Category
@@ -192,7 +204,7 @@ struct CustomRecipe: Sendable { let wire: RecipeWire }
 
 ## Validation, in evaluation order
 
-1. **Framing.** For imports, at most 2 MiB (`2 * 1024 * 1024`) uncompressed UTF-8 bytes, optional single UTF-8 BOM, depth ≤12 (root object depth 1); reject malformed UTF-8, unpaired surrogates, duplicate object keys (including escape-equivalent names), NaN/Infinity, duplicate IDs and unexpected keys. Duplicate keys/depth require a token-level strict reader before a JSON parser that collapses duplicate keys; avoid ad hoc regex scanning. For catalog validate root keys, `schemaVersion === 1`, 1–1000 objects; release additionally asserts 16–20 curated entries. Unknown version → `unsupported_version`; bad syntax/encoding → `invalid_json`; wrong keys or shape → `invalid_field`; refuse whole input. Check exact required keys and type before semantic constraints. Values in the `Int` fields must be mathematically integral; normalize number nodes to integral representation before typed decoding (e.g. `1.0` → `1`). Only built-in containers and scalar fields shown above are allowed.
+1. **Framing.** For imports, at most 2 MiB (`2 * 1024 * 1024`) uncompressed UTF-8 bytes, optional single UTF-8 BOM, depth ≤12 (root object depth 1); reject malformed UTF-8, unpaired surrogates, duplicate object keys (including escape-equivalent names), NaN/Infinity, duplicate IDs and unexpected keys. Duplicate keys/depth require a token-level strict reader before a JSON parser that collapses duplicate keys; avoid ad hoc regex scanning. For catalog validate root keys, `schemaVersion === 1`, 1–1000 objects; release additionally asserts 16–24 curated entries. Unknown version → `unsupported_version`; bad syntax/encoding → `invalid_json`; wrong keys or shape → `invalid_field`; refuse whole input. Check exact required keys and type before semantic constraints. Values in the `Int` fields must be mathematically integral; normalize number nodes to integral representation before typed decoding (e.g. `1.0` → `1`). Only built-in containers and scalar fields shown above are allowed.
 2. **ID and text.** Catalog slug length 3–64 matching `^[a-z0-9]+(?:-[a-z0-9]+)*$`, not prefixed `custom-`. Custom ID `custom-` followed by canonical lowercase RFC 4122 UUID v4 (`[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}`), generated on create/duplicate only. IDs never edited. Normalize editable strings NFC; trim Unicode White_Space at both ends and reject C0/C1 controls including LF in each field after trimming, except the editor handles CR/LF as row separators before applying trim; all limits count Unicode scalar values after trim, not UTF-16 units or graphemes. `title` 1–80, `summary` 1–180, stage `label` 1–48, stage `instruction` and each `preparation` / `assembly` item 1–280. Preparation and assembly each have 1–12 items, all nonblank. Display as plain text; never parse as HTML/Markdown. Title need not be unique. Time stamps on custom records only, UTC canonical `YYYY-MM-DDTHH:mm:ss.SSSZ`, years `0001–9999`, real Gregorian datetime, no leap second; require `createdAt <= updatedAt`. New saves use wall UTC; edit sets `updatedAt = max(now, previous.updatedAt + 1 ms)`; if that overflows, reject with Save error. Exports always canonicalize timestamps and normalized text.
 3. **Quantities and serving.** All g/mL numeric ranges below are inclusive and use the tenths rules in doc 00; optional blank form fields → absent, not zero. All temperatures and times are finite integers. UI fields may accept `.` or `,` as decimal separator for quantities, never grouping or exponent; trim surrounding spaces, match `[0-9]+(?:[.,][0-9])?` for final quantities (allow partial input while typing). Time accepts `m:ss` with 2-digit seconds 00–59 or whole seconds, parses once, then validates ranges. Kelvin/Fahrenheit not stored. Seed and user records use the same bounds:
 
@@ -206,6 +218,7 @@ struct CustomRecipe: Sendable { let wire: RecipeWire }
    | `milkMl` / `milkTempCelsius` | Espresso optional `1–600`; optional `40–75` only when milk exists and hot. |
    | espresso `iceGrams` | Required iced `1–500`, forbidden hot. |
    | `condensedMilkGrams`, `tonicMl`, `dilutionWaterMl` | Espresso optional `1–200`, `1–600`, `1–600`; tonic allowed iced only. No inference that condensed milk requires other milk. |
+   | `cocoaGrams`, `sugarGrams`, `syrupMl`, `caramelMl` | Espresso optional flavourings `1–200`, `1–200`, `1–600`, `1–600`; allowed hot or iced; scaled with the dose. |
 
    `brewer` and `grind` required for pour-over; only common field names plus those listed for the chosen category are allowed. Boundaries are app guardrails, not extraction standards. V1 does not force acceptable taste or make density assumptions. Calculator may output quantities above base input validation maxima because it never saves those as recipe base quantities. Never normalize a forbidden field away on import.
 4. **Pour schedule.** `atSeconds` integers strictly increasing, in `[0,durationSeconds)`; no sort on import. `pour` requires `cumulativeWaterGrams` > previous pour, in `[0.1, hotWaterGrams]`; `action` forbids that key and has no numeric target. Final **pour** must equal `hotWaterGrams` at tenths precision, even if action rows follow it. Stage time is when to start doing the action, not necessarily when its weight must be reached. All pour targets are cumulative hot water after a fresh tare, never ice. Reject all-zero, repeated times/weights, play past duration and missing initial pour (`schedule_invalid`). Espresso never carries timed pour stages.

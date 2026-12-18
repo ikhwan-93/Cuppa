@@ -31,6 +31,8 @@ struct Method: Codable, Sendable {
     var milkMl: Double?
     var milkTempCelsius: Int?
     var dilutionWaterMl, condensedMilkGrams, tonicMl: Double?
+    /// Optional flavourings; espresso only, allowed hot or iced, scaled with the dose.
+    var cocoaGrams, sugarGrams, syrupMl, caramelMl: Double?
 }
 
 struct Stage: Codable, Sendable {
@@ -65,6 +67,7 @@ struct Catalog: Decodable, Sendable {
         let object = try StrictJSON.parse(data)
         try Validation.catalog(object)
         let catalog = try JSONDecoder().decode(Self.self, from: JSONSerialization.data(withJSONObject: object))
+        try Validation.releaseRange(of: catalog.recipes.count)
         guard catalog.schemaVersion == 1, !catalog.recipes.isEmpty,
               Set(catalog.recipes.map(\.id)).count == catalog.recipes.count,
               catalog.recipes.allSatisfy({ recipe in

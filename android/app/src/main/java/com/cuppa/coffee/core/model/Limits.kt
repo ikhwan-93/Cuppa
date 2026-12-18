@@ -10,4 +10,4 @@ const val MAX_FAVORITE_IDS = 1500
 
 /** Release builds additionally assert a curated catalog of this size. */
 const val RELEASE_MIN_ENTRIES = 16
-const val RELEASE_MAX_ENTRIES = 20
+const val RELEASE_MAX_ENTRIES = 24

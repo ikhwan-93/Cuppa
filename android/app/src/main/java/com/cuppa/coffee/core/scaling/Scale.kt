@@ -82,6 +82,11 @@ data class ScaledRecipe(
     val condensedMilkTenths: Int? = null,
     val tonicMlTenths: Int? = null,
     val dilutionWaterMlTenths: Int? = null,
+    /** Flavourings, in tenths of a gram or millilitre. */
+    val cocoaTenths: Int? = null,
+    val sugarTenths: Int? = null,
+    val syrupTenths: Int? = null,
+    val caramelTenths: Int? = null,
     val stages: List<ScaledStage>? = null,
     /** `1:<value>` numerator in tenths, from unrounded base quantities. */
     val ratioTenths: Int,
@@ -236,6 +241,10 @@ private fun scaleEspresso(
     var condensedMilkTenths: Int? = null
     var tonicMlTenths: Int? = null
     var dilutionWaterMlTenths: Int? = null
+    var cocoaTenths: Int? = null
+    var sugarTenths: Int? = null
+    var syrupTenths: Int? = null
+    var caramelTenths: Int? = null
 
     val optionalQuantities = listOf(
         recipe.milkMl to { value: Int -> milkMlTenths = value },
@@ -243,6 +252,10 @@ private fun scaleEspresso(
         recipe.condensedMilkGrams to { value: Int -> condensedMilkTenths = value },
         recipe.tonicMl to { value: Int -> tonicMlTenths = value },
         recipe.dilutionWaterMl to { value: Int -> dilutionWaterMlTenths = value },
+        recipe.cocoaGrams to { value: Int -> cocoaTenths = value },
+        recipe.sugarGrams to { value: Int -> sugarTenths = value },
+        recipe.syrupMl to { value: Int -> syrupTenths = value },
+        recipe.caramelMl to { value: Int -> caramelTenths = value },
     )
 
     optionalQuantities.forEach { (quantity, assign) ->
@@ -267,6 +280,10 @@ private fun scaleEspresso(
         condensedMilkTenths = condensedMilkTenths,
         tonicMlTenths = tonicMlTenths,
         dilutionWaterMlTenths = dilutionWaterMlTenths,
+        cocoaTenths = cocoaTenths,
+        sugarTenths = sugarTenths,
+        syrupTenths = syrupTenths,
+        caramelTenths = caramelTenths,
         ratioTenths = checkedInt(roundDiv(10L * baseYieldTenths, baseDoseTenths.toLong()), "ratio"),
         tooSmall = tooSmall,
     )
