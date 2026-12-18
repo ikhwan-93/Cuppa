@@ -2,7 +2,7 @@ import SwiftUI
 import Foundation
 
 extension Color {
-    /// sRGB hex, e.g. `Color(hex: 0x0B1538)`.
+    /// sRGB hex, e.g. `Color(hex: 0x0C1534)`.
     init(hex: UInt32, alpha: Double = 1) {
         self.init(
             .sRGB,
@@ -23,14 +23,15 @@ extension Color {
 /// Doc 01 §Color. One navy palette for every surface; the app has no light
 /// mode, so nothing here reads the colour scheme.
 enum CuppaPalette {
-    // Canvas — a vertical gradient from `canvasTop` at the top to `canvas` at
-    // the bottom, with three ambient pools above it.
+    // Canvas — the navy ramp measured down the sample's left edge, from
+    // `canvasTop` at the top to `canvas` at the bottom.
     static let canvasTop = Color(hex: 0x123167)
-    static let canvas = Color(hex: 0x0B1538)
+    static let canvas = Color(hex: 0x0C1534)
 
-    /// The reference's upper half is a horizontal ramp from near the left edge
-    /// to a bright peak in the upper right; its lower half is almost untouched
-    /// canvas. Three edge-anchored ellipses fit that shape.
+    /// The reference's light lives on the right edge: one bright core at about
+    /// 20% height, a second softer lift at 50%, and the lower third untouched.
+    /// Each pool is an edge-anchored ellipse measured from the sample's right
+    /// column (`rgb(36 145 212)` at the core, `rgb(24 85 152)` at the second).
     struct AmbientPool {
         let centerX: CGFloat
         let centerY: CGFloat
@@ -42,12 +43,15 @@ enum CuppaPalette {
     }
 
     static let ambientPools: [AmbientPool] = [
-        AmbientPool(centerX: 0.98, centerY: 0.21, radiusX: 1.00, radiusY: 0.77,
-                    color: Color(hex: 0x2496E1), alpha: 0.85, stop: 0.72),
-        AmbientPool(centerX: 1.00, centerY: 0.375, radiusX: 1.40, radiusY: 0.45,
-                    color: Color(hex: 0x2496E1), alpha: 0.28, stop: 0.84),
-        AmbientPool(centerX: 1.30, centerY: 0.19, radiusX: 0.48, radiusY: 0.34,
-                    color: Color(hex: 0x30BCF5), alpha: 0.45, stop: 0.70),
+        // Bright core, right edge at 20% height.
+        AmbientPool(centerX: 1.00, centerY: 0.20, radiusX: 0.55, radiusY: 0.19,
+                    color: Color(hex: 0x2AA6F0), alpha: 0.88, stop: 0.55),
+        // Soft lift at 50% height, with a tail reaching down to the nav.
+        AmbientPool(centerX: 1.04, centerY: 0.52, radiusX: 0.40, radiusY: 0.24,
+                    color: Color(hex: 0x1E6FC8), alpha: 0.70, stop: 0.70),
+        // A faint wide wash from the top-right corner across the header.
+        AmbientPool(centerX: 1.02, centerY: 0.04, radiusX: 1.00, radiusY: 0.30,
+                    color: Color(hex: 0x1A5FB8), alpha: 0.60, stop: 0.85),
     ]
 
     // Ink

@@ -181,7 +181,6 @@ struct CuppaSegmentedControl<Value: Hashable>: View {
                                                 lineWidth: 1
                                             )
                                     }
-                                    .shadow(color: CuppaPalette.accentInk.opacity(0.20), radius: 8, y: 2)
                                     .matchedGeometryEffect(id: "segment-thumb", in: thumb)
                             }
                         }
@@ -537,7 +536,6 @@ struct CuppaPillNav: View {
                                             endPoint: .bottom
                                         )
                                     )
-                                    .shadow(color: CuppaPalette.accentInk.opacity(0.45), radius: 4)
                                     .matchedGeometryEffect(id: "nav-disc", in: pillSpace)
                             }
                             Image(systemName: tab.systemName)

@@ -17,7 +17,7 @@ final class CuppaThemeTests: XCTestCase {
     @MainActor
     func testCanvasAndInkMatchTheReference() {
         // The sample is lighter at the top (#123168 at y=4) and darker at the
-        // bottom (#0B1433), so `canvasTop` is the light end. Asserting both
+        // bottom (#0C1534), so `canvasTop` is the light end. Asserting both
         // ends pins the gradient's direction, not just the pair of hexes.
         let canvasTop = components(CuppaPalette.canvasTop)
         XCTAssertEqual(canvasTop.0, 0x12 / 255, accuracy: 0.005)
@@ -25,9 +25,9 @@ final class CuppaThemeTests: XCTestCase {
         XCTAssertEqual(canvasTop.2, 0x67 / 255, accuracy: 0.005)
 
         let canvas = components(CuppaPalette.canvas)
-        XCTAssertEqual(canvas.0, 0x0B / 255, accuracy: 0.005)
+        XCTAssertEqual(canvas.0, 0x0C / 255, accuracy: 0.005)
         XCTAssertEqual(canvas.1, 0x15 / 255, accuracy: 0.005)
-        XCTAssertEqual(canvas.2, 0x38 / 255, accuracy: 0.005)
+        XCTAssertEqual(canvas.2, 0x34 / 255, accuracy: 0.005)
 
         let ink = components(CuppaPalette.ink)
         XCTAssertEqual(ink.0, 1, accuracy: 0.005)

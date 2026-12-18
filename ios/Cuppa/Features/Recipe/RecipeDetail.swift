@@ -50,9 +50,8 @@ struct RecipeDetail: View {
 
     private var heading: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(recipe.category.label.uppercased() + " · " + recipe.temperature.rawValue.uppercased())
-                .cuppaType(CuppaType.label)
-                .tracking(1.2)
+            Text(recipe.category.label + " · " + recipe.temperature.rawValue)
+                .cuppaType(CuppaType.meta)
                 .foregroundStyle(CuppaPalette.accentInk)
             Text(recipe.title)
                 .cuppaType(CuppaType.recipeTitle)
@@ -253,11 +252,16 @@ struct RecipeDetail: View {
                         Text(String(format: "%d:%02d", stage.atSeconds / 60, stage.atSeconds % 60))
                             .font(.custom("Manrope-SemiBold", size: 13, relativeTo: .subheadline))
                             .monospacedDigit()
-                            .foregroundStyle(CuppaPalette.onAccent)
+                            .foregroundStyle(CuppaPalette.accentInk)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 4)
                             .background {
-                                Capsule(style: .continuous).fill(CuppaPalette.accentFill)
+                                Capsule(style: .continuous)
+                                    .fill(CuppaPalette.accentFill.opacity(0.18))
+                                    .overlay {
+                                        Capsule(style: .continuous)
+                                            .strokeBorder(CuppaPalette.accentFill.opacity(0.45), lineWidth: 1)
+                                    }
                             }
                         Text(stage.label)
                             .cuppaType(CuppaType.cardTitle)
@@ -331,7 +335,7 @@ struct RecipeDetail: View {
                         Capsule(style: .continuous)
                             .strokeBorder(Color.white.opacity(0.35), lineWidth: 1)
                     }
-                    .shadow(color: CuppaPalette.accentInk.opacity(0.35), radius: 10, y: 4)
+                    .shadow(color: .black.opacity(0.22), radius: 6, y: 2)
             }
             .contentShape(Capsule(style: .continuous))
         }

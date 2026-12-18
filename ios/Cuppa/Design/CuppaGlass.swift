@@ -147,10 +147,9 @@ struct CuppaPressStyle: ButtonStyle {
 struct CanvasBackdrop: View {
     var body: some View {
         // A plain gradient view, not a `Canvas(opaque: true)`: on device the
-        // opaque Canvas painted black outside the simulator and the system
-        // NavigationStack background hid it. A layered gradient plus blurred
-        // radial glows is the same navy ramp and three pools, and paints in
-        // every context.
+        // opaque Canvas painted black, and the system NavigationStack
+        // background hid it. A layered gradient plus edge-anchored radial
+        // pools is the same navy ramp, and paints in every context.
         ZStack {
             LinearGradient(
                 colors: [CuppaPalette.canvasTop, CuppaPalette.canvas],
@@ -162,22 +161,21 @@ struct CanvasBackdrop: View {
                 ZStack {
                     ForEach(CuppaPalette.ambientPools.indices, id: \.self) { index in
                         let pool = CuppaPalette.ambientPools[index]
-                        Circle()
+                        Ellipse()
                             .fill(
                                 RadialGradient(
                                     stops: [
                                         .init(color: pool.color.opacity(pool.alpha), location: 0),
-                                        .init(color: pool.color.opacity(0), location: pool.stop),
+                                        .init(color: pool.color.opacity(pool.alpha * 0.40), location: pool.stop),
                                         .init(color: pool.color.opacity(0), location: 1),
                                     ],
                                     center: .center,
                                     startRadius: 0,
-                                    endRadius: pool.radiusY * size.height
+                                    endRadius: max(pool.radiusX * size.width, pool.radiusY * size.height)
                                 )
                             )
                             .frame(width: pool.radiusX * size.width * 2,
                                    height: pool.radiusY * size.height * 2)
-                            .blur(radius: 18)
                             .position(x: pool.centerX * size.width, y: pool.centerY * size.height)
                     }
                 }
