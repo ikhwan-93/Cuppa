@@ -237,8 +237,8 @@ final class TimerTests: XCTestCase {
     }
 
     func testStageTimingBeforeTheFirstStageIsNil() throws {
-        XCTAssertNil(BrewStageTiming(stages: hoffmannStages(), second: -1, precise: -1, totalSeconds: 210,
-                                     doseTenths: 300, baseDoseTenths: 300))
+        XCTAssertNil(try BrewStageTiming(stages: hoffmannStages(), second: -1, precise: -1, totalSeconds: 210,
+                                         doseTenths: 300, baseDoseTenths: 300))
     }
 
     func testBrewClockFormatsMinutesAndSeconds() {
