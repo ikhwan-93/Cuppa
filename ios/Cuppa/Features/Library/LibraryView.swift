@@ -244,7 +244,7 @@ struct RecipeEditor: View {
                 Section("Preparation") {
                     ForEach(draft.preparation.indices, id: \.self) { index in
                         VStack(alignment: .leading) {
-                            TextField("Instruction", text: $draft.preparation[index], axis: .vertical).focused($focus, equals: .preparation(index))
+                            InstructionRow(text: $draft.preparation[index], focus: $focus, field: .preparation(index))
                             message(.preparation(index))
                         }
                     }
@@ -254,7 +254,7 @@ struct RecipeEditor: View {
                 Section("Assembly") {
                     ForEach(draft.assembly.indices, id: \.self) { index in
                         VStack(alignment: .leading) {
-                            TextField("Instruction", text: $draft.assembly[index], axis: .vertical).focused($focus, equals: .assembly(index))
+                            InstructionRow(text: $draft.assembly[index], focus: $focus, field: .assembly(index))
                             message(.assembly(index))
                         }
                     }
@@ -322,5 +322,23 @@ struct RecipeEditor: View {
                 Button("Keep editing", role: .cancel) {}
             }
         }.interactiveDismissDisabled(dirty)
+    }
+}
+
+
+/// One instruction step in the recipe editor.
+///
+/// The inline form - a `TextField` bound into a nested array element, with an
+/// `axis:` argument and a `.focused` modifier taking an enum case with an
+/// associated value - could not be type-checked in reasonable time. Naming the
+/// binding and the focus field gives each modifier a concrete type.
+struct InstructionRow: View {
+    @Binding var text: String
+    @FocusState.Binding var focus: RecipeEditor.Field?
+    let field: RecipeEditor.Field
+
+    var body: some View {
+        TextField("Instruction", text: $text, axis: .vertical)
+            .focused($focus, equals: field)
     }
 }
