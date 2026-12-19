@@ -91,7 +91,7 @@ final class CopyTests: XCTestCase {
         for key in ["At a glance", "Schedule", "Preparation", "Assembly", "Ingredients", "Action", "Time",
                     "Target", "Stock recipes", "Saved from stock", "My recipes", "No custom recipes yet",
                     "Actions have no water target.", "Coffee dose: %@ g", "Delete %@ and its favorite? This cannot be undone.",
-                    "Time %@"] {
+                    "Time %@", "Cocoa", "Sugar", "Vanilla syrup", "Caramel"] {
             let unit = try XCTUnwrap(entries[key], "Missing string catalog entry for \(key)")
             if key.contains("%@") {
                 XCTAssertEqual(unit.components(separatedBy: "%@").count - 1, 1, "\(key) must carry exactly one %@")
@@ -100,7 +100,7 @@ final class CopyTests: XCTestCase {
             }
             XCTAssertEqual(RecipeCopy.localized(key, "test"), unit, "Looked-up key must resolve in this bundle")
         }
-        XCTAssertEqual(entries.count, 40)
+        XCTAssertEqual(entries.count, 44)
         XCTAssertNotNil(Bundle.main.object(forInfoDictionaryKey: "CFBundleDevelopmentRegion"))
     }
     func testStockRecipesStayReachableFromMyRecipes() throws {

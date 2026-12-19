@@ -219,48 +219,11 @@ struct RecipeEditor: View {
     var body: some View {
         NavigationStack {
             Form {
-                TextField("Title", text: $draft.title).focused($focus, equals: .title)
-                message(.title)
-                TextField("Summary", text: $draft.summary, axis: .vertical).focused($focus, equals: .summary)
-                message(.summary)
-                TextField("Coffee dose (g)", text: $doseText)
-                    .keyboardType(.decimalPad)
-                    .focused($focus, equals: .dose)
-                message(.dose)
-                Picker("Category", selection: $draft.category) {
-                    ForEach(Category.allCases, id: \.self) { Text($0.label).tag($0) }
-                }
-                Picker("Serving", selection: $draft.temperature) {
-                    ForEach(Temperature.allCases, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
-                }
+                basics
                 MethodEditor(draft: $methodDraft, category: draft.category, temperature: draft.temperature, focus: $focus, errors: fieldErrors, clear: clear)
-                if draft.category == .pourOver {
-                    TextField("Hot water (g)", text: $waterText)
-                        .keyboardType(.decimalPad)
-                        .focused($focus, equals: .hotWater)
-                    message(.hotWater)
-                    StageEditor(stages: $stages, focus: $focus, errors: fieldErrors)
-                }
-                Section("Preparation") {
-                    ForEach(draft.preparation.indices, id: \.self) { index in
-                        VStack(alignment: .leading) {
-                            InstructionRow(text: $draft.preparation[index], focus: $focus, field: .preparation(index))
-                            message(.preparation(index))
-                        }
-                    }
-                    Button("Add preparation step") { draft.preparation.append("") }.disabled(draft.preparation.count >= 12)
-                    Button("Remove last preparation step") { draft.preparation.removeLast() }.disabled(draft.preparation.count <= 1)
-                }
-                Section("Assembly") {
-                    ForEach(draft.assembly.indices, id: \.self) { index in
-                        VStack(alignment: .leading) {
-                            InstructionRow(text: $draft.assembly[index], focus: $focus, field: .assembly(index))
-                            message(.assembly(index))
-                        }
-                    }
-                    Button("Add assembly step") { draft.assembly.append("") }.disabled(draft.assembly.count >= 12)
-                    Button("Remove last assembly step") { draft.assembly.removeLast() }.disabled(draft.assembly.count <= 1)
-                }
+                pourOverFields
+                preparationSection
+                assemblySection
                 if let saveError { Text(saveError).foregroundStyle(.red) }
             }
             .scrollContentBackground(.hidden)
@@ -322,6 +285,64 @@ struct RecipeEditor: View {
                 Button("Keep editing", role: .cancel) {}
             }
         }.interactiveDismissDisabled(dirty)
+    }
+
+    // The Form's contents are split into separate properties so each is
+    // type-checked on its own. As one expression the checker could not finish:
+    // ~40 rows plus a ~20-modifier chain, every modifier inferred against the
+    // accumulated result type.
+
+    @ViewBuilder private var basics: some View {
+        TextField("Title", text: $draft.title).focused($focus, equals: .title)
+        message(.title)
+        TextField("Summary", text: $draft.summary, axis: .vertical).focused($focus, equals: .summary)
+        message(.summary)
+        TextField("Coffee dose (g)", text: $doseText)
+            .keyboardType(.decimalPad)
+            .focused($focus, equals: .dose)
+        message(.dose)
+        Picker("Category", selection: $draft.category) {
+            ForEach(Category.allCases, id: \.self) { Text($0.label).tag($0) }
+        }
+        Picker("Serving", selection: $draft.temperature) {
+            ForEach(Temperature.allCases, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
+        }
+    }
+
+    @ViewBuilder private var pourOverFields: some View {
+        if draft.category == .pourOver {
+            TextField("Hot water (g)", text: $waterText)
+                .keyboardType(.decimalPad)
+                .focused($focus, equals: .hotWater)
+            message(.hotWater)
+            StageEditor(stages: $stages, focus: $focus, errors: fieldErrors)
+        }
+    }
+
+    @ViewBuilder private var preparationSection: some View {
+        Section("Preparation") {
+            ForEach(draft.preparation.indices, id: \.self) { index in
+                VStack(alignment: .leading) {
+                    InstructionRow(text: $draft.preparation[index], focus: $focus, field: .preparation(index))
+                    message(.preparation(index))
+                }
+            }
+            Button("Add preparation step") { draft.preparation.append("") }.disabled(draft.preparation.count >= 12)
+            Button("Remove last preparation step") { draft.preparation.removeLast() }.disabled(draft.preparation.count <= 1)
+        }
+    }
+
+    @ViewBuilder private var assemblySection: some View {
+        Section("Assembly") {
+            ForEach(draft.assembly.indices, id: \.self) { index in
+                VStack(alignment: .leading) {
+                    InstructionRow(text: $draft.assembly[index], focus: $focus, field: .assembly(index))
+                    message(.assembly(index))
+                }
+            }
+            Button("Add assembly step") { draft.assembly.append("") }.disabled(draft.assembly.count >= 12)
+            Button("Remove last assembly step") { draft.assembly.removeLast() }.disabled(draft.assembly.count <= 1)
+        }
     }
 }
 
