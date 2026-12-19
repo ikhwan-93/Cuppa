@@ -21,7 +21,7 @@ struct BrewSnapshot: Codable, Sendable {
     private let clock = ContinuousClock()
     private let notifications = BrewNotifications()
     private var notificationTask: Task<Void, Never>?
-    private let feedback = BrewFeedback()
+    private let feedback: BrewCueFeedback
     /// Observes every cue the store emits. Tests inject a log to assert which
     /// cues fire and when; production leaves the default and nothing is kept.
     private let onCue: @MainActor (String) -> Void
@@ -34,9 +34,11 @@ struct BrewSnapshot: Codable, Sendable {
 
     init(fileURL: URL? = nil,
          setIdleTimerDisabled: @escaping @MainActor (Bool) -> Void = { UIApplication.shared.isIdleTimerDisabled = $0 },
-         onCue: @escaping @MainActor (String) -> Void = { _ in }) {
+         onCue: @escaping @MainActor (String) -> Void = { _ in },
+         feedback: BrewCueFeedback? = nil) {
         self.setIdleTimerDisabled = setIdleTimerDisabled
         self.onCue = onCue
+        self.feedback = feedback ?? BrewFeedback()
         file = fileURL ?? (try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
                                            appropriateFor: nil, create: true).appendingPathComponent("cuppa-session-v1.json")
         )

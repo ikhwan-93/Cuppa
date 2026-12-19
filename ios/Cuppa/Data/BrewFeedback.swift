@@ -1,7 +1,20 @@
 import AVFoundation
 import UIKit
 
-@MainActor final class BrewFeedback {
+/// What the brew store needs from cue feedback. The store holds this rather than
+/// a concrete `BrewFeedback` so tests can inject a silent stand-in: the real
+/// one drives `AVAudioSession` and the haptic generators, and a test that
+/// toggled the audio session up and down on every cue blocked inside the
+/// simulator's audio daemon instead of finishing.
+@MainActor protocol BrewCueFeedback: AnyObject {
+    func stop()
+    func play(finished: Bool)
+    func playPreCue()
+}
+
+/// The real cue feedback: a sound and a haptic for each pour cue, a lighter tick
+/// shortly before one, and a release of the audio session when the cue ends.
+@MainActor final class BrewFeedback: BrewCueFeedback {
     private var player: AVAudioPlayer?
     /// Releases the audio session once the cue has played out. The category is
     /// set with `.duckOthers`, which lowers other apps' audio for as long as the

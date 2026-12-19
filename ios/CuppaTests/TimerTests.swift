@@ -3,19 +3,31 @@ import XCTest
 
 final class CueBox { var values: [String] = [] }
 
+/// A silent stand-in for `BrewFeedback`. The real one drives `AVAudioSession`
+/// and the haptic generators: `stop()` alone deactivates the audio session,
+/// and every `startOrPause()` calls `stop()`. A test suite that toggled the
+/// session on every pause and resume blocked inside the simulator's audio
+/// daemon instead of finishing. Cue logic is asserted through `onCue`, and
+/// nothing in these tests is about how a cue sounds, so nothing is lost.
+@MainActor final class SilentFeedback: BrewCueFeedback {
+    func stop() {}
+    func play(finished: Bool) {}
+    func playPreCue() {}
+}
+
 final class TimerTests: XCTestCase {
     @MainActor func testPauseRecoveryAndReset() throws {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".json")
         defer { try? FileManager.default.removeItem(at: file) }
         let recipe = try XCTUnwrap(Catalog.bundled().first)
-        let brew = BrewStore(fileURL: file)
+        let brew = BrewStore(fileURL: file, feedback: SilentFeedback())
         brew.prepare(recipe, dose: 300)
         XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
         brew.startOrPause()
         XCTAssertEqual(brew.snapshot?.state, "running")
         brew.startOrPause()
         XCTAssertEqual(brew.snapshot?.state, "paused")
-        let restored = BrewStore(fileURL: file)
+        let restored = BrewStore(fileURL: file, feedback: SilentFeedback())
         XCTAssertEqual(restored.snapshot?.state, "paused")
         XCTAssertEqual(restored.snapshot?.recipe.id, recipe.id)
         restored.reset()
@@ -29,7 +41,7 @@ final class TimerTests: XCTestCase {
         snapshot.state = "running"
         snapshot.savedAt = Date().addingTimeInterval(-3600)
         try JSONEncoder().encode(snapshot).write(to: file)
-        let restored = BrewStore(fileURL: file)
+        let restored = BrewStore(fileURL: file, feedback: SilentFeedback())
         XCTAssertEqual(restored.snapshot?.state, "finished")
         XCTAssertEqual(restored.elapsed, Double(recipe.method.durationSeconds!))
     }
@@ -37,7 +49,7 @@ final class TimerTests: XCTestCase {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".json")
         defer { try? FileManager.default.removeItem(at: file) }
         let recipe = try XCTUnwrap(Catalog.bundled().first)
-        let brew = BrewStore(fileURL: file)
+        let brew = BrewStore(fileURL: file, feedback: SilentFeedback())
         brew.prepare(recipe, dose: 300)
         brew.startOrPause()
         let sessionId = try XCTUnwrap(brew.snapshot?.sessionId)
@@ -53,7 +65,7 @@ final class TimerTests: XCTestCase {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".json")
         defer { try? FileManager.default.removeItem(at: file) }
         let recipe = try XCTUnwrap(Catalog.bundled().first)
-        let brew = BrewStore(fileURL: file)
+        let brew = BrewStore(fileURL: file, feedback: SilentFeedback())
         brew.prepare(recipe, dose: 300)
         brew.startOrPause()
         let sessionId = try XCTUnwrap(brew.snapshot?.sessionId)
@@ -67,7 +79,7 @@ final class TimerTests: XCTestCase {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".json")
         defer { try? FileManager.default.removeItem(at: file) }
         let recipe = try XCTUnwrap(Catalog.bundled().first)
-        let brew = BrewStore(fileURL: file)
+        let brew = BrewStore(fileURL: file, feedback: SilentFeedback())
         brew.prepare(recipe, dose: 300)
         brew.startOrPause()
         let staleId = try XCTUnwrap(brew.snapshot?.sessionId)
@@ -92,7 +104,7 @@ final class TimerTests: XCTestCase {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".json")
         defer { try? FileManager.default.removeItem(at: file) }
         let recipe = try XCTUnwrap(Catalog.bundled().first)
-        let brew = BrewStore(fileURL: file)
+        let brew = BrewStore(fileURL: file, feedback: SilentFeedback())
         brew.prepare(recipe, dose: 300)
         let waitingId = try XCTUnwrap(brew.snapshot?.sessionId)
         brew.startOrPause()
@@ -107,7 +119,7 @@ final class TimerTests: XCTestCase {
     @MainActor func testNotificationTapWithoutActiveSessionDoesNotPresent() throws {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".json")
         defer { try? FileManager.default.removeItem(at: file) }
-        let brew = BrewStore(fileURL: file)
+        let brew = BrewStore(fileURL: file, feedback: SilentFeedback())
         XCTAssertNil(brew.snapshot)
         XCTAssertFalse(BrewStore.ownsNotification("cuppa.\(UUID().uuidString).0", snapshot: nil))
         XCTAssertFalse(brew.openFromNotification(identifier: "cuppa.\(UUID().uuidString).0"))
@@ -125,7 +137,7 @@ final class TimerTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: file) }
         let recipe = try XCTUnwrap(Catalog.bundled().first)
         let log = IdleTimerLog()
-        let brew = BrewStore(fileURL: file, setIdleTimerDisabled: { log.values.append($0) })
+        let brew = BrewStore(fileURL: file, setIdleTimerDisabled: { log.values.append($0) }, feedback: SilentFeedback())
         brew.prepare(recipe, dose: 300)
         XCTAssertEqual(log.values.last, false, "A prepared but idle brew does not hold the screen on")
         brew.startOrPause()
@@ -149,7 +161,7 @@ final class TimerTests: XCTestCase {
         snapshot.savedAt = Date()
         try JSONEncoder().encode(snapshot).write(to: file)
         let log = IdleTimerLog()
-        _ = BrewStore(fileURL: file, setIdleTimerDisabled: { log.values.append($0) })
+        _ = BrewStore(fileURL: file, setIdleTimerDisabled: { log.values.append($0) }, feedback: SilentFeedback())
         XCTAssertEqual(log.values.last, true, "A restored running brew holds the screen on")
     }
 
@@ -296,7 +308,9 @@ final class TimerTests: XCTestCase {
         snapshot.state = "paused"
         try JSONEncoder().encode(snapshot).write(to: file)
         let cues = CueBox()
-        let brew = BrewStore(fileURL: file, setIdleTimerDisabled: { _ in }, onCue: { cues.values.append($0) })
+        let brew = BrewStore(fileURL: file, setIdleTimerDisabled: { _ in },
+                             onCue: { cues.values.append($0) },
+                             feedback: SilentFeedback())
         return (brew, cues)
     }
 
