@@ -245,14 +245,14 @@ struct BrewStageTiming: Equatable {
         elapsed = max(0, second - startedAt)
         if stages.indices.contains(index + 1) {
             let next = stages[index + 1]
-            nextIn = max(0, Int((next.atSeconds - precise).rounded(.up)))
+            nextIn = max(0, Int((Double(next.atSeconds) - precise).rounded(.up)))
             duration = max(1, next.atSeconds - startedAt)
             nextLabel = next.label
             nextTargetTenths = next.cumulativeWaterGrams.map {
                 Scaling.quantity(baseTenths: Int64(($0 * 10).rounded()), doseTenths: doseTenths, baseDoseTenths: baseDoseTenths)
             }
         } else {
-            nextIn = max(0, Int((totalSeconds - precise).rounded(.up)))
+            nextIn = max(0, Int((Double(totalSeconds) - precise).rounded(.up)))
             duration = max(1, totalSeconds - startedAt)
         }
     }
